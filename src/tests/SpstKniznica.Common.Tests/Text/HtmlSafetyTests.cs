@@ -60,6 +60,10 @@ public class HtmlSafetyTests
     [InlineData("<img src=x onerror=alert(1)>")]
     [InlineData("<a href=\"javascript:alert(1)\">x</a>")]
     [InlineData("<iframe src=https://evil></iframe>")]
+    [InlineData("<svg onload=alert(1)>")]
+    [InlineData("<form action=https://evil><input></form>")]
+    [InlineData("<meta http-equiv=refresh content=0;url=https://evil>")]
+    [InlineData("<a href=\"data:text/html,<script>alert(1)</script>\">x</a>")]
     public void IsSafeHtmlFragment_rejects_active_content(string html)
     {
         HtmlSafety.IsSafeHtmlFragment(html).Should().BeFalse();

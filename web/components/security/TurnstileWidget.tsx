@@ -67,9 +67,15 @@ export function TurnstileWidget({
       existing.addEventListener("load", mount);
     } else {
       const script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.src =
+        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.dataset.spstTurnstile = "1";
+      // Strict nonce CSP — client-injected scripts need the page nonce.
+      const pageNonce = document
+        .querySelector('meta[property="csp-nonce"]')
+        ?.getAttribute("content");
+      if (pageNonce) script.nonce = pageNonce;
       script.addEventListener("load", mount);
       document.head.appendChild(script);
     }

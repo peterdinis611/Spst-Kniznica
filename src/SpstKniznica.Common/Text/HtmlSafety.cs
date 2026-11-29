@@ -80,7 +80,7 @@ public static partial class HtmlSafety
         => WebUtility.HtmlEncode(value ?? string.Empty);
 
     [GeneratedRegex(
-        @"<script\b|</script\b|javascript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|\bon\w+\s*=",
+        @"<script\b|</script\b|javascript:|data\s*:|vbscript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|<link\b|<meta\b|<base\b|<form\b|<input\b|<button\b|<textarea\b|<select\b|<style\b|</style\b|\bon\w+\s*=|expression\s*\(",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DangerousHtmlRegex();
 }

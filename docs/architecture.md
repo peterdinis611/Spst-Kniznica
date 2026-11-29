@@ -175,10 +175,29 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 
 ---
 
+## XSS / CSP
+
+Defense in depth (browser + API):
+
+| Layer | Mechanism |
+|-------|-----------|
+| React | Default text escaping; no `innerHTML` |
+| API | `HtmlSafety.IsPlainText` / `IsSafeHttpUrl` on catalog fields |
+| FE URLs | `isSafeHttpUrl`, `safeNextPath`, cover resolver |
+| JSON-LD | `serializeJsonLd` escapes `<>&` before `dangerouslySetInnerHTML` |
+| Email | Template tokens `HtmlEncode`; client `BodyHtml` off in Production |
+| CSP | **Nonce + `strict-dynamic` + `script-src-attr 'none'`** (middleware) — no `script-src 'unsafe-inline'` |
+| SRI | `experimental.sri` sha256 on bundled scripts |
+
+Tradeoff: root layout calls `connection()` so pages are dynamic (nonce cannot ship in a static PPR shell). School traffic does not need CDN-static HTML.
+
+---
+
 ## Invariants (do not break casually)
 
 1. **BFF never proxies `api/internal`.**  
 2. **Loan lifecycle must not fail on email/SMTP** (notifications are fail-open).  
 3. **Production:** Postgres + Redis require + metrics key + email template key for raw send.  
 4. **DB-per-service** — žiadny shared schema medzi Book a Booking.  
-5. **react-email HTML** sa commituje do `EmailService/Templates/` po `npm run emails:build`.
+5. **react-email HTML** sa commituje do `EmailService/Templates/` po `npm run emails:build`.  
+6. **Do not re-add `script-src 'unsafe-inline'`** without a security review — use middleware nonces.

@@ -5,8 +5,17 @@ import type {
 } from "@/lib/catalog/mappers";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 
+/** Escape user/catalog text for markdown sinks (no raw HTML / link breakout). */
 function mdEscape(text: string): string {
-  return text.replace(/\r\n/g, "\n").trim();
+  return text
+    .replace(/\r\n/g, "\n")
+    .replace(/[<>&]/g, (ch) => {
+      if (ch === "<") return "&lt;";
+      if (ch === ">") return "&gt;";
+      return "&amp;";
+    })
+    .replace(/[\[\]]/g, (ch) => (ch === "[" ? "\\[" : "\\]"))
+    .trim();
 }
 
 export function buildBookMarkdown(book: CatalogBook): string {
