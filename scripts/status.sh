@@ -77,6 +77,7 @@ check "workers"   "http://127.0.0.1:5209/health"
 check "auth"      "http://127.0.0.1:5210/health"
 check "admin"     "http://127.0.0.1:5211/health"
 check "email"     "http://127.0.0.1:5212/health"
+check "roles"     "http://127.0.0.1:5213/health"
 
 if [[ "$FAILED_CORE" -ne 0 ]]; then
   echo

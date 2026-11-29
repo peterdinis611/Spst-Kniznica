@@ -5,7 +5,7 @@
 ```bash
 docker compose up -d postgres
 # Init script vytvorí: spst_book, spst_booking, spst_author, spst_category,
-# spst_email, spst_admin, spst_auth, spst_messaging
+# spst_email, spst_admin, spst_auth, spst_messaging, spst_roles
 ```
 
 V root `.env`:

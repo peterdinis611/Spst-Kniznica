@@ -24,6 +24,7 @@ SERVICES=(
   "auth|AuthService/AuthService.csproj|http://127.0.0.1:5210"
   "admin|AdminService/AdminService.csproj|http://127.0.0.1:5211"
   "email|EmailService/EmailService.csproj|http://127.0.0.1:5212"
+  "roles|RoleService/RoleService.csproj|http://127.0.0.1:5213"
 )
 
 restart_one() {

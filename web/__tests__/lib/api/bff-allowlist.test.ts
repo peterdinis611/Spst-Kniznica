@@ -8,6 +8,8 @@ describe("isBffAllowedPath", () => {
   it("allows known prefixes and nested paths", () => {
     expect(isBffAllowedPath("api/emails")).toBe(true);
     expect(isBffAllowedPath("api/emails/status")).toBe(true);
+    expect(isBffAllowedPath("api/roles")).toBe(true);
+    expect(isBffAllowedPath("api/roles/assignments")).toBe(true);
     expect(isBffAllowedPath("/api/orders/queue")).toBe(true);
     expect(isBffAllowedPath("api/books/summaries")).toBe(true);
     expect(isBffAllowedPath("health")).toBe(true);
@@ -27,6 +29,7 @@ describe("isBffAllowedPath", () => {
     expect(BFF_ALLOWED_PREFIXES).toEqual(
       expect.arrayContaining([
         "api/emails",
+        "api/roles",
         "api/orders",
         "api/bookings",
         "api/gateway",

@@ -12,3 +12,4 @@ CREATE DATABASE spst_email;
 CREATE DATABASE spst_admin;
 CREATE DATABASE spst_auth;
 CREATE DATABASE spst_messaging;
+CREATE DATABASE spst_roles;

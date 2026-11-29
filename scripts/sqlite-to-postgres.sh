@@ -32,6 +32,7 @@ MAPPINGS=(
   "AdminService:admin.db:spst_admin"
   "AuthService:auth.db:spst_auth"
   "MessagingService:messaging.db:spst_messaging"
+  "RoleService:roles.db:spst_roles"
 )
 
 have_pgloader=0

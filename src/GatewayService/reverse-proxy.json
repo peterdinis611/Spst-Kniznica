@@ -483,6 +483,33 @@
             "PathPattern": "/swagger/{**catch-all}"
           }
         ]
+      },
+      "roles-api": {
+        "ClusterId": "roles",
+        "AuthorizationPolicy": "AdminOnly",
+        "Order": 1,
+        "Match": {
+          "Path": "/api/roles/{**catch-all}"
+        }
+      },
+      "roles-api-root": {
+        "ClusterId": "roles",
+        "AuthorizationPolicy": "AdminOnly",
+        "Order": 2,
+        "Match": {
+          "Path": "/api/roles"
+        }
+      },
+      "roles-swagger": {
+        "ClusterId": "roles",
+        "Match": {
+          "Path": "/roles/swagger/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathPattern": "/swagger/{**catch-all}"
+          }
+        ]
       }
     },
     "Clusters": {
@@ -553,6 +580,13 @@
         "Destinations": {
           "primary": {
             "Address": "http://localhost:5212/"
+          }
+        }
+      },
+      "roles": {
+        "Destinations": {
+          "primary": {
+            "Address": "http://localhost:5213/"
           }
         }
       }

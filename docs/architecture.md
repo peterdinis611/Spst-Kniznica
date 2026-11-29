@@ -25,7 +25,7 @@ Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Quickstart: 
                     │        Workers :5209                         Email :5212
                     │        (lifecycle / queue)                   Admin :5211
                     │
-              Messaging :5205 · Cache :5206
+              Messaging :5205 · Cache :5206 · Roles :5213
 
 Infra (compose): Postgres :5432 · Redis :6379 · Kafka :9092 · RabbitMQ :5672
 Obs (profile):   Prometheus :9090 · Grafana :3001
@@ -64,6 +64,7 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | AuthService | 5210 | Entra profil / session pre FE |
 | AdminService | 5211 | Audit log store (InternalApi ingest) |
 | EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek |
+| RoleService | 5213 | Lokálne priradenia Reader/Librarian/Admin (union s Entra claims) |
 
 Shared:
 

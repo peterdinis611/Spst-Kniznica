@@ -51,6 +51,15 @@ scrape_configs:
         labels:
           stack: spst
 
+  - job_name: spst-roles
+    metrics_path: /metrics
+    params:
+      format: [prom]
+    static_configs:
+      - targets: ["host.docker.internal:5213"]
+        labels:
+          stack: spst
+
   # Uncomment when Metrics__RequireKey=true (Production / locked local):
   #   authorization:
   #     type: Bearer

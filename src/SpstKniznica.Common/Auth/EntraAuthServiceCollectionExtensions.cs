@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace SpstKniznica.Common.Auth;
@@ -26,6 +28,14 @@ public static class EntraAuthServiceCollectionExtensions
             throw new InvalidOperationException(
                 "Entra:GrantStaffInDevelopment is only allowed when ASPNETCORE_ENVIRONMENT=Development.");
         }
+
+        services.Configure<InternalApiOptions>(configuration.GetSection(InternalApiOptions.SectionName));
+        ValidateInternalApiKey(
+            configuration.GetSection(InternalApiOptions.SectionName).Get<InternalApiOptions>()
+                ?? new InternalApiOptions(),
+            environment);
+
+        AddLocalRoleLookup(services, configuration);
 
         if (entra.Enabled)
         {
@@ -71,14 +81,26 @@ public static class EntraAuthServiceCollectionExtensions
 
                     options.Events = new JwtBearerEvents
                     {
-                        OnTokenValidated = context =>
+                        OnTokenValidated = async context =>
                         {
                             MapRoles(context.Principal);
                             if (environment.IsDevelopment() && entra.GrantStaffInDevelopment)
                             {
                                 EnsureDevelopmentStaffRoles(context.Principal);
                             }
-                            return Task.CompletedTask;
+
+                            var lookup = context.HttpContext.RequestServices.GetService<ILocalRoleLookup>();
+                            if (lookup is not null)
+                            {
+                                var logger = context.HttpContext.RequestServices
+                                    .GetService<ILoggerFactory>()
+                                    ?.CreateLogger("Spst.LocalRoleClaims");
+                                await LocalRoleClaimsEnricher.EnrichAsync(
+                                    context.Principal,
+                                    lookup,
+                                    logger,
+                                    context.HttpContext.RequestAborted);
+                            }
                         },
                     };
                 });
@@ -103,11 +125,6 @@ public static class EntraAuthServiceCollectionExtensions
                     _ => { });
         }
 
-        services.Configure<InternalApiOptions>(configuration.GetSection(InternalApiOptions.SectionName));
-        ValidateInternalApiKey(
-            configuration.GetSection(InternalApiOptions.SectionName).Get<InternalApiOptions>()
-                ?? new InternalApiOptions(),
-            environment);
         services.AddHttpContextAccessor();
         services.AddSingleton<IAuthorizationHandler, InternalApiKeyAuthorizationHandler>();
 
@@ -137,6 +154,39 @@ public static class EntraAuthServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    private static void AddLocalRoleLookup(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<RoleLookupOptions>(configuration.GetSection(RoleLookupOptions.SectionName));
+        var roleLookup = configuration.GetSection(RoleLookupOptions.SectionName).Get<RoleLookupOptions>()
+            ?? new RoleLookupOptions();
+
+        if (!roleLookup.Enabled)
+        {
+            services.AddSingleton<ILocalRoleLookup>(NullLocalRoleLookup.Instance);
+            return;
+        }
+
+        services.AddMemoryCache();
+        services.AddHttpClient<ILocalRoleLookup, HttpLocalRoleLookup>((sp, client) =>
+        {
+            var opts = sp.GetRequiredService<IOptions<RoleLookupOptions>>().Value;
+            var baseUrl = string.IsNullOrWhiteSpace(opts.BaseUrl)
+                ? "http://127.0.0.1:5213"
+                : opts.BaseUrl.TrimEnd('/');
+            client.BaseAddress = new Uri(baseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(3);
+
+            var internalApi = sp.GetRequiredService<IOptions<InternalApiOptions>>().Value;
+            var key = internalApi.SharedKey?.Trim() ?? string.Empty;
+            if (!string.IsNullOrEmpty(key))
+            {
+                client.DefaultRequestHeaders.TryAddWithoutValidation(
+                    InternalApiOptions.HeaderName,
+                    key);
+            }
+        });
     }
 
     public static IApplicationBuilder UseSpstAuthentication(this IApplicationBuilder app)

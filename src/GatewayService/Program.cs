@@ -25,7 +25,7 @@ try
         {
             Title = "GatewayService API",
             Version = "v1",
-            Description = "SPST knižnica – API Gateway (YARP) pre Book, Category, Author, Booking, Workers, Messaging, Cache, Auth a Admin."
+            Description = "SPST knižnica – API Gateway (YARP) pre Book, Category, Author, Booking, Workers, Messaging, Cache, Auth, Admin, Email a Roles."
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
@@ -139,6 +139,7 @@ try
             options.SwaggerEndpoint("/auth/swagger/v1/swagger.json", "AuthService");
             options.SwaggerEndpoint("/admin/swagger/v1/swagger.json", "AdminService");
             options.SwaggerEndpoint("/email/swagger/v1/swagger.json", "EmailService");
+            options.SwaggerEndpoint("/roles/swagger/v1/swagger.json", "RoleService");
             options.RoutePrefix = "swagger";
         });
     }

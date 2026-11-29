@@ -90,6 +90,7 @@ const SOURCE_CHOICES = [
   { id: "BookingService", name: "BookingService" },
   { id: "AuthService", name: "AuthService" },
   { id: "EmailService", name: "EmailService" },
+  { id: "RoleService", name: "RoleService" },
   { id: "CacheService", name: "CacheService" },
   { id: "MessagingService", name: "MessagingService" },
   { id: "WorkersService", name: "WorkersService" },

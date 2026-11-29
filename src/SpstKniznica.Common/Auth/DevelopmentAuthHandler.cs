@@ -11,11 +11,12 @@ public sealed class DevelopmentAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IHostEnvironment environment) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IHostEnvironment environment,
+    ILocalRoleLookup localRoles) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Development";
 
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         // Hard stop: never elevate (or even succeed as a synthetic principal) outside Development.
         if (!environment.IsDevelopment())
@@ -23,7 +24,7 @@ public sealed class DevelopmentAuthHandler(
             Logger.LogError(
                 "DevelopmentAuthHandler invoked outside Development ({Environment}) — rejecting.",
                 environment.EnvironmentName);
-            return Task.FromResult(AuthenticateResult.Fail("Development auth is not available."));
+            return AuthenticateResult.Fail("Development auth is not available.");
         }
 
         // Default local principal is a reader. Opt into staff with SPST_DEV_ADMIN=1.
@@ -56,7 +57,14 @@ public sealed class DevelopmentAuthHandler(
 
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);
+
+        await LocalRoleClaimsEnricher.EnrichAsync(
+            principal,
+            localRoles,
+            Logger,
+            Context.RequestAborted);
+
         var ticket = new AuthenticationTicket(principal, SchemeName);
-        return Task.FromResult(AuthenticateResult.Success(ticket));
+        return AuthenticateResult.Success(ticket);
     }
 }

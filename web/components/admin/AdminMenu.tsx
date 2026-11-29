@@ -20,6 +20,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import ReplayIcon from "@mui/icons-material/Replay";
 import DeskIcon from "@mui/icons-material/DesktopWindows";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
+import GroupIcon from "@mui/icons-material/Group";
 import { hasAdminRole } from "@/lib/admin/roles";
 
 export function AdminMenu() {
@@ -82,6 +83,13 @@ export function AdminMenu() {
           to="/tools/messaging"
           primaryText="Správy"
           leftIcon={<HubIcon />}
+        />
+      ) : null}
+      {isAdmin ? (
+        <Menu.Item
+          to="/tools/roles"
+          primaryText="Lokálne role"
+          leftIcon={<GroupIcon />}
         />
       ) : null}
       <Menu.Item

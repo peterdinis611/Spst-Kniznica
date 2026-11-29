@@ -58,6 +58,7 @@ import { RelationsPage } from "@/components/admin/tools/RelationsPage";
 import { ServicesRegistryPage } from "@/components/admin/tools/ServicesRegistryPage";
 import { AuthSettingsPage } from "@/components/admin/tools/AuthSettingsPage";
 import { EmailsToolsPage } from "@/components/admin/tools/EmailsToolsPage";
+import { RolesToolsPage } from "@/components/admin/tools/RolesToolsPage";
 import { LifecycleToolsPage } from "@/components/admin/tools/LifecycleToolsPage";
 import { LoanPolicyPage } from "@/components/admin/tools/LoanPolicyPage";
 import { SeoDiscoveryPage } from "@/components/admin/tools/SeoDiscoveryPage";
@@ -138,6 +139,9 @@ export default function ReactAdminApp() {
             ) : null}
             {hasAdminRole(permissions) ? (
               <Route path="/tools/messaging" element={<MessagingToolsPage />} />
+            ) : null}
+            {hasAdminRole(permissions) ? (
+              <Route path="/tools/roles" element={<RolesToolsPage />} />
             ) : null}
             <Route path="/tools/relations" element={<RelationsPage />} />
             <Route path="/tools/orders" element={<OrdersToolsPage />} />
