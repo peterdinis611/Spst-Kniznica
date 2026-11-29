@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { ArrowUpRight, MapPin } from "@/components/icons";
@@ -28,11 +29,48 @@ async function getCurrentYear() {
   return new Date().getFullYear();
 }
 
-export async function SiteFooter() {
+async function FooterLatestBooks() {
   await connection();
-  const year = await getCurrentYear();
   const booksResult = await searchBooksAction({ page: 1, pageSize: 4 });
   const latest = booksResult?.data?.items ?? [];
+
+  if (latest.length === 0) {
+    return (
+      <li className="py-3 text-sm text-muted-foreground">
+        Momentálne bez tipov z fondu.
+      </li>
+    );
+  }
+
+  return latest.map((book, index) => (
+    <li key={book.id}>
+      <Link
+        href={`/books/${book.id}`}
+        className="group flex gap-3 py-3.5 transition"
+        aria-label={`${book.title}, ${book.author}`}
+      >
+        <AccentFill
+          $color={book.accent}
+          className="mt-0.5 flex size-9 shrink-0 items-center justify-center font-mono text-[10px] text-white"
+          aria-hidden
+        >
+          {String(index + 1).padStart(2, "0")}
+        </AccentFill>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium text-ink group-hover:text-sage">
+            {book.title}
+          </span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {book.author}
+          </span>
+        </span>
+      </Link>
+    </li>
+  ));
+}
+
+export async function SiteFooter() {
+  const year = await getCurrentYear();
 
   return (
     <footer
@@ -125,37 +163,15 @@ export async function SiteFooter() {
               Novinky z fondu
             </h2>
             <ul className="mt-5 space-y-0 divide-y divide-rule dark:divide-white/10">
-              {latest.length === 0 ? (
-                <li className="py-3 text-sm text-muted-foreground">
-                  Momentálne bez tipov z fondu.
-                </li>
-              ) : (
-                latest.map((book, index) => (
-                  <li key={book.id}>
-                    <Link
-                      href={`/books/${book.id}`}
-                      className="group flex gap-3 py-3.5 transition"
-                      aria-label={`${book.title}, ${book.author}`}
-                    >
-                      <AccentFill
-                        $color={book.accent}
-                        className="mt-0.5 flex size-9 shrink-0 items-center justify-center font-mono text-[10px] text-white"
-                        aria-hidden
-                      >
-                        {String(index + 1).padStart(2, "0")}
-                      </AccentFill>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-ink group-hover:text-sage">
-                          {book.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {book.author}
-                        </span>
-                      </span>
-                    </Link>
+              <Suspense
+                fallback={
+                  <li className="py-3 text-sm text-muted-foreground">
+                    Načítavam tipy z fondu…
                   </li>
-                ))
-              )}
+                }
+              >
+                <FooterLatestBooks />
+              </Suspense>
             </ul>
           </section>
 

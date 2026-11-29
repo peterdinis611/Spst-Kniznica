@@ -4,8 +4,8 @@ import { withRedact } from "@tanstack/redact/next";
 const isProd = process.env.NODE_ENV === "production";
 
 /**
- * Browser CSP (nonce, no script unsafe-inline) is set per-request in middleware.ts.
- * Static headers here cover the rest of the hardening surface.
+ * Browser CSP is set in middleware.ts (cacheComponents-compatible).
+ * Static headers cover the rest of the hardening surface.
  */
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -35,17 +35,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Nonce CSP requires per-request HTML (Next attaches nonce to scripts from
-  // the request CSP header). PPR / cacheComponents cannot ship a static shell
-  // with a fresh nonce — security wins for this school app.
-  cacheComponents: false,
+  cacheComponents: true,
+  partialPrefetching: true,
   poweredByHeader: false,
   compress: true,
   compiler: {
     styledComponents: true,
   },
   experimental: {
-    // Subresource Integrity on bundled scripts (belt + suspenders with nonce CSP).
     sri: {
       algorithm: "sha256",
     },

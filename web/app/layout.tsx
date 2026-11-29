@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Sora, IBM_Plex_Mono } from "next/font/google";
-import { connection } from "next/server";
-import { headers } from "next/headers";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { LiveAnnouncerProvider } from "@/components/a11y/LiveAnnouncer";
 import { SkipToContent } from "@/components/a11y/SkipToContent";
@@ -121,15 +119,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Per-request nonce CSP (middleware) — must render dynamically.
-  await connection();
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
-
   return (
     <html
       lang={siteConfig.language}
@@ -141,15 +135,12 @@ export default async function RootLayout({
         mono.variable,
       )}
     >
-      <head>
-        {nonce ? <meta property="csp-nonce" content={nonce} /> : null}
-      </head>
       <body
         className="flex min-h-full flex-col overflow-x-hidden bg-paper text-ink"
         suppressHydrationWarning
       >
         <SkipToContent />
-        <JsonLd data={[libraryJsonLd(), websiteJsonLd()]} nonce={nonce} />
+        <JsonLd data={[libraryJsonLd(), websiteJsonLd()]} />
         <StyledComponentsRegistry>
           <NuqsAdapter>
             <ThemeProvider
@@ -157,7 +148,6 @@ export default async function RootLayout({
               defaultTheme="system"
               enableSystem
               disableTransitionOnChange
-              nonce={nonce}
             >
               <AuthProvider>
                 <AbilityProvider>

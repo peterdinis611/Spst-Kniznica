@@ -186,10 +186,10 @@ Defense in depth (browser + API):
 | FE URLs | `isSafeHttpUrl`, `safeNextPath`, cover resolver |
 | JSON-LD | `serializeJsonLd` escapes `<>&` before `dangerouslySetInnerHTML` |
 | Email | Template tokens `HtmlEncode`; client `BodyHtml` off in Production |
-| CSP | **Nonce + `strict-dynamic` + `script-src-attr 'none'`** (middleware) — no `script-src 'unsafe-inline'` |
+| CSP | Middleware: `script-src-attr 'none'` + lockdown (`object-src`, `frame-ancestors`, …). `script-src` keeps `'unsafe-inline'` so **Cache Components** stay enabled (nonce CSP is incompatible with PPR shells). |
 | SRI | `experimental.sri` sha256 on bundled scripts |
 
-Tradeoff: root layout calls `connection()` so pages are dynamic (nonce cannot ship in a static PPR shell). School traffic does not need CDN-static HTML.
+Perf note: do **not** put `await connection()` in root `layout.tsx` — it forces every page dynamic and feels like “slow loading”. Data fetches belong in Suspense boundaries (`LandingContent`, footer tips, catalog pages).
 
 ---
 

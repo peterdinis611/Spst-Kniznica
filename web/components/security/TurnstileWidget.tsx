@@ -71,11 +71,6 @@ export function TurnstileWidget({
         "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.dataset.spstTurnstile = "1";
-      // Strict nonce CSP — client-injected scripts need the page nonce.
-      const pageNonce = document
-        .querySelector('meta[property="csp-nonce"]')
-        ?.getAttribute("content");
-      if (pageNonce) script.nonce = pageNonce;
       script.addEventListener("load", mount);
       document.head.appendChild(script);
     }

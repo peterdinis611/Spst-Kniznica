@@ -1,8 +1,12 @@
 /**
- * Strict Content-Security-Policy builders (nonce + no script-src unsafe-inline).
+ * Content-Security-Policy for SPST (cacheComponents-compatible).
  *
- * Tradeoff: per-request nonce requires dynamic rendering (see root layout
- * `connection()`). That is intentional for XSS defense-in-depth.
+ * Nonce + strict-dynamic would force per-request HTML and kill Cache Components.
+ * Instead we keep:
+ *  - script-src-attr 'none'  → blocks onclick/onerror XSS
+ *  - object-src / base-uri / frame-ancestors lockdown
+ *  - SRI on bundled scripts (next.config experimental.sri)
+ *  - script-src allows 'unsafe-inline' only for Next hydration + Turnstile host
  */
 
 export type CspEnv = {
@@ -39,12 +43,11 @@ export function buildConnectSrc({ isProd, apiOrigin }: CspEnv): string[] {
   ];
 }
 
-/** Enforcing CSP — blocks inline/injected scripts without the request nonce. */
-export function buildStrictCsp(nonce: string, env: CspEnv): string {
+/** Enforcing CSP that works with Cache Components / static shells. */
+export function buildAppCsp(env: CspEnv): string {
   const scriptSrc = [
     "'self'",
-    `'nonce-${nonce}'`,
-    "'strict-dynamic'",
+    "'unsafe-inline'", // Next hydration + next-themes; attribute XSS blocked separately
     "https://challenges.cloudflare.com",
     ...(env.isDev ? ["'unsafe-eval'"] : []),
   ];
@@ -52,9 +55,7 @@ export function buildStrictCsp(nonce: string, env: CspEnv): string {
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
-    // Block attribute XSS (onclick / onerror) even if a markup sink slips through.
     "script-src-attr 'none'",
-    // styled-components / next-themes need inline style elements.
     "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
@@ -71,6 +72,11 @@ export function buildStrictCsp(nonce: string, env: CspEnv): string {
     "report-to csp-endpoint",
     ...(env.isProd ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
+}
+
+/** @deprecated Use buildAppCsp — kept for tests that still import the old name. */
+export function buildStrictCsp(_nonce: string, env: CspEnv): string {
+  return buildAppCsp(env);
 }
 
 export function createCspNonce(): string {

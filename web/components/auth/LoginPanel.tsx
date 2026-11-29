@@ -342,26 +342,30 @@ function Destination({
       className={cn(
         "group relative block px-5 py-5 transition duration-300 hover:-translate-y-0.5 sm:px-6 sm:py-6",
         solid
-          ? "bg-ink text-paper"
+          ? "bg-ink text-paper hover:bg-accent hover:text-accent-foreground"
           : quiet
-            ? "border border-dashed border-rule bg-paper-deep/50 text-ink hover:border-sage"
-            : "border border-rule bg-paper-deep/70 text-ink hover:border-sage",
+            ? "border border-dashed border-rule bg-paper-deep/50 text-ink hover:border-ink hover:bg-ink hover:text-paper"
+            : "border border-rule bg-paper-deep/70 text-ink hover:border-ink hover:bg-ink hover:text-paper",
         className,
       )}
     >
       <span className="flex items-start justify-between gap-3">
         <span
           className={cn(
-            "font-mono text-[10px] tracking-[0.18em] uppercase",
-            solid ? "text-paper/70" : "text-sage",
+            "font-mono text-[10px] tracking-[0.18em] uppercase transition",
+            solid
+              ? "text-paper/70 group-hover:text-accent-foreground/70"
+              : "text-sage group-hover:text-paper/70",
           )}
         >
           {kicker}
         </span>
         <Icon
           className={cn(
-            "size-4 shrink-0",
-            solid ? "text-paper/80" : "text-sage",
+            "size-4 shrink-0 transition",
+            solid
+              ? "text-paper/80 group-hover:text-accent-foreground/80"
+              : "text-sage group-hover:text-paper/80",
           )}
           strokeWidth={1.7}
           aria-hidden
@@ -374,10 +378,10 @@ function Destination({
           </span>
           <span
             className={cn(
-              "mt-2 block text-sm leading-relaxed",
+              "mt-2 block text-sm leading-relaxed transition",
               solid
-                ? "text-paper/75 group-hover:text-ink/75"
-                : "text-muted-foreground",
+                ? "text-paper/75 group-hover:text-accent-foreground/80"
+                : "text-muted-foreground group-hover:text-paper/75",
             )}
           >
             {hint}
@@ -387,8 +391,8 @@ function Destination({
           className={cn(
             "grid size-10 shrink-0 place-items-center transition group-hover:translate-x-0.5",
             solid
-              ? "bg-paper text-ink"
-              : "border border-rule text-ink group-hover:border-ink group-hover:bg-ink group-hover:text-paper",
+              ? "bg-paper text-ink group-hover:bg-ink group-hover:text-paper"
+              : "border border-rule text-ink group-hover:border-paper group-hover:bg-paper group-hover:text-ink",
           )}
         >
           <ArrowRight className="size-4" strokeWidth={1.8} aria-hidden />
