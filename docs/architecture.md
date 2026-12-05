@@ -201,4 +201,4 @@ Perf note: do **not** put `await connection()` in root `layout.tsx` — it force
 3. **Production:** Postgres + Redis require + metrics key + email template key for raw send.  
 4. **DB-per-service** — žiadny shared schema medzi Book a Booking.  
 5. **react-email HTML** sa commituje do `EmailService/Templates/` po `npm run emails:build`.  
-6. **Do not re-add `script-src 'unsafe-inline'`** without a security review — use middleware nonces.
+6. **Do not re-add `script-src 'unsafe-inline'`** without a security review — CSP is set in `web/proxy.ts`.

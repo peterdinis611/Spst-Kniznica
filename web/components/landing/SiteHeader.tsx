@@ -397,7 +397,7 @@ export function SiteHeader() {
                   <Button
                     variant="outline"
                     className="h-11 rounded-none border-ink"
-                    render={<Link href="/books" />}
+                    render={<Link href="/books" prefetch="navigation" />}
                     onClick={() => setOpen(false)}
                   >
                     Katalóg

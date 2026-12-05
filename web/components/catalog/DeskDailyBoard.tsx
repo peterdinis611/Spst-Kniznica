@@ -200,7 +200,7 @@ export function DeskDailyBoard() {
             CSV
           </Button>
           <Button
-            render={<Link href="/bookings" />}
+            render={<Link href="/bookings" prefetch="navigation" />}
             className="w-full rounded-none bg-ink text-paper hover:bg-ink/90 sm:w-auto"
           >
             Celý pult
@@ -222,7 +222,7 @@ export function DeskDailyBoard() {
           </p>
         </div>
         <Button
-          render={<Link href="/bookings?scan=1" />}
+          render={<Link href="/bookings?scan=1" prefetch="navigation" />}
           className="h-11 w-full shrink-0 rounded-none bg-ink text-paper hover:bg-ink/90 sm:h-10 sm:w-auto"
         >
           Otvoriť pult so skenerom

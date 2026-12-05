@@ -354,7 +354,7 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
               description="Keď si rezervuješ alebo vypožičiaš knihu, lístok sa objaví tu."
               action={
                 <Button
-                  render={<Link href="/books" />}
+                  render={<Link href="/books" prefetch="navigation" />}
                   className="rounded-none bg-accent text-accent-foreground hover:bg-accent-deep"
                 >
                   Do katalógu
@@ -527,7 +527,7 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
               action={
                 <Button
                   variant="outline"
-                  render={<Link href="/books" />}
+                  render={<Link href="/books" prefetch="navigation" />}
                   className="rounded-none"
                 >
                   Prehliadať katalóg

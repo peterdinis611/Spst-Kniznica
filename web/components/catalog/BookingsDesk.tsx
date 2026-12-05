@@ -340,7 +340,7 @@ export function BookingsDesk({
               size="sm"
               variant="outline"
               className="rounded-full border-rule"
-              render={<Link href="/desk" />}
+              render={<Link href="/desk" prefetch="navigation" />}
             >
               Denná tabuľa
             </Button>

@@ -49,7 +49,7 @@ export function AuthNavCluster() {
             size="sm"
             variant="outline"
             className="hidden h-10 rounded-full border-rule px-4 sm:inline-flex dark:border-white/25"
-            render={<Link href="/admin" />}
+            render={<Link href="/admin" prefetch="navigation" />}
           >
             Správa
           </Button>

@@ -338,7 +338,7 @@ function Destination({
   return (
     <Link
       href={href}
-      prefetch
+      prefetch="navigation"
       className={cn(
         "group relative block px-5 py-5 transition duration-300 hover:-translate-y-0.5 sm:px-6 sm:py-6",
         solid

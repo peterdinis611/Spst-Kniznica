@@ -1,0 +1,15 @@
+diff --git a/node_modules/@tanstack/redact/dist/next/index.js b/node_modules/@tanstack/redact/dist/next/index.js
+index 1111111..2222222 100644
+--- a/node_modules/@tanstack/redact/dist/next/index.js
++++ b/node_modules/@tanstack/redact/dist/next/index.js
+@@ -22,8 +22,8 @@ function withRedact(config = {}) {
+     return config.then((value) => withRedact(value));
+   const version = createRequire(import.meta.url)("next/package.json").version;
+   const [major] = version.split(".").map(Number);
+-  if (!/^(?:15\.5|16\.[0-4])\.\d+$/.test(version))
+-    throw new Error(`withRedact supports stable Next.js 15.5 and 16.0 through 16.4, received ${version}`);
++  if (!/^(?:15\.5|16\.[0-5])\.\d+$/.test(version))
++    throw new Error(`withRedact supports stable Next.js 15.5 and 16.0 through 16.5, received ${version}`);
+   const aliases = {};
+   for (const [name, entry] of Object.entries(entries)) {
+     const target = fileURLToPath(new URL(entry, import.meta.url));

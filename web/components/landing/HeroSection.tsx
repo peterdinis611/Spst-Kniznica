@@ -48,6 +48,7 @@ export function HeroSection({ books }: HeroSectionProps) {
         <div className="reveal reveal-delay-3 mt-6 flex w-full min-w-0 flex-col items-stretch gap-3 sm:mt-8 sm:items-start">
           <Link
             href="/books"
+            prefetch="navigation"
             className="split-cta group w-full max-w-sm border border-ink bg-paper transition hover:-translate-y-0.5 sm:w-auto"
           >
             <span className="flex items-center px-5 py-3.5 text-sm font-semibold tracking-wide sm:px-6">
@@ -59,6 +60,7 @@ export function HeroSection({ books }: HeroSectionProps) {
           </Link>
           <Link
             href="/bookings"
+            prefetch="navigation"
             className="inline-flex text-sm font-medium text-ink/70 underline-offset-4 hover:text-ink hover:underline"
           >
             Alebo otvor výpožičný pult

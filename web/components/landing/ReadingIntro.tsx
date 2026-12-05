@@ -28,7 +28,7 @@ export function ReadingIntro() {
             <Button
               size="lg"
               className="rounded-full"
-              render={<Link href="/books" />}
+              render={<Link href="/books" prefetch="navigation" />}
             >
               Začať čítať
               <ArrowUpRight className="size-4" strokeWidth={1.8} aria-hidden />

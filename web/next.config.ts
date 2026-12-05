@@ -4,7 +4,7 @@ import { withRedact } from "@tanstack/redact/next";
 const isProd = process.env.NODE_ENV === "production";
 
 /**
- * Browser CSP is set in middleware.ts (cacheComponents-compatible).
+ * Browser CSP is set in proxy.ts (cacheComponents-compatible).
  * Static headers cover the rest of the hardening surface.
  */
 const securityHeaders = [
@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
     styledComponents: true,
   },
   experimental: {
+    // DevTools request timelines (compilation / fetch / render). Off in production builds.
+    requestInsights: process.env.NODE_ENV === "development",
     sri: {
       algorithm: "sha256",
     },

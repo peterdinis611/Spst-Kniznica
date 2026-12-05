@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const me = await fetchAuthMe(null);
         setUser(me);
-        // Placeholder so middleware allows /admin|/bookings in local DevAuth mode
+        // Placeholder so proxy allows /admin|/bookings in local DevAuth mode
         await syncBrowserSession("dev-local-session");
         setError(null);
         return;

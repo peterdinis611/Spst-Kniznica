@@ -97,7 +97,7 @@ export function HowToUse() {
           <Button
             size="lg"
             className="rounded-full bg-accent text-accent-foreground hover:bg-accent-deep"
-            render={<Link href="/books" />}
+            render={<Link href="/books" prefetch="navigation" />}
           >
             Otvoriť katalóg
             <ArrowUpRight className="size-4" strokeWidth={1.8} aria-hidden />
