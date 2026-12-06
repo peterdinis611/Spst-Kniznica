@@ -7,6 +7,7 @@
  *  - object-src / base-uri / frame-ancestors lockdown
  *  - SRI on bundled scripts (next.config experimental.sri)
  *  - script-src allows 'unsafe-inline' only for Next hydration + Turnstile host
+ *    (nonce/strict-dynamic deferred until Cache Components supports it)
  */
 
 export type CspEnv = {

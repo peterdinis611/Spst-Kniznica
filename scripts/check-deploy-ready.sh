@@ -65,11 +65,38 @@ else
   ok "SITE_URL=$SITE"
 fi
 
-API="${NEXT_PUBLIC_API_URL:-}"
-if [[ -z "$API" || "$API" == *"localhost"* ]]; then
-  fail "NEXT_PUBLIC_API_URL must be public (got: ${API:-empty})"
+# Browser stays same-origin (BFF); Next talks to gateway on loopback.
+GW="${GATEWAY_URL:-${NEXT_PUBLIC_API_URL:-}}"
+if [[ -z "$GW" ]]; then
+  fail "GATEWAY_URL (or NEXT_PUBLIC_API_URL) must point at loopback gateway"
+elif [[ "$GW" != http://127.0.0.1:* && "$GW" != http://localhost:* ]]; then
+  fail "GATEWAY_URL must be loopback http://127.0.0.1:5200 (got: $GW) — do not expose gateway publicly"
 else
-  ok "NEXT_PUBLIC_API_URL=$API"
+  ok "GATEWAY_URL=$GW"
+fi
+
+CATALOG_DIRECT="${NEXT_PUBLIC_CATALOG_DIRECT:-0}"
+if [[ "$CATALOG_DIRECT" != "0" ]]; then
+  fail "NEXT_PUBLIC_CATALOG_DIRECT must be 0 behind Caddy→Next (got: $CATALOG_DIRECT)"
+else
+  ok "NEXT_PUBLIC_CATALOG_DIRECT=0"
+fi
+
+SESSION_SECRET="${SPST_SESSION_SECRET:-${InternalApi__SharedKey:-}}"
+if [[ ${#SESSION_SECRET} -lt 32 ]]; then
+  fail "SPST_SESSION_SECRET (or InternalApi__SharedKey) must be ≥32 chars for sealed sessions"
+else
+  ok "Session seal secret set"
+fi
+
+if [[ "${TURNSTILE_ENABLED:-}" != "true" && "${TURNSTILE_ENABLED:-}" != "1" && "${Turnstile__Enabled:-}" != "true" ]]; then
+  echo "  · tip: Turnstile not enabled — set TURNSTILE_ENABLED=true + secrets for login bot resistance"
+else
+  if [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
+    fail "Turnstile enabled but site/secret key missing"
+  else
+    ok "Turnstile enabled"
+  fi
 fi
 
 if [[ "${InternalApi__AllowInsecureDefaultKey:-false}" == "true" ]]; then

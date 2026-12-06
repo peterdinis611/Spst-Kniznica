@@ -6,13 +6,60 @@ type NominatimHit = {
   display_name: string;
 };
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const q =
-    searchParams.get("q")?.trim() ||
+const WINDOW_MS = 60_000;
+const MAX_PER_WINDOW = 20;
+const MAX_Q_LEN = 160;
+
+const hitsByIp = new Map<string, { count: number; resetAt: number }>();
+
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function rateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = hitsByIp.get(ip);
+  if (!entry || now >= entry.resetAt) {
+    hitsByIp.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_PER_WINDOW) return false;
+  entry.count += 1;
+  return true;
+}
+
+function allowedQuery(): string {
+  return (
     process.env.NEXT_PUBLIC_LIBRARY_GEOCODE_QUERY?.trim() ||
     process.env.NEXT_PUBLIC_LIBRARY_ADDRESS?.trim() ||
-    "Stredná priemyselná škola technická, Bardejov";
+    "Stredná priemyselná škola technická, Bardejov"
+  );
+}
+
+export async function GET(request: Request) {
+  const ip = clientIp(request);
+  if (!rateLimit(ip)) {
+    return NextResponse.json(
+      { title: "Too Many Requests", status: 429 },
+      {
+        status: 429,
+        headers: { "Retry-After": "60" },
+      },
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const configured = allowedQuery();
+  const requested = searchParams.get("q")?.trim() || "";
+
+  // Production: never proxy arbitrary Nominatim queries (abuse / SSRF-style).
+  // Dev may override `q` for map testing.
+  const q =
+    process.env.NODE_ENV === "production"
+      ? configured
+      : (requested || configured).slice(0, MAX_Q_LEN);
 
   try {
     const url =

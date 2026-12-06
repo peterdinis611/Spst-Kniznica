@@ -10,6 +10,7 @@ rand() {
 
 echo "# Paste into /etc/spst/kniznica.env (do not commit)"
 echo "InternalApi__SharedKey=$(rand)"
+echo "SPST_SESSION_SECRET=$(rand)"
 echo "Metrics__ApiKey=$(rand)"
 echo "Kafka__SigningSecret=$(rand)"
 echo "RabbitMq__SigningSecret=$(rand)"

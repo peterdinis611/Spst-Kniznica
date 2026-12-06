@@ -32,8 +32,18 @@ public static class NetworkIsolationExtensions
             return builder;
         }
 
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+        var aspnetUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+        if (!string.IsNullOrWhiteSpace(aspnetUrls))
         {
+            // Env wins, but warn when it opens a non-loopback bind while BindLoopbackOnly is on.
+            if (aspnetUrls.Contains("0.0.0.0", StringComparison.Ordinal)
+                || aspnetUrls.Contains("*", StringComparison.Ordinal)
+                || aspnetUrls.Contains("+", StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine(
+                    $"[spst] WARNING: Network:BindLoopbackOnly=true but ASPNETCORE_URLS='{aspnetUrls}' binds non-loopback.");
+            }
+
             return builder;
         }
 

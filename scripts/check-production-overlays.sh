@@ -35,6 +35,17 @@ for f in "${files[@]}"; do
   else
     ok "$name Metrics:RequireKey"
   fi
+
+  # Public edge = Caddy only; every service (incl. Gateway) must bind loopback in Production.
+  if grep -q '"BindLoopbackOnly"[[:space:]]*:[[:space:]]*false' "$f"; then
+    warn "$name: Network:BindLoopbackOnly=false (must be true for public internet)"
+  elif grep -q '"0\.0\.0\.0"' "$f"; then
+    warn "$name: ListenUrl binds 0.0.0.0 (use 127.0.0.1)"
+  elif grep -q '"BindLoopbackOnly"[[:space:]]*:[[:space:]]*true' "$f"; then
+    ok "$name Network:BindLoopbackOnly"
+  else
+    warn "$name: missing Network:BindLoopbackOnly=true in Production overlay"
+  fi
 done
 
 echo

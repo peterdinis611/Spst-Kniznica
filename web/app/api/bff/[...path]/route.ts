@@ -4,25 +4,28 @@ import {
   catalogResponseCacheControl,
   isPublicCatalogGet,
 } from "@/lib/api/catalog-cache";
+import { resolveGatewayBase } from "@/lib/auth/gateway-base";
 import { SESSION_COOKIE } from "@/lib/auth/session-constants";
+import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
+import { unsealAccessToken } from "@/lib/auth/session-seal";
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5200"
-).replace(/\/$/, "");
+const API_BASE = resolveGatewayBase();
 
 const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-function hasSessionCookie(request: Request): boolean {
+function readSealedSession(request: Request): string | null {
   const cookieHeader = request.headers.get("cookie") ?? "";
-  return cookieHeader
+  const match = cookieHeader
     .split(";")
     .map((part) => part.trim())
-    .some(
+    .find(
       (part) =>
         part.startsWith(`${SESSION_COOKIE}=`) &&
         part.length > SESSION_COOKIE.length + 1,
     );
+  if (!match) return null;
+  return decodeURIComponent(match.slice(SESSION_COOKIE.length + 1));
 }
 
 async function proxy(request: Request, pathParts: string[]) {
@@ -38,11 +41,25 @@ async function proxy(request: Request, pathParts: string[]) {
     );
   }
 
-  // Student/anonymous narrowing: staff-only gateway prefixes need a session cookie.
-  // api/bookings stays open at the BFF — BookingService enforces reader vs staff
-  // (readers only see their own bookings). This is defence-in-depth; the API still
-  // validates the JWT and roles on every call.
-  if (isBffStaffOnlyPath(path) && !hasSessionCookie(request)) {
+  const method = request.method.toUpperCase();
+  const isMutation = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+  if (isMutation && (!isSameOriginRequest(request) || !isSameSiteFetch(request))) {
+    return NextResponse.json(
+      {
+        title: "Forbidden",
+        detail: "CSRF: požiadavka musí byť same-origin.",
+        status: 403,
+      },
+      { status: 403 },
+    );
+  }
+
+  const sealed = readSealedSession(request);
+  const sessionToken = sealed ? await unsealAccessToken(sealed) : null;
+
+  // Student/anonymous narrowing: staff-only gateway prefixes need a valid session.
+  // api/bookings stays open at the BFF — BookingService enforces reader vs staff.
+  if (isBffStaffOnlyPath(path) && !sessionToken) {
     return NextResponse.json(
       {
         title: "Unauthorized",
@@ -62,16 +79,9 @@ async function proxy(request: Request, pathParts: string[]) {
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
 
-  // Prefer HttpOnly session cookie; Authorization is only a login-bootstrap fallback
-  // when the cookie is not yet set (never prefer browser-supplied Bearer over cookie).
-  const cookieHeader = request.headers.get("cookie") ?? "";
-  const match = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${SESSION_COOKIE}=`));
-  const cookieToken = match?.slice(SESSION_COOKIE.length + 1);
-  if (cookieToken) {
-    headers.set("Authorization", `Bearer ${decodeURIComponent(cookieToken)}`);
+  // Prefer sealed HttpOnly session; Authorization is only a login-bootstrap fallback.
+  if (sessionToken) {
+    headers.set("Authorization", `Bearer ${sessionToken}`);
   } else {
     const incomingAuth = request.headers.get("authorization");
     if (incomingAuth) {
@@ -90,7 +100,7 @@ async function proxy(request: Request, pathParts: string[]) {
     duplex: "half",
   } as RequestInit;
 
-  if (request.method !== "GET" && request.method !== "HEAD") {
+  if (isMutation) {
     const body = await request.arrayBuffer();
     if (body.byteLength > MAX_BODY_BYTES) {
       clearTimeout(timer);

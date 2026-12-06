@@ -20,7 +20,10 @@ import { getMsalInstance, resolveApiScope } from "@/lib/auth/config";
 import { formatAuthError } from "@/lib/auth/errors";
 import { resolveUserDisplayName } from "@/lib/auth/display-name";
 import { syncBrowserSession } from "@/lib/auth/session-client";
-import { UNAUTHORIZED_EVENT } from "@/lib/auth/session-constants";
+import {
+  DEV_SESSION_PLACEHOLDER,
+  UNAUTHORIZED_EVENT,
+} from "@/lib/auth/session-constants";
 import type { AuthConfig, AuthUser } from "@/lib/auth/types";
 import { toast } from "@/lib/toast";
 import {
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const me = await fetchAuthMe(null);
         setUser(me);
         // Placeholder so proxy allows /admin|/bookings in local DevAuth mode
-        await syncBrowserSession("dev-local-session");
+        await syncBrowserSession(DEV_SESSION_PLACEHOLDER);
         setError(null);
         return;
       }

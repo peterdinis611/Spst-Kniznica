@@ -84,11 +84,15 @@ sudo systemctl enable --now spst-kniznica.service
 
 ## 7. Go-live checklist
 
-- [ ] `check-deploy-ready.sh` OK  
+- [ ] `check-deploy-ready.sh` OK + `check-production-overlays.sh` OK  
+- [ ] Firewall: len 80/443 verejne; `:5200` a mikroslužby na `127.0.0.1`  
+- [ ] `Entra__Enabled=true`, silné secrets, `SPST_SESSION_SECRET`, Redis, Postgres SSL  
+- [ ] Turnstile (`TURNSTILE_*` + `Turnstile__*` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY`)  
+- [ ] `NEXT_PUBLIC_CATALOG_DIRECT=0`, `GATEWAY_URL=http://127.0.0.1:5200`  
 - [ ] `https://domena` otvára katalóg  
-- [ ] Entra login (staff)  
+- [ ] Entra login (staff) + `/admin` vyžaduje staff session  
 - [ ] Checkout/return pošle e-mail (SMTP) alebo log-only zámerne  
-- [ ] `curl -fsS https://domena/api/...` cez BFF  
+- [ ] `curl -fsS https://domena/api/bff/...` (nie priamy gateway z internetu)  
 - [ ] Gateway ready: `curl -fsS http://127.0.0.1:5200/health/ready`  
 - [ ] Denný `./scripts/pg-backup.sh` (cron/launchd)  
 - [ ] Metrics za kľúčom (`X-Metrics-Key`)

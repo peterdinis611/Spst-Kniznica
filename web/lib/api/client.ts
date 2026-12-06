@@ -17,7 +17,9 @@ import {
 } from "@/lib/routing/navigate-status";
 
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5200"
+  process.env.GATEWAY_URL?.trim() ||
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  "http://127.0.0.1:5200"
 ).replace(/\/$/, "");
 
 const isBrowser = typeof window !== "undefined";

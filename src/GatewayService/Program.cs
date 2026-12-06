@@ -14,7 +14,7 @@ try
     var builder = WebApplication.CreateBuilder(args);
     builder.Configuration.AddJsonFile("reverse-proxy.json", optional: false, reloadOnChange: true);
     builder.UseSpstSerilog("GatewayService");
-    // Gateway stays publicly reachable; downstream services use Network:BindLoopbackOnly.
+    // Production binds gateway to loopback; only Caddy → Next is public.
     builder.UseSpstNetworkIsolation();
 
     builder.Services.AddControllers();

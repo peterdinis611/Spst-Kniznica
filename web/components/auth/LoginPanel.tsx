@@ -241,7 +241,24 @@ export function LoginPanel() {
             type="button"
             className="split-cta group mt-8 w-full max-w-md border border-ink bg-paper transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-50"
             disabled={turnstileRequired && !turnstileToken}
-            onClick={() => void login()}
+            onClick={() => {
+              void (async () => {
+                if (turnstileRequired) {
+                  if (!turnstileToken) return;
+                  const res = await fetch("/api/auth/turnstile", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Accept: "application/json",
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ token: turnstileToken }),
+                  });
+                  if (!res.ok) return;
+                }
+                await login();
+              })();
+            }}
           >
             <span className="flex items-center px-5 py-3.5 text-sm font-semibold tracking-wide text-ink">
               {entraEnabled

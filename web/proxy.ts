@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth/session-constants";
+import { resolveSessionIdentity } from "@/lib/auth/session-guard";
 import { buildAppCsp, resolveApiOrigin } from "@/lib/security/csp";
 
-const PROTECTED_PREFIXES = ["/admin", "/bookings"];
+const AUTHENTICATED_PREFIXES = ["/bookings"];
+const STAFF_PREFIXES = ["/admin"];
 
 function applyCsp(response: NextResponse) {
   const csp = buildAppCsp({
@@ -15,18 +16,29 @@ function applyCsp(response: NextResponse) {
   return response;
 }
 
-export function proxy(request: NextRequest) {
+function unauthorizedRedirect(request: NextRequest, pathname: string) {
+  const unauthorized = new URL("/401", request.url);
+  unauthorized.searchParams.set("next", pathname);
+  return applyCsp(NextResponse.redirect(unauthorized));
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const needsAuth = PROTECTED_PREFIXES.some(
+
+  const needsAuth = AUTHENTICATED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  const needsStaff = STAFF_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
-  if (needsAuth) {
-    const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
-    if (!hasSession) {
-      const unauthorized = new URL("/401", request.url);
-      unauthorized.searchParams.set("next", pathname);
-      return applyCsp(NextResponse.redirect(unauthorized));
+  if (needsAuth || needsStaff) {
+    const identity = await resolveSessionIdentity(request);
+    if (!identity?.authenticated) {
+      return unauthorizedRedirect(request, pathname);
+    }
+    if (needsStaff && !identity.isStaff) {
+      return unauthorizedRedirect(request, pathname);
     }
   }
 
