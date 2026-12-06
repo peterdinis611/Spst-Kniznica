@@ -39,6 +39,8 @@ export const COPY_STATUS_LABEL = {
   2: "Rezervovaný",
   3: "Stratený",
   4: "Údržba",
+  5: "Poškodený",
+  6: "Inventúra",
 } as const;
 
 export type CopyStatusCode = keyof typeof COPY_STATUS_LABEL;
@@ -49,6 +51,8 @@ export const COPY_STATUS_BY_NAME: Record<string, CopyStatusCode> = {
   Reserved: 2,
   Lost: 3,
   Maintenance: 4,
+  Damaged: 5,
+  Inventory: 6,
 };
 
 export function copyStatusLabel(status: number): string {
@@ -82,6 +86,8 @@ function mapCopySummary(
       Reserved?: number;
       Lost?: number;
       Maintenance?: number;
+      Damaged?: number;
+      Inventory?: number;
     };
     return {
       available: raw.available ?? raw.Available ?? 0,
@@ -89,6 +95,8 @@ function mapCopySummary(
       reserved: raw.reserved ?? raw.Reserved ?? 0,
       lost: raw.lost ?? raw.Lost ?? 0,
       maintenance: raw.maintenance ?? raw.Maintenance ?? 0,
+      damaged: raw.damaged ?? raw.Damaged ?? 0,
+      inventory: raw.inventory ?? raw.Inventory ?? 0,
     };
   }
 
@@ -98,6 +106,8 @@ function mapCopySummary(
     reserved: 0,
     lost: 0,
     maintenance: 0,
+    damaged: 0,
+    inventory: 0,
   };
   if (!copies?.length) return empty;
 
@@ -111,6 +121,8 @@ function mapCopySummary(
     else if (status === 2) empty.reserved += 1;
     else if (status === 3) empty.lost += 1;
     else if (status === 4) empty.maintenance += 1;
+    else if (status === 5) empty.damaged += 1;
+    else if (status === 6) empty.inventory += 1;
   }
   return empty;
 }

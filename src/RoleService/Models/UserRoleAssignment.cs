@@ -14,6 +14,9 @@ public sealed class UserRoleAssignment
 
     public string? Email { get; set; }
 
+    /// <summary>Optional school class (Teacher filtering).</summary>
+    public string? ClassName { get; set; }
+
     public string AssignedByObjectId { get; set; } = string.Empty;
 
     public DateTimeOffset AssignedAtUtc { get; set; }

@@ -10,7 +10,7 @@ PORT="${Database__Postgres__Port:-${POSTGRES_PORT:-5432}}"
 USER="${Database__Postgres__Username:-${POSTGRES_USER:-spst}}"
 export PGPASSWORD="${Database__Postgres__Password:-${POSTGRES_PASSWORD:-spst}}"
 
-DBS=(spst_book spst_booking spst_author spst_category spst_email spst_admin spst_auth spst_messaging)
+DBS=(spst_book spst_booking spst_author spst_category spst_email spst_admin spst_auth spst_messaging spst_roles)
 
 if ! command -v pg_dump >/dev/null 2>&1; then
   echo "Chýba pg_dump (brew install libpq / apt install postgresql-client)." >&2

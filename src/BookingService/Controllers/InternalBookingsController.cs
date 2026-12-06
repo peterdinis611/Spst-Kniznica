@@ -38,4 +38,17 @@ public class InternalBookingsController(LoanLifecycleService lifecycle, IAuditLo
             new { result.RemindersQueued, Count = result.ReminderBookingIds.Count });
         return Ok(result);
     }
+
+    [HttpPost("staff-overdue-digest")]
+    [ProducesResponseType(typeof(LifecycleBatchResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LifecycleBatchResult>> StaffOverdueDigest(CancellationToken cancellationToken)
+    {
+        var result = await lifecycle.QueueStaffOverdueDigestAsync(cancellationToken);
+        audit.ServiceAction(
+            "booking.lifecycle.staff-overdue-digest",
+            "Booking",
+            "batch",
+            new { result.DigestsQueued, Count = result.OverdueIds.Count });
+        return Ok(result);
+    }
 }

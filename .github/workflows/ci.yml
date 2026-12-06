@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  # Weekly load/auth smoke against a live gateway (set GATEWAY_URL repo variable).
+  schedule:
+    - cron: "0 5 * * 1"
   workflow_dispatch:
     inputs:
       gateway_url:
@@ -11,7 +14,7 @@ on:
         required: false
         default: ""
       run_load_smoke:
-        description: "Run k6 smoke against gateway_url (requires live stack)"
+        description: "Run k6 smoke + authenticated against gateway_url (requires live stack)"
         type: boolean
         required: false
         default: false
@@ -132,8 +135,10 @@ jobs:
         run: curl -fsS --max-time 5 "${{ inputs.gateway_url }}/metrics" | head -c 200
 
   load-smoke:
-    name: Load smoke (k6 / manual)
-    if: github.event_name == 'workflow_dispatch' && inputs.run_load_smoke && inputs.gateway_url != ''
+    name: Load smoke (k6 / manual + weekly)
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.run_load_smoke && inputs.gateway_url != '') ||
+      (github.event_name == 'schedule' && vars.GATEWAY_URL != '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,11 +151,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y k6
 
+      - name: Resolve gateway URL
+        id: gw
+        run: |
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            echo "url=${{ vars.GATEWAY_URL }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=${{ inputs.gateway_url }}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: k6 smoke
         env:
-          BASE_URL: ${{ inputs.gateway_url }}
+          BASE_URL: ${{ steps.gw.outputs.url }}
           PROFILE: smoke
-        run: ./scripts/load-test.sh smoke "${{ inputs.gateway_url }}"
+        run: ./scripts/load-test.sh smoke "${{ steps.gw.outputs.url }}"
+
+      - name: k6 authenticated (DevAuth / TOKEN)
+        env:
+          BASE_URL: ${{ steps.gw.outputs.url }}
+          PROFILE: smoke
+          TOKEN: ${{ secrets.LOAD_TEST_TOKEN }}
+        run: ./scripts/load-test.sh authenticated "${{ steps.gw.outputs.url }}"
 
   stack-smoke:
     name: Stack smoke (Book + Booking + Gateway + Redis + Postgres)
@@ -292,6 +313,21 @@ jobs:
           # Anonymous catalog list proves BookService↔PG is live
           curl -fsS "http://127.0.0.1:5200/api/books?page=1&pageSize=1" | head -c 200
           echo
+
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq k6
+
+      - name: k6 authenticated smoke (DevAuth)
+        env:
+          BASE_URL: http://127.0.0.1:5200
+          PROFILE: smoke
+          TOKEN: ""
+        run: ./scripts/load-test.sh authenticated http://127.0.0.1:5200
 
       - name: Stop services
         if: always()

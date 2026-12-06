@@ -49,6 +49,7 @@ public sealed class LoanEmailHtmlRenderer(IHostEnvironment env, ILogger<LoanEmai
             "loan-returned" => "loan-returned.html",
             "loan-due-reminder" => "loan-due-reminder.html",
             "waitlist-promotion" => "waitlist-promotion.html",
+            "staff-overdue-digest" => "staff-overdue-digest.html",
             _ => null,
         };
 

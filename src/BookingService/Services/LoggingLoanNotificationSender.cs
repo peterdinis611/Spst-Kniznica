@@ -58,4 +58,16 @@ public sealed class LoggingLoanNotificationSender(ILogger<LoggingLoanNotificatio
             message.DueDate);
         return Task.CompletedTask;
     }
+
+    public Task SendStaffOverdueDigestAsync(
+        Interfaces.StaffOverdueDigestMessage message,
+        CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Staff overdue digest → {Email}: {Count} overdue\n{Rows}",
+            message.ToEmail,
+            message.OverdueCount,
+            message.RowsText);
+        return Task.CompletedTask;
+    }
 }

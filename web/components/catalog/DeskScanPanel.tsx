@@ -188,7 +188,7 @@ export function DeskScanPanel({
     }
   }
 
-  async function setCopyStatus(status: 0 | 3 | 4) {
+  async function setCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
     if (!lookup) return;
     if (lookup.status === 1 || lookup.status === 2) {
       setError("Požičaný alebo rezervovaný výtlačok mení len výdaj a vrátenie.");
@@ -197,6 +197,12 @@ export function DeskScanPanel({
     if (status === 3) {
       const ok = window.confirm(
         `Označiť ${lookup.inventoryNumber} ako stratený?`,
+      );
+      if (!ok) return;
+    }
+    if (status === 5) {
+      const ok = window.confirm(
+        `Označiť ${lookup.inventoryNumber} ako poškodený?`,
       );
       if (!ok) return;
     }
@@ -355,6 +361,28 @@ export function DeskScanPanel({
                   onClick={() => void setCopyStatus(3)}
                 >
                   Stratený
+                </Button>
+              ) : null}
+              {lookup.status !== 5 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy || updateCopyStatus.isPending}
+                  className="h-9 rounded-none border-orange-700/50 text-orange-800 dark:text-orange-200"
+                  onClick={() => void setCopyStatus(5)}
+                >
+                  Poškodený
+                </Button>
+              ) : null}
+              {lookup.status !== 6 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy || updateCopyStatus.isPending}
+                  className="h-9 rounded-none border-sky-700/50 text-sky-800 dark:text-sky-200"
+                  onClick={() => void setCopyStatus(6)}
+                >
+                  Inventúra
                 </Button>
               ) : null}
               {lookup.status !== 4 ? (

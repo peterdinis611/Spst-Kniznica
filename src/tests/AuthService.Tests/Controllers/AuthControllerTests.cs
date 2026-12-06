@@ -59,7 +59,7 @@ public class AuthControllerTests
 
         var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         var roles = ok.Value.Should().BeAssignableTo<IReadOnlyList<string>>().Subject;
-        roles.Should().BeEquivalentTo([AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin]);
+        roles.Should().BeEquivalentTo([AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin, AppRoles.Teacher]);
     }
 
     [Fact]

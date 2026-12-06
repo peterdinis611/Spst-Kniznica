@@ -70,6 +70,27 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
         CancellationToken cancellationToken)
         => SendTemplate(request, emails.SendWaitlistPromotionAsync, cancellationToken);
 
+    [HttpPost("templates/staff-overdue-digest")]
+    [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<EmailMessageDto>> StaffOverdueDigest(
+        [FromBody] StaffOverdueDigestRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await emails.SendStaffOverdueDigestAsync(request, cancellationToken));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { detail = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
+        }
+    }
+
     private async Task<ActionResult<EmailMessageDto>> SendTemplate(
         LoanEmailTemplateRequest request,
         Func<LoanEmailTemplateRequest, CancellationToken, Task<EmailMessageDto>> send,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BFF_ALLOWED_PREFIXES,
   isBffAllowedPath,
+  isBffStaffOnlyPath,
 } from "@/lib/api/bff-allowlist";
 
 describe("isBffAllowedPath", () => {
@@ -39,5 +40,28 @@ describe("isBffAllowedPath", () => {
     );
     expect(BFF_ALLOWED_PREFIXES).not.toContain("api/library-ops");
     expect(BFF_ALLOWED_PREFIXES).not.toContain("api/workers");
+  });
+});
+
+describe("isBffStaffOnlyPath", () => {
+  it("flags staff-only prefixes (session cookie required)", () => {
+    for (const path of [
+      "api/admin/overview",
+      "api/cache",
+      "api/messaging/send",
+      "/api/roles/assignments",
+      "api/orders/queue",
+      "api/emails",
+      "api/gateway/routes",
+    ]) {
+      expect(isBffStaffOnlyPath(path)).toBe(true);
+    }
+  });
+
+  it("keeps reader-facing prefixes open (server enforces)", () => {
+    expect(isBffStaffOnlyPath("api/bookings")).toBe(false);
+    expect(isBffStaffOnlyPath("api/books/summaries")).toBe(false);
+    expect(isBffStaffOnlyPath("api/auth/me")).toBe(false);
+    expect(isBffStaffOnlyPath("api/administrator")).toBe(false);
   });
 });

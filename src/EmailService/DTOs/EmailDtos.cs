@@ -52,6 +52,23 @@ public sealed class LoanEmailTemplateRequest
     public DateTimeOffset? ReturnedAt { get; set; }
 }
 
+public sealed class StaffOverdueDigestRequest
+{
+    [Required, EmailAddress, MaxLength(320)]
+    public string To { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string? ToName { get; set; }
+
+    public int OverdueCount { get; set; }
+
+    /// <summary>Plain multiline rows for the digest body.</summary>
+    [Required, MaxLength(20_000)]
+    public string RowsText { get; set; } = string.Empty;
+
+    public DateTimeOffset GeneratedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
 public sealed class EmailMessageDto
 {
     public Guid Id { get; set; }

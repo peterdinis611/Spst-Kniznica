@@ -9,6 +9,10 @@ public interface ILoanNotificationSender
     Task SendDueReminderAsync(LoanNotificationMessage message, CancellationToken cancellationToken = default);
 
     Task SendWaitlistPromotionAsync(LoanNotificationMessage message, CancellationToken cancellationToken = default);
+
+    Task SendStaffOverdueDigestAsync(
+        StaffOverdueDigestMessage message,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record LoanNotificationMessage(
@@ -20,3 +24,10 @@ public sealed record LoanNotificationMessage(
     string? BookTitle = null,
     DateTimeOffset? BorrowedAt = null,
     DateTimeOffset? ReturnedAt = null);
+
+public sealed record StaffOverdueDigestMessage(
+    string ToEmail,
+    string? ToName,
+    int OverdueCount,
+    string RowsText,
+    DateTimeOffset GeneratedAt);

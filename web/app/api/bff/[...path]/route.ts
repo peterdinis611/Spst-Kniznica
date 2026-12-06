@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isBffAllowedPath } from "@/lib/api/bff-allowlist";
+import { isBffAllowedPath, isBffStaffOnlyPath } from "@/lib/api/bff-allowlist";
 import {
   catalogResponseCacheControl,
   isPublicCatalogGet,
@@ -13,6 +13,18 @@ const API_BASE = (
 const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
+function hasSessionCookie(request: Request): boolean {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  return cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .some(
+      (part) =>
+        part.startsWith(`${SESSION_COOKIE}=`) &&
+        part.length > SESSION_COOKIE.length + 1,
+    );
+}
+
 async function proxy(request: Request, pathParts: string[]) {
   const path = pathParts.join("/");
   if (!isBffAllowedPath(path)) {
@@ -23,6 +35,21 @@ async function proxy(request: Request, pathParts: string[]) {
         status: 403,
       },
       { status: 403 },
+    );
+  }
+
+  // Student/anonymous narrowing: staff-only gateway prefixes need a session cookie.
+  // api/bookings stays open at the BFF — BookingService enforces reader vs staff
+  // (readers only see their own bookings). This is defence-in-depth; the API still
+  // validates the JWT and roles on every call.
+  if (isBffStaffOnlyPath(path) && !hasSessionCookie(request)) {
+    return NextResponse.json(
+      {
+        title: "Unauthorized",
+        detail: "Táto cesta vyžaduje prihlásenie.",
+        status: 401,
+      },
+      { status: 401 },
     );
   }
 

@@ -59,6 +59,45 @@ internal sealed class HttpLoanNotificationSender(
             message,
             cancellationToken);
 
+    public async Task SendStaffOverdueDigestAsync(
+        StaffOverdueDigestMessage message,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                "api/internal/emails/templates/staff-overdue-digest");
+            var key = internalApi.Value.SharedKey?.Trim();
+            if (!string.IsNullOrEmpty(key))
+            {
+                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
+            }
+
+            request.Content = JsonContent.Create(new
+            {
+                to = message.ToEmail,
+                toName = message.ToName,
+                overdueCount = message.OverdueCount,
+                rowsText = message.RowsText,
+                generatedAt = message.GeneratedAt,
+            });
+
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning(
+                    "EmailService staff-overdue-digest returned {Status} for {Email}",
+                    (int)response.StatusCode,
+                    message.ToEmail);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogWarning(ex, "EmailService staff digest failed for {Email}", message.ToEmail);
+        }
+    }
+
     private async Task PostTemplateAsync(
         string path,
         LoanNotificationMessage message,

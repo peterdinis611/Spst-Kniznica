@@ -29,4 +29,10 @@ public sealed class EmailDispatchOptions
     /// Public web origin for CTA links in HTML templates (e.g. http://localhost:3000).
     /// </summary>
     public string PublicSiteUrl { get; set; } = "http://localhost:3000";
+
+    /// <summary>
+    /// Staff recipients for the weekly overdue digest. Empty = digest endpoint still
+    /// accepts an explicit To; Workers/Booking use this list when queueing.
+    /// </summary>
+    public string[] StaffDigestRecipients { get; set; } = [];
 }

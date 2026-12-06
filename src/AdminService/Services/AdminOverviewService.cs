@@ -8,6 +8,8 @@ public sealed class AdminOverviewService(
     AdminDashboardService dashboard)
 {
     private const int AttentionTake = 8;
+    private const int SchoolYearMaxPages = 5;
+    private const int SchoolYearCategoryLookups = 60;
 
     public async Task<AdminOverviewDto> GetOverviewAsync(
         System.Security.Claims.ClaimsPrincipal user,
@@ -17,8 +19,9 @@ public sealed class AdminOverviewService(
         var catalogTask = LoadCatalogAsync(cancellationToken);
         var bookingStatsTask = LoadBookingStatsAsync(cancellationToken);
         var attentionTask = LoadAttentionAsync(cancellationToken);
+        var schoolYearTask = LoadSchoolYearStatsAsync(cancellationToken);
 
-        await Task.WhenAll(healthTask, catalogTask, bookingStatsTask, attentionTask);
+        await Task.WhenAll(healthTask, catalogTask, bookingStatsTask, attentionTask, schoolYearTask);
 
         var health = await healthTask;
         return new AdminOverviewDto
@@ -32,12 +35,144 @@ public sealed class AdminOverviewService(
             HealthyCount = health.HealthyCount,
             UnhealthyCount = health.UnhealthyCount,
             Attention = await attentionTask,
+            SchoolYear = await schoolYearTask,
         };
     }
 
     public async Task<IReadOnlyList<BookingAttentionDto>> GetAttentionAsync(
         CancellationToken cancellationToken)
         => await LoadAttentionAsync(cancellationToken);
+
+    internal static DateTimeOffset SchoolYearStart(DateTimeOffset now)
+    {
+        var year = now.Month >= 9 ? now.Year : now.Year - 1;
+        return new DateTimeOffset(year, 9, 1, 0, 0, 0, TimeSpan.Zero);
+    }
+
+    /// <summary>
+    /// Best-effort school-year stats from the BookingService list (newest reservations first, capped)
+    /// and BookService per-book lookups for categories.
+    /// </summary>
+    private async Task<SchoolYearStatsDto> LoadSchoolYearStatsAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var start = SchoolYearStart(now);
+        var label = $"{start.Year}/{start.Year + 1}";
+        var partial = false;
+        var rows = new List<BookingItem>();
+
+        for (var page = 1; page <= SchoolYearMaxPages; page++)
+        {
+            var result = await downstream.GetJsonAsync<BookingPage>(
+                "Services:BookingService",
+                "http://127.0.0.1:5208",
+                $"/api/bookings?page={page}&pageSize=100&sortBy=reservedAt&sortDir=desc",
+                cancellationToken,
+                forwardAuth: true);
+
+            if (result is null)
+            {
+                partial = true;
+                break;
+            }
+
+            if (result.Items.Count == 0)
+            {
+                break;
+            }
+
+            rows.AddRange(result.Items);
+            var reachedOlder = result.Items.Any(b => b.ReservedAt < start);
+            if (reachedOlder || result.Items.Count < 100)
+            {
+                break;
+            }
+
+            if (page == SchoolYearMaxPages)
+            {
+                partial = true;
+            }
+        }
+
+        // A "loan" = a copy that was actually handed out (active, returned or overdue).
+        var loans = rows
+            .Where(b => b.ReservedAt >= start && b.Status is 1 or 2 or 4)
+            .ToList();
+
+        if (loans.Count == 0)
+        {
+            return new SchoolYearStatsDto
+            {
+                SchoolYear = label,
+                From = start.ToString("O"),
+                Partial = partial,
+            };
+        }
+
+        var overdueCount = loans.Count(b =>
+            b.Status == 4 || (b.ReturnedAt is not null && b.ReturnedAt > b.DueDate));
+
+        var topTitles = loans
+            .GroupBy(b => b.BookId)
+            .Select(g => new
+            {
+                BookId = g.Key,
+                Title = g.Select(x => x.BookTitle).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)) ?? string.Empty,
+                Count = g.Count(),
+            })
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var categoryCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var lookupBooks = topTitles.Take(SchoolYearCategoryLookups).ToList();
+        if (topTitles.Count > lookupBooks.Count)
+        {
+            partial = true;
+        }
+
+        var categoryTasks = lookupBooks.ToDictionary(
+            x => x.BookId,
+            x => downstream.GetJsonAsync<BookTitleResponse>(
+                "Services:BookService",
+                "http://127.0.0.1:5203",
+                $"/api/books/{x.BookId}",
+                cancellationToken,
+                forwardAuth: false));
+        await Task.WhenAll(categoryTasks.Values);
+
+        foreach (var book in lookupBooks)
+        {
+            var detail = await categoryTasks[book.BookId];
+            if (detail is null)
+            {
+                partial = true;
+            }
+
+            var category = string.IsNullOrWhiteSpace(detail?.CategoryName) ? "Bez kategórie" : detail!.CategoryName!.Trim();
+            categoryCounts[category] = categoryCounts.GetValueOrDefault(category) + book.Count;
+        }
+
+        return new SchoolYearStatsDto
+        {
+            SchoolYear = label,
+            From = start.ToString("O"),
+            TotalLoans = loans.Count,
+            OverdueRate = Math.Round(overdueCount / (double)loans.Count, 4),
+            TopTitles = topTitles
+                .Where(x => !string.IsNullOrWhiteSpace(x.Title))
+                .Take(5)
+                .Select(x => new TitleLoanCountDto { Title = x.Title, Count = x.Count })
+                .ToList(),
+            LoansByCategory = categoryCounts
+                .OrderByDescending(x => x.Value)
+                .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+                .Take(5)
+                .Select(x => new CategoryLoanCountDto { Category = x.Key, Count = x.Value })
+                .ToList(),
+            Partial = partial,
+        };
+    }
 
     private async Task<CatalogStatsDto> LoadCatalogAsync(CancellationToken cancellationToken)
     {
@@ -340,8 +475,11 @@ public sealed class AdminOverviewService(
         public Guid BookId { get; set; }
         public string? BorrowerName { get; set; }
         public string? BorrowerEmail { get; set; }
+        public string? BookTitle { get; set; }
         public int Status { get; set; }
+        public DateTimeOffset ReservedAt { get; set; }
         public DateTimeOffset DueDate { get; set; }
+        public DateTimeOffset? ReturnedAt { get; set; }
     }
 
     private sealed class DeskDailyResponse
@@ -364,5 +502,6 @@ public sealed class AdminOverviewService(
     private sealed class BookTitleResponse
     {
         public string? Title { get; set; }
+        public string? CategoryName { get; set; }
     }
 }

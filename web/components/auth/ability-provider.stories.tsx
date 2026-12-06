@@ -4,6 +4,7 @@ import {
   guestUser,
   readerUser,
   staffUser,
+  teacherUser,
 } from "@/.storybook/fixtures";
 import { AbilityProvider, Can, useAbility } from "./AbilityProvider";
 import { MockAuthProvider } from "./AuthProvider";
@@ -25,6 +26,7 @@ function AbilityMatrix() {
   const rows = [
     { action: "access" as const, subject: "BookingsPage" as const, label: "Výpožičky (prístup)" },
     { action: "manage" as const, subject: "BookingsDesk" as const, label: "Pult (správa)" },
+    { action: "read" as const, subject: "ClassLoans" as const, label: "Trieda (filter)" },
     { action: "access" as const, subject: "AdminPage" as const, label: "Admin (prístup)" },
     { action: "manage" as const, subject: "AdminPage" as const, label: "Admin (správa)" },
   ];
@@ -95,6 +97,12 @@ export const Host: Story = {
 export const Citatel: Story = {
   name: "Čitateľ",
   decorators: [authDecorator(readerUser)],
+  render: () => <AbilityMatrix />,
+};
+
+export const Ucitel: Story = {
+  name: "Učiteľ",
+  decorators: [authDecorator(teacherUser)],
   render: () => <AbilityMatrix />,
 };
 

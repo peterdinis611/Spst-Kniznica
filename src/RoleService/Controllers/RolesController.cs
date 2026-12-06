@@ -54,6 +54,7 @@ public class RolesController(IRoleAssignmentService roles, IAuditLogger audit) :
                 saved.Roles,
                 saved.Email,
                 saved.DisplayName,
+                saved.ClassName,
             });
             return Ok(saved);
         }

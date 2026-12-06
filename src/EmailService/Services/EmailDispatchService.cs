@@ -206,6 +206,52 @@ public sealed class EmailDispatchService(
             cancellationToken);
     }
 
+    public Task<EmailMessageDto> SendStaffOverdueDigestAsync(
+        StaffOverdueDigestRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.To);
+        var staffName = string.IsNullOrWhiteSpace(request.ToName) ? "knižník" : request.ToName.Trim();
+        var count = Math.Max(0, request.OverdueCount);
+        var rows = string.IsNullOrWhiteSpace(request.RowsText)
+            ? "(žiadne výpožičky po termíne)"
+            : request.RowsText.Trim();
+        var generated = FormatDate(request.GeneratedAt);
+        var site = (dispatchOptions.Value.PublicSiteUrl ?? "http://localhost:3000").TrimEnd('/');
+        var deskUrl = $"{site}/desk";
+
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["StaffName"] = staffName,
+            ["OverdueCount"] = count.ToString(),
+            ["RowsText"] = rows,
+            ["DeskUrl"] = deskUrl,
+            ["GeneratedAt"] = generated,
+            ["CatalogUrl"] = $"{site}/books",
+            ["MyLibraryUrl"] = deskUrl,
+        };
+
+        var bodyHtml = htmlTemplates.TryRender("staff-overdue-digest", tokens);
+        return SendAsync(
+            new SendEmailRequest
+            {
+                To = request.To.Trim(),
+                ToName = staffName,
+                Subject = $"Týždenný digest: {count} výpožičiek po termíne",
+                BodyText =
+                    $"Ahoj {staffName},\n\n" +
+                    $"Týždenný prehľad výpožičiek po termíne ({count}) — stav k {generated}.\n\n" +
+                    $"{rows}\n\n" +
+                    $"Denná tabuľa: {deskUrl}\n\n" +
+                    "SPST Knižnica",
+                BodyHtml = bodyHtml,
+                TemplateKey = "staff-overdue-digest",
+                CorrelationId = $"staff-digest-{request.GeneratedAt:yyyyMMdd}",
+            },
+            cancellationToken,
+            trustServerHtml: bodyHtml is not null);
+    }
+
     private Task<EmailMessageDto> SendTemplatedAsync(
         LoanEmailTemplateRequest request,
         string templateKey,
@@ -297,7 +343,8 @@ public sealed class EmailDispatchService(
     }
 
     private static bool IsKnownLoanTemplate(string? templateKey) => templateKey is
-        "loan-borrowed" or "loan-returned" or "loan-due-reminder" or "waitlist-promotion";
+        "loan-borrowed" or "loan-returned" or "loan-due-reminder" or "waitlist-promotion"
+        or "staff-overdue-digest";
 
     public async Task<bool> RetryFailedInPlaceAsync(Guid id, CancellationToken cancellationToken = default)
     {

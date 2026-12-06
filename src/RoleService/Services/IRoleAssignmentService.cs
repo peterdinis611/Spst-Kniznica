@@ -15,6 +15,11 @@ public interface IRoleAssignmentService
 
     Task<IReadOnlyList<string>> GetRolesAsync(string objectId, CancellationToken cancellationToken = default);
 
+    /// <summary>Distinct borrower emails assigned to the given school class (case-insensitive).</summary>
+    Task<IReadOnlyList<string>> GetEmailsByClassAsync(
+        string className,
+        CancellationToken cancellationToken = default);
+
     Task<UserAssignmentDto> ReplaceAsync(
         string objectId,
         ReplaceAssignmentsRequest request,

@@ -12,6 +12,13 @@ public sealed class LoanLifecycleOptions
     public bool Enabled { get; set; } = true;
     public int IntervalSeconds { get; set; } = 300;
     public string BookingService { get; set; } = "http://127.0.0.1:5208";
+
+    /// <summary>Send weekly staff overdue digest (Monday local, after this hour).</summary>
+    public bool StaffDigestEnabled { get; set; } = true;
+
+    public DayOfWeek StaffDigestDay { get; set; } = DayOfWeek.Monday;
+
+    public int StaffDigestHourLocal { get; set; } = 7;
 }
 
 /// <summary>
@@ -27,6 +34,8 @@ public sealed class LoanLifecycleHostedService(
     {
         PropertyNameCaseInsensitive = true,
     };
+
+    private int _lastDigestWeek = -1;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -84,10 +93,47 @@ public sealed class LoanLifecycleHostedService(
         var overdue = await PostAsync(opts, "/api/internal/bookings/mark-overdue", cancellationToken);
         var reminders = await PostAsync(opts, "/api/internal/bookings/due-reminders", cancellationToken);
 
+        var digests = 0;
+        if (ShouldSendStaffDigest(opts))
+        {
+            var digest = await PostAsync(opts, "/api/internal/bookings/staff-overdue-digest", cancellationToken);
+            digests = digest?.DigestsQueued ?? 0;
+            if (digest is not null)
+            {
+                var calendar = System.Globalization.CultureInfo.InvariantCulture.Calendar;
+                _lastDigestWeek = calendar.GetWeekOfYear(
+                    DateTime.Now,
+                    System.Globalization.CalendarWeekRule.FirstFourDayWeek,
+                    DayOfWeek.Monday);
+            }
+        }
+
         logger.LogInformation(
-            "Loan lifecycle cycle: overdue={Overdue}, reminders={Reminders}",
+            "Loan lifecycle cycle: overdue={Overdue}, reminders={Reminders}, digests={Digests}",
             overdue?.MarkedOverdue ?? 0,
-            reminders?.RemindersQueued ?? 0);
+            reminders?.RemindersQueued ?? 0,
+            digests);
+    }
+
+    private bool ShouldSendStaffDigest(LoanLifecycleOptions opts)
+    {
+        if (!opts.StaffDigestEnabled)
+        {
+            return false;
+        }
+
+        var now = DateTime.Now;
+        if (now.DayOfWeek != opts.StaffDigestDay || now.Hour < Math.Clamp(opts.StaffDigestHourLocal, 0, 23))
+        {
+            return false;
+        }
+
+        var calendar = System.Globalization.CultureInfo.InvariantCulture.Calendar;
+        var week = calendar.GetWeekOfYear(
+            now,
+            System.Globalization.CalendarWeekRule.FirstFourDayWeek,
+            DayOfWeek.Monday);
+        return week != _lastDigestWeek;
     }
 
     private async Task<BatchResult?> PostAsync(
@@ -124,5 +170,6 @@ public sealed class LoanLifecycleHostedService(
     {
         public int MarkedOverdue { get; set; }
         public int RemindersQueued { get; set; }
+        public int DigestsQueued { get; set; }
     }
 }

@@ -122,7 +122,10 @@ public sealed class BookingCopyDenormalizationService(
                 return;
             }
 
-            if (copy.Status is BookCopyStatus.Lost or BookCopyStatus.Maintenance)
+            if (copy.Status is BookCopyStatus.Lost
+                or BookCopyStatus.Maintenance
+                or BookCopyStatus.Damaged
+                or BookCopyStatus.Inventory)
             {
                 logger.LogInformation(
                     "Booking-copy sync left copy {CopyId} on {CopyStatus}; staff exception is not overwritten by booking {BookingStatus}",

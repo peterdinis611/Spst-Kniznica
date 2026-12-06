@@ -15,6 +15,7 @@ namespace BookingService.Controllers;
 [Produces("application/json")]
 public class BookingsController(
     IBookingService bookings,
+    IRoleDirectory roles,
     IAuditLogger audit,
     ILogger<BookingsController> logger) : ControllerBase
 {
@@ -23,11 +24,18 @@ public class BookingsController(
     [ProducesResponseType(typeof(PagedResult<BookingDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedResult<BookingDto>>> Get(
         [FromQuery] BookingQueryFilter filter,
         CancellationToken cancellationToken)
     {
-        if (!User.IsStaff())
+        var classScoped = await TryApplyClassFilterAsync(filter, cancellationToken);
+        if (classScoped is not null)
+        {
+            return classScoped;
+        }
+
+        if (!User.IsStaff() && filter.BorrowerEmails is null)
         {
             var email = User.GetEmail();
             if (string.IsNullOrWhiteSpace(email))
@@ -43,15 +51,81 @@ public class BookingsController(
         }
 
         logger.LogInformation(
-            "Searching bookings. Page={Page}, PageSize={PageSize}, Search={Search}, Status={Status}, Actor={Actor}",
+            "Searching bookings. Page={Page}, PageSize={PageSize}, Search={Search}, Status={Status}, Class={Class}, Actor={Actor}",
             filter.Page,
             filter.PageSize,
             filter.Search,
             filter.Status,
+            filter.ClassName,
             LogRedaction.HashForLog(User.GetObjectId() ?? User.GetEmail()));
 
         var result = await bookings.SearchAsync(filter, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Staff may filter any class via <c>className</c>. Teachers are scoped to their
+    /// RoleService assignment class (optional query must match). Returns an error result
+    /// when the caller is blocked; otherwise null and <see cref="BookingQueryFilter.BorrowerEmails"/> may be set.
+    /// </summary>
+    private async Task<ActionResult?> TryApplyClassFilterAsync(
+        BookingQueryFilter filter,
+        CancellationToken cancellationToken)
+    {
+        var requested = string.IsNullOrWhiteSpace(filter.ClassName)
+            ? null
+            : filter.ClassName.Trim();
+        var isStaff = User.IsStaff();
+        var isTeacher = User.IsTeacher();
+
+        if (!isStaff && !isTeacher)
+        {
+            filter.ClassName = null;
+            filter.BorrowerEmails = null;
+            return null;
+        }
+
+        if (isTeacher && !isStaff)
+        {
+            var oid = User.GetObjectId();
+            if (string.IsNullOrWhiteSpace(oid))
+            {
+                return Unauthorized(new
+                {
+                    title = "Unauthorized",
+                    detail = "Token neobsahuje identifikátor používateľa.",
+                });
+            }
+
+            var teacherClass = await roles.GetClassNameAsync(oid, cancellationToken);
+            if (string.IsNullOrWhiteSpace(teacherClass))
+            {
+                return BadRequest(new
+                {
+                    title = "Class not assigned",
+                    detail = "Učiteľ nemá v RoleService priradenú triedu.",
+                });
+            }
+
+            if (requested is not null
+                && !string.Equals(requested, teacherClass, StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
+
+            requested = teacherClass;
+        }
+        else if (requested is null)
+        {
+            filter.BorrowerEmails = null;
+            return null;
+        }
+
+        filter.ClassName = requested;
+        filter.BorrowerEmail = null;
+        filter.BorrowerEmails = await roles.GetEmailsByClassAsync(requested, cancellationToken);
+        // Empty list → repository returns zero rows (no accidental full dump).
+        return null;
     }
 
     /// <summary>

@@ -92,12 +92,14 @@ export function BookingsDesk({
   const [page, setPage] = useState(1);
   const [pageBookId, setPageBookId] = useState(bookId);
   const [mineOnly, setMineOnly] = useState(true);
+  const [className, setClassName] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deskError, setDeskError] = useState<string | null>(null);
   const { entraEnabled, user, getAccessToken } = useAuth();
   const ability = useAbility();
   const userEmail = user?.email ?? null;
   const canManageDesk = ability.can("manage", "BookingsDesk");
+  const canReadClassLoans = ability.can("read", "ClassLoans");
 
   if (pageBookId !== bookId) {
     setPageBookId(bookId);
@@ -122,25 +124,42 @@ export function BookingsDesk({
   const filtersRef = useRef({
     search: undefined as string | undefined,
     borrowerEmail: undefined as string | undefined,
+    className: undefined as string | undefined,
     bookId: undefined as string | undefined,
     status: undefined as BookingStatusCode | undefined,
     page: 1,
     pageSize: 40,
   });
 
-  const effectiveMineOnly = canManageDesk ? mineOnly : true;
+  // Teachers see their class (backend scopes ClassName); readers stay on "mine".
+  const effectiveMineOnly = canManageDesk
+    ? mineOnly
+    : !canReadClassLoans;
+  const classFilter =
+    canReadClassLoans && !effectiveMineOnly
+      ? className.trim() || undefined
+      : undefined;
 
   const input = useMemo(
     () => ({
       search: query.trim() || undefined,
       borrowerEmail:
         effectiveMineOnly && userEmail ? userEmail : undefined,
+      className: classFilter,
       bookId: bookId || undefined,
       status: status === "all" ? undefined : status,
       page,
       pageSize: 40,
     }),
-    [query, effectiveMineOnly, userEmail, bookId, status, page],
+    [
+      query,
+      effectiveMineOnly,
+      userEmail,
+      classFilter,
+      bookId,
+      status,
+      page,
+    ],
   );
 
   const inputKey = JSON.stringify(input);
@@ -364,6 +383,31 @@ export function BookingsDesk({
             >
               {mineOnly ? "Moje lístky" : "Celý pult"}
             </Button>
+          ) : null}
+          {canManageDesk && !effectiveMineOnly ? (
+            <label className="flex items-center gap-2">
+              <span className="sr-only">Trieda</span>
+              <Input
+                value={className}
+                onChange={(event) => {
+                  setClassName(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Trieda (napr. 3.A)"
+                aria-label="Filter podľa triedy"
+                className="h-9 w-[9.5rem] rounded-full border-rule bg-paper-deep px-3 text-sm dark:border-white/15"
+                title="Filtrovať výpožičky podľa triedy z RoleService"
+              />
+            </label>
+          ) : null}
+          {canReadClassLoans && !canManageDesk ? (
+            <Badge
+              variant="secondary"
+              className="h-auto rounded-full bg-paper-deep px-3 py-1 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase ring-1 ring-rule dark:ring-white/10"
+              title="Zobrazujú sa výpožičky vašej priradenej triedy"
+            >
+              Trieda
+            </Badge>
           ) : null}
           {search.isPending ? (
             <span

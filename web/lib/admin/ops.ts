@@ -48,6 +48,17 @@ export type BookingAttention = {
   dueDate: string;
 };
 
+export type SchoolYearStats = {
+  schoolYear: string;
+  from: string;
+  totalLoans: number;
+  /** 0–1: overdue now or returned late ÷ total loans */
+  overdueRate: number;
+  topTitles: Array<{ title: string; count: number }>;
+  loansByCategory: Array<{ category: string; count: number }>;
+  partial: boolean;
+};
+
 export type AdminOverview = {
   generatedAt: string;
   actor: string;
@@ -58,6 +69,7 @@ export type AdminOverview = {
   healthyCount: number;
   unhealthyCount: number;
   attention: BookingAttention[];
+  schoolYear?: SchoolYearStats;
 };
 
 export type ServiceRegistry = {

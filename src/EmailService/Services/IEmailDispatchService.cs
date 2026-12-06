@@ -22,6 +22,10 @@ public interface IEmailDispatchService
         LoanEmailTemplateRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<EmailMessageDto> SendStaffOverdueDigestAsync(
+        StaffOverdueDigestRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<EmailMessageDto>> ListRecentAsync(int take, CancellationToken cancellationToken = default);
 
     Task<EmailMessageDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

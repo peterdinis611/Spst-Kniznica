@@ -18,7 +18,7 @@ export const libraryFaqs = [
   },
   {
     q: "Ako dlho trvá výpožička?",
-    a: "Štandardnú lehotu nastavuje knižník. Predĺženie môžeš požiadať z Mojej knižnice, kým nie si po termíne.",
+    a: "Štandardnú lehotu nastavuje knižník. Predĺženie si môžeš požiadať z Mojej knižnice (podľa limitu predĺžení).",
   },
   {
     q: "Môžem rezervovať aj mimo školy?",

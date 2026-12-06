@@ -23,12 +23,15 @@ import {
   cancelBookingAction,
   duePhrase,
   formatDeskDate,
+  addFavoriteAction,
+  getLoanPolicyAction,
   listFavoritesAction,
   listMyWaitlistAction,
   leaveWaitlistAction,
   renewBookingAction,
   type DeskBooking,
   type FavoriteBook,
+  type LoanPolicy,
   type WaitlistEntry,
 } from "@/lib/bookings";
 import { Badge } from "@/components/ui/badge";
@@ -38,9 +41,14 @@ import { cn } from "@/lib/utils";
 
 type CatalogRef = { id: string; title: string; author: string };
 
+const DEFAULT_FAVORITES_LIST = "Obľúbené";
+const ALL_LISTS = "__all__";
+
 export type MyLibraryProps = {
   initialBookings: DeskBooking[];
   catalog: CatalogRef[];
+  /** When set (Storybook), seed list chips without calling favorites API. */
+  initialFavorites?: FavoriteBook[];
 };
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -169,12 +177,20 @@ function SectionShell({
   );
 }
 
-export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
+export function MyLibrary({
+  initialBookings,
+  catalog,
+  initialFavorites,
+}: MyLibraryProps) {
   const { user, getAccessToken, ready, entraEnabled } = useAuth();
   const reduceMotion = useReducedMotion();
+  const seededFavorites = initialFavorites !== undefined;
   const [bookings, setBookings] = useState(initialBookings);
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
-  const [favorites, setFavorites] = useState<FavoriteBook[]>([]);
+  const [favorites, setFavorites] = useState<FavoriteBook[]>(
+    initialFavorites ?? [],
+  );
+  const [policy, setPolicy] = useState<LoanPolicy | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -182,12 +198,65 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
     () => new Map(catalog.map((item) => [item.id, item])),
     [catalog],
   );
+  const maxRenewals = policy?.maxRenewals ?? 1;
 
   const cancel = useAction(cancelBookingAction);
   const renew = useAction(renewBookingAction);
   const loadWaitlist = useAction(listMyWaitlistAction);
   const leaveWait = useAction(leaveWaitlistAction);
   const loadFavorites = useAction(listFavoritesAction);
+  const loadPolicy = useAction(getLoanPolicyAction);
+  const addFavorite = useAction(addFavoriteAction);
+
+  // Recommended / reading lists: ListName chips derived from existing favorites.
+  const [activeList, setActiveList] = useState<string>(ALL_LISTS);
+  const [extraLists, setExtraLists] = useState<string[]>([]);
+  const [newListName, setNewListName] = useState("");
+  const [pickBookId, setPickBookId] = useState("");
+
+  const listNames = useMemo(() => {
+    const names = new Set<string>([DEFAULT_FAVORITES_LIST, ...extraLists]);
+    for (const fav of favorites) names.add(fav.listName || DEFAULT_FAVORITES_LIST);
+    return [...names];
+  }, [favorites, extraLists]);
+  const visibleFavorites = useMemo(
+    () =>
+      activeList === ALL_LISTS
+        ? favorites
+        : favorites.filter(
+            (f) => (f.listName || DEFAULT_FAVORITES_LIST) === activeList,
+          ),
+    [favorites, activeList],
+  );
+  const targetList = activeList === ALL_LISTS ? DEFAULT_FAVORITES_LIST : activeList;
+
+  function createList() {
+    const name = newListName.trim().slice(0, 120);
+    if (!name) return;
+    setExtraLists((prev) => (prev.includes(name) ? prev : [...prev, name]));
+    setActiveList(name);
+    setNewListName("");
+  }
+
+  async function addToList() {
+    if (!pickBookId) return;
+    const accessToken = await resolveActionAccessToken({
+      entraEnabled,
+      getAccessToken,
+    });
+    const result = await addFavorite.executeAsync({
+      bookId: pickBookId,
+      listName: targetList,
+      accessToken,
+    });
+    if (result?.data) {
+      const saved = result.data;
+      setFavorites((prev) =>
+        prev.some((f) => f.id === saved.id) ? prev : [saved, ...prev],
+      );
+      setPickBookId("");
+    }
+  }
 
   useEffect(() => {
     if (!user?.isAuthenticated) return;
@@ -197,17 +266,25 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
         getAccessToken,
       });
       loadWaitlist.execute({ accessToken });
-      loadFavorites.execute({ accessToken });
+      if (!seededFavorites) {
+        loadFavorites.execute({ accessToken });
+      }
+      loadPolicy.execute({ accessToken });
     })();
-  }, [user?.isAuthenticated, entraEnabled, getAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.isAuthenticated, entraEnabled, getAccessToken, seededFavorites]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (loadWaitlist.result.data) setWaitlist(loadWaitlist.result.data);
   }, [loadWaitlist.result.data]);
 
   useEffect(() => {
+    if (seededFavorites) return;
     if (loadFavorites.result.data) setFavorites(loadFavorites.result.data);
-  }, [loadFavorites.result.data]);
+  }, [loadFavorites.result.data, seededFavorites]);
+
+  useEffect(() => {
+    if (loadPolicy.result.data) setPolicy(loadPolicy.result.data);
+  }, [loadPolicy.result.data]);
 
   const open = bookings.filter(
     (b) =>
@@ -424,15 +501,22 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
                       ) : null}
                       {booking.status === BOOKING_STATUS.active ||
                       booking.status === BOOKING_STATUS.overdue ? (
-                        <Button
-                          type="button"
-                          disabled={busy}
-                          className="rounded-none bg-accent text-accent-foreground hover:bg-accent-deep"
-                          onClick={() => void onRenew(booking.id)}
-                        >
-                          Požiadať o predĺženie
-                          <ArrowRight className="size-4" aria-hidden />
-                        </Button>
+                        booking.renewalCount >= maxRenewals ? (
+                          <p className="self-center text-xs text-muted-foreground">
+                            Limit predĺžení vyčerpaný ({booking.renewalCount}/
+                            {maxRenewals})
+                          </p>
+                        ) : (
+                          <Button
+                            type="button"
+                            disabled={busy}
+                            className="rounded-none bg-accent text-accent-foreground hover:bg-accent-deep"
+                            onClick={() => void onRenew(booking.id)}
+                          >
+                            Predĺžiť výpožičku
+                            <ArrowRight className="size-4" aria-hidden />
+                          </Button>
+                        )
                       ) : null}
                     </div>
                   </motion.li>
@@ -514,6 +598,85 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
           count={favorites.length}
           accent
         >
+          <div className="mb-4 space-y-3">
+            <div
+              className="flex flex-wrap gap-2"
+              role="tablist"
+              aria-label="Zoznamy obľúbených"
+            >
+              {[ALL_LISTS, ...listNames].map((name) => {
+                const selected = activeList === name;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveList(name)}
+                    className={cn(
+                      "border px-3 py-1 font-mono text-[10px] tracking-[0.14em] uppercase transition",
+                      selected
+                        ? "border-sage bg-sage/10 text-sage"
+                        : "border-rule text-muted-foreground hover:border-sage dark:border-white/10",
+                    )}
+                  >
+                    {name === ALL_LISTS ? "Všetky" : name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={newListName}
+                onChange={(e) => setNewListName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    createList();
+                  }
+                }}
+                maxLength={120}
+                placeholder="Nový zoznam…"
+                aria-label="Názov nového zoznamu"
+                className="h-9 min-w-40 flex-1 border border-rule bg-transparent px-3 text-sm dark:border-white/10"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-none"
+                disabled={!newListName.trim()}
+                onClick={createList}
+              >
+                Vytvoriť zoznam
+              </Button>
+            </div>
+            {catalog.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={pickBookId}
+                  onChange={(e) => setPickBookId(e.target.value)}
+                  aria-label={`Kniha do zoznamu ${targetList}`}
+                  className="h-9 min-w-40 flex-1 border border-rule bg-transparent px-2 text-sm dark:border-white/10"
+                >
+                  <option value="">Pridať knihu do „{targetList}“…</option>
+                  {catalog.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-none"
+                  disabled={!pickBookId || addFavorite.isPending}
+                  onClick={() => void addToList()}
+                >
+                  Pridať
+                </Button>
+              </div>
+            ) : null}
+          </div>
           {favorites.length === 0 && loadFavorites.isPending ? (
             <div className="grid gap-2 sm:grid-cols-2" aria-hidden>
               <Skeleton className="h-16 w-full" />
@@ -543,7 +706,12 @@ export function MyLibrary({ initialBookings, catalog }: MyLibraryProps) {
               className="grid gap-2 sm:grid-cols-2"
               aria-label="Obľúbené knihy"
             >
-              {favorites.map((fav) => {
+              {visibleFavorites.length === 0 ? (
+                <li className="text-sm text-muted-foreground sm:col-span-2">
+                  Zoznam „{activeList}“ je zatiaľ prázdny.
+                </li>
+              ) : null}
+              {visibleFavorites.map((fav) => {
                 const book = titles.get(fav.bookId);
                 return (
                   <motion.li key={fav.id} variants={listItem}>

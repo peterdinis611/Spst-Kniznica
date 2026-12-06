@@ -10,6 +10,8 @@ const bookWithInventory = {
     reserved: 1,
     lost: 0,
     maintenance: 0,
+    damaged: 0,
+    inventory: 0,
   },
   copies: [
     {

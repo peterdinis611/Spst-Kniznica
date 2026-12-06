@@ -13,6 +13,7 @@ import { createElement, type ComponentType } from "react";
 import LoanBorrowed from "./LoanBorrowed";
 import LoanDueReminder from "./LoanDueReminder";
 import LoanReturned from "./LoanReturned";
+import StaffOverdueDigest from "./StaffOverdueDigest";
 import WaitlistReady from "./WaitlistReady";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -43,6 +44,10 @@ const templates: { file: string; Component: ComponentType }[] = [
   {
     file: "waitlist-promotion.html",
     Component: asComponent(WaitlistReady, "WaitlistReady"),
+  },
+  {
+    file: "staff-overdue-digest.html",
+    Component: asComponent(StaffOverdueDigest, "StaffOverdueDigest"),
   },
 ];
 

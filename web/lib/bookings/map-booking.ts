@@ -14,6 +14,7 @@ export type DeskBooking = {
   dueDate: string;
   notes: string | null;
   reservedAt: string;
+  renewalCount: number;
 };
 
 export function mapBooking(booking: BookingDto): DeskBooking {
@@ -29,6 +30,9 @@ export function mapBooking(booking: BookingDto): DeskBooking {
     dueDate: booking.dueDate,
     notes: booking.notes ?? null,
     reservedAt: booking.reservedAt,
+    renewalCount: Number.isFinite(booking.renewalCount)
+      ? Math.max(0, Math.trunc(booking.renewalCount as number))
+      : 0,
   };
 }
 

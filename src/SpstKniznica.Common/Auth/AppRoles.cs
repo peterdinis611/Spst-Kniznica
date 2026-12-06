@@ -6,6 +6,9 @@ public static class AppRoles
     public const string Librarian = "Librarian";
     public const string Admin = "Admin";
 
+    /// <summary>Teacher / class filtering only — not staff (see <see cref="Staff"/>).</summary>
+    public const string Teacher = "Teacher";
+
     public const string Staff = $"{Librarian},{Admin}";
 }
 

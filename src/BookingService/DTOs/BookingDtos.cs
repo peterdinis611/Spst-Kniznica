@@ -66,5 +66,12 @@ public class BookingQueryFilter : PagedQuery
     public Guid? BookId { get; set; }
     public Guid? BookCopyId { get; set; }
     public string? BorrowerEmail { get; set; }
+
+    /// <summary>When set (Teacher/Staff class filter), match any of these borrower emails.</summary>
+    public IReadOnlyList<string>? BorrowerEmails { get; set; }
+
+    /// <summary>Optional school class — resolved to <see cref="BorrowerEmails"/> in the controller.</summary>
+    public string? ClassName { get; set; }
+
     public BookingStatus? Status { get; set; }
 }

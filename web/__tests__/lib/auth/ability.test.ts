@@ -26,6 +26,17 @@ describe("defineAbilityFor", () => {
     });
     expect(ability.can("access", "BookingsPage")).toBe(true);
     expect(ability.can("manage", "BookingsDesk")).toBe(false);
+    expect(ability.can("read", "ClassLoans")).toBe(false);
+  });
+
+  it("allows teachers to read class loans without desk manage", () => {
+    const ability = defineAbilityFor({
+      ...baseUser,
+      roles: ["Teacher"],
+    });
+    expect(ability.can("access", "BookingsPage")).toBe(true);
+    expect(ability.can("manage", "BookingsDesk")).toBe(false);
+    expect(ability.can("read", "ClassLoans")).toBe(true);
   });
 
   it("allows staff to manage desk", () => {
@@ -35,6 +46,7 @@ describe("defineAbilityFor", () => {
       isStaff: true,
     });
     expect(ability.can("manage", "BookingsDesk")).toBe(true);
+    expect(ability.can("read", "ClassLoans")).toBe(true);
     expect(ability.can("access", "AdminPage")).toBe(true);
   });
 

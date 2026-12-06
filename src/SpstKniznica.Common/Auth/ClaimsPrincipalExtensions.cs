@@ -60,4 +60,9 @@ public static class ClaimsPrincipalExtensions
            || GetRoles(user).Any(role =>
                role.Equals(AppRoles.Librarian, StringComparison.OrdinalIgnoreCase)
                || role.Equals(AppRoles.Admin, StringComparison.OrdinalIgnoreCase));
+
+    public static bool IsTeacher(this ClaimsPrincipal user)
+        => user.IsInRole(AppRoles.Teacher)
+           || GetRoles(user).Any(role =>
+               role.Equals(AppRoles.Teacher, StringComparison.OrdinalIgnoreCase));
 }

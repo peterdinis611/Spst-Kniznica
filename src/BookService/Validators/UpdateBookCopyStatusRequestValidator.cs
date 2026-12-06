@@ -12,7 +12,11 @@ public class UpdateBookCopyStatusRequestValidator : AbstractValidator<UpdateBook
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .WithMessage("Stav výtlačku je povinný.")
-            .Must(status => status is BookCopyStatus.Available or BookCopyStatus.Lost or BookCopyStatus.Maintenance)
+            .Must(status => status is BookCopyStatus.Available
+                or BookCopyStatus.Lost
+                or BookCopyStatus.Maintenance
+                or BookCopyStatus.Damaged
+                or BookCopyStatus.Inventory)
             .WithMessage("Stavy požičaný a rezervovaný sa menia len cez výpožičky.");
     }
 }

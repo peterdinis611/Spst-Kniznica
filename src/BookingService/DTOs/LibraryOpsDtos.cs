@@ -78,6 +78,7 @@ public sealed class LifecycleBatchResult
 {
     public int MarkedOverdue { get; init; }
     public int RemindersQueued { get; init; }
+    public int DigestsQueued { get; init; }
     public IReadOnlyList<Guid> OverdueIds { get; init; } = [];
     public IReadOnlyList<Guid> ReminderBookingIds { get; init; } = [];
 }

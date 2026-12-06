@@ -9,6 +9,7 @@ import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 type LifecycleBatchResult = {
   markedOverdue: number;
   remindersQueued: number;
+  digestsQueued?: number;
   overdueIds?: string[];
   reminderBookingIds?: string[];
 };
@@ -39,7 +40,7 @@ export function LifecycleToolsPage() {
     <ToolShell
       title="Životný cyklus výpožičiek"
       eyebrow="BookingService · dávky"
-      lead="Manuálne spustenie označenia oneskorení a fronty pripomienok (rovnaké akcie ako workers)."
+      lead="Manuálne spustenie označenia oneskorení, fronty pripomienok a týždenného digestu pre personál (rovnaké akcie ako workers)."
     >
       <ToolCard title="Dávkové akcie">
         <div className="flex flex-wrap gap-2">
@@ -70,11 +71,25 @@ export function LifecycleToolsPage() {
           >
             Fronta pripomienok
           </Button>
+          <Button
+            variant="outlined"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                "/api/bookings/lifecycle/staff-overdue-digest",
+                "Staff overdue digest",
+              )
+            }
+            sx={{ borderRadius: 0 }}
+          >
+            Digest po termíne
+          </Button>
         </div>
         {last ? (
           <dl className="mt-4 space-y-1 font-mono text-xs text-muted-foreground">
             <div>markedOverdue: {last.markedOverdue}</div>
             <div>remindersQueued: {last.remindersQueued}</div>
+            <div>digestsQueued: {last.digestsQueued ?? 0}</div>
             <div>overdueIds: {last.overdueIds?.length ?? 0}</div>
             <div>
               reminderBookingIds: {last.reminderBookingIds?.length ?? 0}

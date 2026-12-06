@@ -47,7 +47,7 @@ public sealed class AuthSettingsProvider(
             LoginNotice = snap.LoginNotice,
             HasLoginNotice = !string.IsNullOrWhiteSpace(snap.LoginNotice),
             PresentationUpdatedAt = snap.UpdatedAt,
-            KnownRoles = [AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin],
+            KnownRoles = [AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin, AppRoles.Teacher],
         };
     }
 

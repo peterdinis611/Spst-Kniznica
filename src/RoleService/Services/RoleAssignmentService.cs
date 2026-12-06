@@ -8,11 +8,14 @@ namespace RoleService.Services;
 
 public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentService
 {
+    private const int MaxClassNameLength = 64;
+
     private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
     {
         AppRoles.Reader,
         AppRoles.Librarian,
         AppRoles.Admin,
+        AppRoles.Teacher,
     };
 
     public IReadOnlyList<string> Catalog { get; } =
@@ -20,6 +23,7 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
         AppRoles.Reader,
         AppRoles.Librarian,
         AppRoles.Admin,
+        AppRoles.Teacher,
     ];
 
     public async Task<IReadOnlyList<UserAssignmentDto>> ListAsync(
@@ -77,6 +81,34 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<string>> GetEmailsByClassAsync(
+        string className,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = TrimOrNull(className)
+            ?? throw new ArgumentException("ClassName is required.");
+        if (normalized.Length > MaxClassNameLength)
+        {
+            throw new ArgumentException($"ClassName must be at most {MaxClassNameLength} characters.");
+        }
+
+        var lower = normalized.ToLowerInvariant();
+        var emails = await db.Assignments.AsNoTracking()
+            .Where(x =>
+                x.Email != null
+                && x.ClassName != null
+                && x.ClassName.ToLower() == lower)
+            .Select(x => x.Email!)
+            .ToListAsync(cancellationToken);
+
+        return emails
+            .Select(e => e.Trim().ToLowerInvariant())
+            .Where(e => e.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(e => e, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
     public async Task<UserAssignmentDto> ReplaceAsync(
         string objectId,
         ReplaceAssignmentsRequest request,
@@ -96,6 +128,14 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
         var now = DateTimeOffset.UtcNow;
         var displayName = TrimOrNull(request.DisplayName) ?? existing.FirstOrDefault()?.DisplayName;
         var email = TrimOrNull(request.Email) ?? existing.FirstOrDefault()?.Email;
+        // null = keep existing; empty/whitespace = clear.
+        var className = request.ClassName is null
+            ? existing.Select(x => x.ClassName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))
+            : TrimOrNull(request.ClassName);
+        if (className is { Length: > MaxClassNameLength })
+        {
+            throw new ArgumentException($"ClassName must be at most {MaxClassNameLength} characters.");
+        }
 
         foreach (var role in roles)
         {
@@ -106,6 +146,7 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
                 Role = role,
                 DisplayName = displayName,
                 Email = email,
+                ClassName = className,
                 AssignedByObjectId = by,
                 AssignedAtUtc = now,
             });
@@ -124,6 +165,7 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
             ObjectId = oid,
             DisplayName = displayName,
             Email = email,
+            ClassName = className,
             Roles = roles,
             UpdatedAtUtc = roles.Count == 0 ? null : now,
         };
@@ -160,6 +202,7 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
                     ObjectId = g.Key,
                     DisplayName = ordered.Select(x => x.DisplayName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)),
                     Email = ordered.Select(x => x.Email).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)),
+                    ClassName = ordered.Select(x => x.ClassName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)),
                     Roles = ordered.Select(x => x.Role).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                     UpdatedAtUtc = ordered.Max(x => x.AssignedAtUtc),
                 };

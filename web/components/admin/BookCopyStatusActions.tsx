@@ -9,7 +9,7 @@ import { useAdminMutationRefresh } from "@/hooks/use-admin-ops";
 import { adminHttp } from "@/lib/admin/http";
 import { COPY_STATUS_CHOICES } from "@/components/admin/shared";
 
-const STAFF_TARGETS = [0, 3, 4] as const;
+const STAFF_TARGETS = [0, 3, 4, 5, 6] as const;
 
 type UpdateCopyStatusResult = {
   copy: { id: string; status: number };

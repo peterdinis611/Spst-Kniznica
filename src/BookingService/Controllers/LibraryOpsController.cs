@@ -132,6 +132,21 @@ public class LibraryOpsController(
         return Ok(result);
     }
 
+    [HttpPost("lifecycle/staff-overdue-digest")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(typeof(LifecycleBatchResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LifecycleBatchResult>> StaffOverdueDigest(CancellationToken cancellationToken)
+    {
+        var result = await lifecycle.QueueStaffOverdueDigestAsync(cancellationToken);
+        audit.StaffAction(User, "booking.lifecycle.staff-overdue-digest", "Booking", "batch", new
+        {
+            result.DigestsQueued,
+            Count = result.OverdueIds.Count,
+        });
+        return Ok(result);
+    }
+
     [HttpPost("waitlist/book/{bookId:guid}/promote")]
     [Authorize(Policy = AuthPolicies.Staff)]
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]

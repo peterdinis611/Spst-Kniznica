@@ -15,15 +15,26 @@ type UserAssignment = {
   objectId: string;
   displayName: string | null;
   email: string | null;
+  className: string | null;
   roles: string[];
   updatedAtUtc: string | null;
 };
 
-const CATALOG = ["Reader", "Librarian", "Admin"] as const;
+const CATALOG = ["Reader", "Librarian", "Admin", "Teacher"] as const;
 
-export function RolesToolsPage() {
+export type RolesToolsPageProps = {
+  /** When set (Storybook), skip the initial RoleService fetch. */
+  initialAssignments?: UserAssignment[];
+};
+
+export function RolesToolsPage({
+  initialAssignments,
+}: RolesToolsPageProps) {
   const notify = useNotify();
-  const [assignments, setAssignments] = useState<UserAssignment[]>([]);
+  const seeded = initialAssignments !== undefined;
+  const [assignments, setAssignments] = useState<UserAssignment[]>(
+    initialAssignments ?? [],
+  );
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -31,6 +42,7 @@ export function RolesToolsPage() {
   const [objectId, setObjectId] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
+  const [className, setClassName] = useState("");
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
   const load = useCallback(async () => {
@@ -56,8 +68,9 @@ export function RolesToolsPage() {
   }, [notify, query]);
 
   useEffect(() => {
+    if (seeded) return;
     void load();
-  }, [load]);
+  }, [load, seeded]);
 
   function toggleRole(role: string) {
     setSelectedRoles((prev) =>
@@ -69,6 +82,7 @@ export function RolesToolsPage() {
     setObjectId(row.objectId);
     setDisplayName(row.displayName ?? "");
     setEmail(row.email ?? "");
+    setClassName(row.className ?? "");
     setSelectedRoles([...row.roles]);
   }
 
@@ -89,12 +103,15 @@ export function RolesToolsPage() {
           roles: selectedRoles,
           displayName: displayName.trim() || null,
           email: email.trim() || null,
+          // "" clears the class; the API keeps the stored value only when null.
+          className: className.trim(),
         },
       );
       notify("Lokálne role uložené", { type: "info" });
       setObjectId(saved.objectId);
       setDisplayName(saved.displayName ?? "");
       setEmail(saved.email ?? "");
+      setClassName(saved.className ?? "");
       setSelectedRoles([...saved.roles]);
       await load();
     } catch (err) {
@@ -109,7 +126,7 @@ export function RolesToolsPage() {
   return (
     <ToolShell
       title="Lokálne role"
-      eyebrow="RoleService · Reader / Librarian / Admin"
+      eyebrow="RoleService · Reader / Librarian / Admin / Teacher"
       lead="Priraďujte app role bez Azure portálu. Lokálne priradenia sa zlúčia s Entra claims (union). Entra role sa tu neodoberajú."
     >
       <div className="grid gap-4 lg:grid-cols-2">
@@ -137,6 +154,15 @@ export function RolesToolsPage() {
               onChange={(e) => setEmail(e.target.value)}
               fullWidth
               size="small"
+            />
+            <TextField
+              label="Trieda (voliteľné, napr. 3.A)"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              fullWidth
+              size="small"
+              slotProps={{ htmlInput: { maxLength: 64 } }}
+              helperText="Používa sa pre rolu Teacher (filtrovanie podľa triedy)"
             />
             <FormGroup row>
               {CATALOG.map((role) => (
@@ -170,6 +196,7 @@ export function RolesToolsPage() {
                   setObjectId("");
                   setDisplayName("");
                   setEmail("");
+                  setClassName("");
                   setSelectedRoles([]);
                 }}
               >
@@ -217,6 +244,11 @@ export function RolesToolsPage() {
                     </p>
                     {row.email ? (
                       <p className="text-xs text-muted-foreground">{row.email}</p>
+                    ) : null}
+                    {row.className ? (
+                      <p className="text-xs text-muted-foreground">
+                        Trieda: {row.className}
+                      </p>
                     ) : null}
                     <div className="mt-2 flex flex-wrap gap-1">
                       {row.roles.map((role) => (

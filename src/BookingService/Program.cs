@@ -55,8 +55,12 @@ try
         builder.Configuration.GetSection(BookCatalogOptions.SectionName));
     builder.Services.Configure<EmailServiceOptions>(
         builder.Configuration.GetSection(EmailServiceOptions.SectionName));
+    builder.Services.Configure<RoleDirectoryOptions>(
+        builder.Configuration.GetSection(RoleDirectoryOptions.SectionName));
     builder.Services.Configure<LoanPolicyOptions>(
         builder.Configuration.GetSection(LoanPolicyOptions.SectionName));
+    builder.Services.Configure<StaffDigestOptions>(
+        builder.Configuration.GetSection(StaffDigestOptions.SectionName));
     builder.Services.AddHttpClient<IBookCatalogLookup, BookCatalogLookupClient>((sp, client) =>
         {
             var bookServiceUrl = sp.GetRequiredService<
@@ -71,6 +75,13 @@ try
             client.BaseAddress = new Uri(emailServiceUrl.TrimEnd('/') + "/");
         })
         .AddSpstResilience();
+    builder.Services.AddHttpClient<IRoleDirectory, RoleDirectoryClient>((sp, client) =>
+        {
+            var roleServiceUrl = sp.GetRequiredService<
+                Microsoft.Extensions.Options.IOptions<RoleDirectoryOptions>>().Value.RoleService;
+            client.BaseAddress = new Uri(roleServiceUrl.TrimEnd('/') + "/");
+        })
+        .AddSpstResilienceTight();
 
     builder.Services.AddScoped<IBookingRepository, BookingRepository>();
     builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();

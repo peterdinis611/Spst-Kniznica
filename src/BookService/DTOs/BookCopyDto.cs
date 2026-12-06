@@ -19,6 +19,8 @@ public class BookCopyStatusSummaryDto
     public int Reserved { get; set; }
     public int Lost { get; set; }
     public int Maintenance { get; set; }
+    public int Damaged { get; set; }
+    public int Inventory { get; set; }
 }
 
 public class BookDetailDto

@@ -1,7 +1,8 @@
 import type { CarouselBook, CatalogAuthor, CatalogBook, CatalogCategory } from "@/lib/catalog";
 import type { AuthUser } from "@/lib/auth/types";
 import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
-import type { DeskBooking } from "@/lib/bookings";
+import type { AdminOverview } from "@/lib/admin/ops";
+import type { DeskBooking, FavoriteBook } from "@/lib/bookings";
 import { BOOKING_STATUS } from "@/lib/bookings/status";
 
 export const guestUser: AuthUser | null = null;
@@ -11,6 +12,16 @@ export const readerUser: AuthUser = {
   name: "Petra Čitateľová",
   email: "petra@spst.sk",
   roles: ["Student"],
+  isAuthenticated: true,
+  isStaff: false,
+  isAdmin: false,
+};
+
+export const teacherUser: AuthUser = {
+  id: "user-teacher",
+  name: "Mgr. Anna Triedna",
+  email: "anna.triedna@spst.sk",
+  roles: ["Teacher"],
   isAuthenticated: true,
   isStaff: false,
   isAdmin: false,
@@ -217,6 +228,7 @@ export const sampleDeskBookings: DeskBooking[] = [
     dueDate: dueSoon,
     notes: null,
     reservedAt,
+    renewalCount: 0,
   },
   {
     id: "booking-active",
@@ -230,6 +242,7 @@ export const sampleDeskBookings: DeskBooking[] = [
     dueDate: dueSoon,
     notes: null,
     reservedAt,
+    renewalCount: 0,
   },
   {
     id: "booking-overdue",
@@ -243,6 +256,7 @@ export const sampleDeskBookings: DeskBooking[] = [
     dueDate: overdueDate,
     notes: "Upomienka odoslaná",
     reservedAt,
+    renewalCount: 1,
   },
 ];
 
@@ -290,6 +304,155 @@ export const adminBookCopyBorrowed = {
   id: "copy-borrowed",
   status: 1,
   inventoryNumber: "INV-1984-04",
+};
+
+export const adminBookCopyDamaged = {
+  id: "copy-damaged",
+  status: 5,
+  inventoryNumber: "INV-1984-05",
+};
+
+export const adminBookCopyInventory = {
+  id: "copy-inventory",
+  status: 6,
+  inventoryNumber: "INV-1984-06",
+};
+
+export const sampleFavorites: FavoriteBook[] = [
+  {
+    id: "fav-1",
+    bookId: "book-1984",
+    listName: "Obľúbené",
+    createdAt: reservedAt,
+  },
+  {
+    id: "fav-2",
+    bookId: "book-prince",
+    listName: "Slovenčina",
+    createdAt: reservedAt,
+  },
+  {
+    id: "fav-3",
+    bookId: "book-process",
+    listName: "Slovenčina",
+    createdAt: reservedAt,
+  },
+];
+
+export const sampleRoleAssignments = [
+  {
+    objectId: "oid-teacher-anna",
+    displayName: "Mgr. Anna Triedna",
+    email: "anna.triedna@spst.sk",
+    className: "3.A",
+    roles: ["Teacher"],
+    updatedAtUtc: reservedAt,
+  },
+  {
+    objectId: "oid-reader-petra",
+    displayName: "Petra Čitateľová",
+    email: "petra@spst.sk",
+    className: "3.A",
+    roles: ["Reader"],
+    updatedAtUtc: reservedAt,
+  },
+  {
+    objectId: "oid-librarian-jan",
+    displayName: "Ján Knižník",
+    email: "jan@spst.sk",
+    className: null as string | null,
+    roles: ["Librarian", "Reader"],
+    updatedAtUtc: reservedAt,
+  },
+];
+
+export const sampleAdminOverview: AdminOverview = {
+  generatedAt: new Date().toISOString(),
+  actor: "Admin SPST",
+  roles: ["Admin"],
+  catalog: {
+    books: 1240,
+    authors: 380,
+    categories: 42,
+    availableBooks: 910,
+    partial: false,
+  },
+  bookings: {
+    total: 286,
+    reserved: 18,
+    active: 142,
+    overdue: 11,
+    returned: 108,
+    cancelled: 7,
+    partial: false,
+  },
+  services: [
+    {
+      name: "BookService",
+      url: "http://127.0.0.1:5203",
+      healthy: true,
+      status: "Healthy",
+      latencyMs: 12,
+    },
+    {
+      name: "BookingService",
+      url: "http://127.0.0.1:5208",
+      healthy: true,
+      status: "Healthy",
+      latencyMs: 18,
+    },
+    {
+      name: "RoleService",
+      url: "http://127.0.0.1:5213",
+      healthy: false,
+      status: "Unhealthy",
+      latencyMs: null,
+    },
+  ],
+  healthyCount: 2,
+  unhealthyCount: 1,
+  attention: [
+    {
+      id: "booking-overdue",
+      bookId: "book-process",
+      bookTitle: "Process",
+      section: "overdue",
+      borrowerName: "Eva Dlžníková",
+      borrowerEmail: "eva@spst.sk",
+      status: BOOKING_STATUS.overdue,
+      dueDate: overdueDate,
+    },
+  ],
+  schoolYear: {
+    schoolYear: "2025/2026",
+    from: "2025-09-01T00:00:00Z",
+    totalLoans: 412,
+    overdueRate: 0.084,
+    topTitles: [
+      { title: "1984", count: 48 },
+      { title: "Malý princ", count: 36 },
+      { title: "Process", count: 22 },
+      { title: "Psychológia peňazí", count: 18 },
+      { title: "Ako funguje inovácia", count: 14 },
+    ],
+    loansByCategory: [
+      { category: "Beletria", count: 140 },
+      { category: "Sci-fi", count: 92 },
+      { category: "Klasika", count: 71 },
+      { category: "Odborná", count: 58 },
+      { category: "Iné", count: 51 },
+    ],
+    partial: false,
+  },
+};
+
+/** Same overview with partial school-year sample flag. */
+export const sampleAdminOverviewPartial: AdminOverview = {
+  ...sampleAdminOverview,
+  schoolYear: sampleAdminOverview.schoolYear
+    ? { ...sampleAdminOverview.schoolYear, partial: true }
+    : undefined,
+  catalog: { ...sampleAdminOverview.catalog, partial: true },
 };
 
 export const adminBookStockOk = {

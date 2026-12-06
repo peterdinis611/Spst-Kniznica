@@ -18,7 +18,7 @@ export type BookListItem = {
   updatedAt?: string;
 };
 
-export type BookCopyStatus = 0 | 1 | 2 | 3 | 4 | string;
+export type BookCopyStatus = 0 | 1 | 2 | 3 | 4 | 5 | 6 | string;
 
 export type BookCopy = {
   id: string;
@@ -34,6 +34,8 @@ export type BookCopyStatusSummary = {
   reserved: number;
   lost: number;
   maintenance: number;
+  damaged: number;
+  inventory: number;
 };
 
 export type BookDetail = BookListItem & {

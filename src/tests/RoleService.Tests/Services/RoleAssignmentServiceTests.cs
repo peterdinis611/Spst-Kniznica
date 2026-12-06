@@ -38,7 +38,64 @@ public sealed class RoleAssignmentServiceTests : IAsyncLifetime
     public void Catalog_contains_fixed_app_roles()
     {
         _sut.Catalog.Should().BeEquivalentTo(
-            [AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin]);
+            [AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin, AppRoles.Teacher]);
+    }
+
+    [Fact]
+    public async Task Replace_stores_class_name_for_teacher_and_keeps_it_when_omitted()
+    {
+        var first = await _sut.ReplaceAsync(
+            "oid-teacher",
+            new ReplaceAssignmentsRequest { Roles = [AppRoles.Teacher], ClassName = " 3.A " },
+            "oid-admin");
+        first.ClassName.Should().Be("3.A");
+
+        var second = await _sut.ReplaceAsync(
+            "oid-teacher",
+            new ReplaceAssignmentsRequest { Roles = [AppRoles.Teacher, AppRoles.Reader] },
+            "oid-admin");
+        second.ClassName.Should().Be("3.A");
+
+        var cleared = await _sut.ReplaceAsync(
+            "oid-teacher",
+            new ReplaceAssignmentsRequest { Roles = [AppRoles.Teacher], ClassName = "" },
+            "oid-admin");
+        cleared.ClassName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetEmailsByClass_returns_distinct_normalized_emails()
+    {
+        await _sut.ReplaceAsync(
+            "oid-a",
+            new ReplaceAssignmentsRequest
+            {
+                Roles = [AppRoles.Reader],
+                Email = "Ana@spst.sk",
+                ClassName = "3.A",
+            },
+            "oid-admin");
+        await _sut.ReplaceAsync(
+            "oid-b",
+            new ReplaceAssignmentsRequest
+            {
+                Roles = [AppRoles.Reader],
+                Email = "bob@spst.sk",
+                ClassName = "3.a",
+            },
+            "oid-admin");
+        await _sut.ReplaceAsync(
+            "oid-c",
+            new ReplaceAssignmentsRequest
+            {
+                Roles = [AppRoles.Reader],
+                Email = "other@spst.sk",
+                ClassName = "4.B",
+            },
+            "oid-admin");
+
+        var emails = await _sut.GetEmailsByClassAsync("3.A");
+        emails.Should().BeEquivalentTo(["ana@spst.sk", "bob@spst.sk"]);
     }
 
     [Fact]

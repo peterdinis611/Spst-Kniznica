@@ -434,7 +434,9 @@ public partial class BooksService
                 Borrowed = copies.Count(c => c.Status == BookCopyStatus.Borrowed),
                 Reserved = copies.Count(c => c.Status == BookCopyStatus.Reserved),
                 Lost = copies.Count(c => c.Status == BookCopyStatus.Lost),
-                Maintenance = copies.Count(c => c.Status == BookCopyStatus.Maintenance)
+                Maintenance = copies.Count(c => c.Status == BookCopyStatus.Maintenance),
+                Damaged = copies.Count(c => c.Status == BookCopyStatus.Damaged),
+                Inventory = copies.Count(c => c.Status == BookCopyStatus.Inventory),
             },
             CreatedAt = book.CreatedAt,
             UpdatedAt = book.UpdatedAt,

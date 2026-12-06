@@ -12,6 +12,7 @@ export type BookingDto = {
   dueDate: string;
   returnedAt?: string | null;
   notes?: string | null;
+  renewalCount?: number;
   createdAt?: string;
   updatedAt?: string;
 };

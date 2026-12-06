@@ -101,6 +101,7 @@ public class BookingAppServiceTests : IAsyncLifetime
             _bookCatalog,
             enricher,
             calendar,
+            Microsoft.Extensions.Options.Options.Create(new BookingService.Options.StaffDigestOptions()),
             NullLogger<LoanLifecycleService>.Instance);
 
         _sut = new BookingAppService(

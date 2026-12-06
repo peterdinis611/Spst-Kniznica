@@ -16,6 +16,21 @@ export const BFF_ALLOWED_PREFIXES = [
   "api/relations",
 ] as const;
 
+/**
+ * Prefixes meant for staff tooling only. The BFF requires a session cookie for these
+ * (not a browser-supplied Bearer); the API remains the source of truth for roles.
+ * `api/bookings` is intentionally excluded — readers use it for their own loans.
+ */
+export const BFF_STAFF_ONLY_PREFIXES = [
+  "api/admin",
+  "api/cache",
+  "api/messaging",
+  "api/roles",
+  "api/orders",
+  "api/emails",
+  "api/gateway",
+] as const;
+
 /** Paths that must never leave the BFF even under an allowed prefix. */
 const BFF_DENIED_SUFFIXES = [
   "/internal/",
@@ -37,6 +52,14 @@ export function isBffAllowedPath(path: string): boolean {
     return false;
   }
   return BFF_ALLOWED_PREFIXES.some(
+    (prefix) =>
+      normalized === prefix || normalized.startsWith(`${prefix}/`),
+  );
+}
+
+export function isBffStaffOnlyPath(path: string): boolean {
+  const normalized = path.replace(/^\/+/, "").toLowerCase();
+  return BFF_STAFF_ONLY_PREFIXES.some(
     (prefix) =>
       normalized === prefix || normalized.startsWith(`${prefix}/`),
   );

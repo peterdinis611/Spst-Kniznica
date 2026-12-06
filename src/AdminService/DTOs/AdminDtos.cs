@@ -44,6 +44,33 @@ public sealed class AdminOverviewDto
     public int HealthyCount { get; init; }
     public int UnhealthyCount { get; init; }
     public IReadOnlyList<BookingAttentionDto> Attention { get; init; } = [];
+    public SchoolYearStatsDto SchoolYear { get; init; } = new();
+}
+
+/// <summary>Best-effort school-year (1 Sep → today) loan KPIs; <see cref="Partial"/> when sampling/downstream is incomplete.</summary>
+public sealed class SchoolYearStatsDto
+{
+    /// <summary>e.g. "2026/2027"</summary>
+    public string SchoolYear { get; init; } = string.Empty;
+    public string From { get; init; } = string.Empty;
+    public int TotalLoans { get; init; }
+    /// <summary>0–1: loans overdue now or returned late ÷ total loans.</summary>
+    public double OverdueRate { get; init; }
+    public IReadOnlyList<TitleLoanCountDto> TopTitles { get; init; } = [];
+    public IReadOnlyList<CategoryLoanCountDto> LoansByCategory { get; init; } = [];
+    public bool Partial { get; init; }
+}
+
+public sealed class TitleLoanCountDto
+{
+    public string Title { get; init; } = string.Empty;
+    public int Count { get; init; }
+}
+
+public sealed class CategoryLoanCountDto
+{
+    public string Category { get; init; } = string.Empty;
+    public int Count { get; init; }
 }
 
 public sealed class CatalogStatsDto

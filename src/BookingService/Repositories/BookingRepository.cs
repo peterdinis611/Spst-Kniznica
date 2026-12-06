@@ -39,7 +39,19 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             query = query.Where(b => b.BookCopyId == filter.BookCopyId.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.BorrowerEmail))
+        if (filter.BorrowerEmails is not null)
+        {
+            var emails = filter.BorrowerEmails
+                .Where(static e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Distinct()
+                .ToList();
+            // Empty class roster → zero rows (never widen to unscoped list).
+            query = emails.Count == 0
+                ? query.Where(_ => false)
+                : query.Where(b => emails.Contains(b.BorrowerEmail.ToLower()));
+        }
+        else if (!string.IsNullOrWhiteSpace(filter.BorrowerEmail))
         {
             var email = filter.BorrowerEmail.Trim().ToLowerInvariant();
             query = query.Where(b => b.BorrowerEmail.ToLower() == email);

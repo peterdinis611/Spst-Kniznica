@@ -75,6 +75,41 @@ public class BookingRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FindAsync_filters_by_borrower_email_set()
+    {
+        await SeedAsync(
+            Booking(email: "ana@spst.sk", name: "Ana"),
+            Booking(email: "bob@spst.sk", name: "Bob"),
+            Booking(email: "other@spst.sk", name: "Other"));
+
+        var result = await _sut.FindAsync(new BookingQueryFilter
+        {
+            BorrowerEmails = ["ANA@spst.sk", "bob@spst.sk"],
+            Page = 1,
+            PageSize = 10,
+        });
+
+        result.TotalCount.Should().Be(2);
+        result.Items.Select(b => b.BorrowerEmail.ToLowerInvariant())
+            .Should().BeEquivalentTo(["ana@spst.sk", "bob@spst.sk"]);
+    }
+
+    [Fact]
+    public async Task FindAsync_empty_borrower_emails_returns_none()
+    {
+        await SeedAsync(Booking(email: "ana@spst.sk"));
+
+        var result = await _sut.FindAsync(new BookingQueryFilter
+        {
+            BorrowerEmails = [],
+            Page = 1,
+            PageSize = 10,
+        });
+
+        result.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task FindAsync_pages_sorted_results()
     {
         await SeedAsync(

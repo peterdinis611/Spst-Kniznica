@@ -1,6 +1,8 @@
 using BookingService.DTOs;
 using BookingService.Interfaces;
 using BookingService.Models;
+using BookingService.Options;
+using Microsoft.Extensions.Options;
 using SpstKniznica.Caching;
 using SpstKniznica.Common.Messaging;
 
@@ -16,6 +18,7 @@ public sealed class LoanLifecycleService(
     IBookCatalogLookup bookCatalog,
     BookingDtoEnricher enricher,
     SchoolCalendarService schoolCalendar,
+    IOptions<StaffDigestOptions> staffDigest,
     ILogger<LoanLifecycleService> logger)
 {
     public Task<LoanPolicyDto> GetPolicyAsync(CancellationToken cancellationToken = default)
@@ -248,6 +251,66 @@ public sealed class LoanLifecycleService(
             Overdue = overdueDtos,
             DueSoon = dueSoonDtos,
             PickupReady = pickupDtos,
+        };
+    }
+
+    /// <summary>
+    /// Queues the weekly staff digest (žiaci po termíne) to configured recipients.
+    /// </summary>
+    public async Task<LifecycleBatchResult> QueueStaffOverdueDigestAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var recipients = (staffDigest.Value.Recipients ?? [])
+            .Select(r => r.Trim())
+            .Where(r => r.Contains('@', StringComparison.Ordinal))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (recipients.Length == 0)
+        {
+            logger.LogInformation("Staff overdue digest skipped — StaffDigest:Recipients is empty");
+            return new LifecycleBatchResult();
+        }
+
+        var board = await GetDailyBoardAsync(cancellationToken);
+        var generatedAt = DateTimeOffset.TryParse(board.GeneratedAt, out var parsed)
+            ? parsed
+            : DateTimeOffset.UtcNow;
+
+        var rows = board.Overdue.Count == 0
+            ? "(žiadne výpožičky po termíne)"
+            : string.Join(
+                "\n",
+                board.Overdue.Select(b =>
+                {
+                    var title = string.IsNullOrWhiteSpace(b.BookTitle) ? b.BookId.ToString() : b.BookTitle;
+                    var due = b.DueDate.ToString("dd.MM.yyyy");
+                    return $"• {b.BorrowerName} <{b.BorrowerEmail}> — {title} (do {due})";
+                }));
+
+        var queued = 0;
+        foreach (var email in recipients)
+        {
+            await notificationSender.SendStaffOverdueDigestAsync(
+                new StaffOverdueDigestMessage(
+                    email,
+                    null,
+                    board.OverdueCount,
+                    rows,
+                    generatedAt),
+                cancellationToken);
+            queued++;
+        }
+
+        logger.LogInformation(
+            "Queued staff overdue digest to {Recipients} recipient(s); overdue={Overdue}",
+            queued,
+            board.OverdueCount);
+
+        return new LifecycleBatchResult
+        {
+            DigestsQueued = queued,
+            OverdueIds = board.Overdue.Select(b => b.Id).ToArray(),
         };
     }
 

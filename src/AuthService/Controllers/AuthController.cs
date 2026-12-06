@@ -71,5 +71,5 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<string>> Roles()
-        => Ok(new[] { AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin });
+        => Ok(new[] { AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin, AppRoles.Teacher });
 }

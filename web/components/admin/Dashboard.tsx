@@ -258,26 +258,122 @@ function AttentionList({ data }: { data: AdminOverview }) {
   );
 }
 
-export function AdminRaDashboard() {
-  const { data: identity } = useGetIdentity();
-  const { permissions } = usePermissions();
-  const isAdmin = hasAdminRole(permissions);
-  const {
-    data,
-    error: queryError,
-    isFetching,
-    isPending,
-    dataUpdatedAt,
-    refetch,
-  } = useAdminOverview();
+function SchoolYearWidgets({ data }: { data: AdminOverview }) {
+  const stats = data.schoolYear;
+  if (!stats) return null;
 
-  const error =
-    queryError instanceof Error
-      ? queryError.message
-      : queryError
-        ? "Načítanie zlyhalo"
-        : null;
+  const overduePct = Math.round(stats.overdueRate * 1000) / 10;
+  const maxTitle = Math.max(1, ...stats.topTitles.map((t) => t.count));
+  const maxCategory = Math.max(1, ...stats.loansByCategory.map((c) => c.count));
 
+  return (
+    <section aria-labelledby="admin-school-year-heading">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <p
+          id="admin-school-year-heading"
+          className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
+        >
+          Školský rok {stats.schoolYear}
+        </p>
+        {stats.partial ? (
+          <p className="font-mono text-[10px] text-stair-2 uppercase">
+            čiastočné dáta
+          </p>
+        ) : null}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="border border-rule bg-card/70 px-4 py-4 dark:border-white/10 dark:bg-paper-deep/70">
+          <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            Výpožičky · po termíne
+          </p>
+          <p className="mt-1 font-display text-3xl tabular-nums tracking-tight text-ink">
+            {stats.totalLoans}
+          </p>
+          <p
+            className={cn(
+              "mt-2 font-mono text-xs tabular-nums",
+              overduePct > 0 ? "text-stair-2" : "text-sage",
+            )}
+          >
+            {overduePct} % po termíne
+          </p>
+        </div>
+
+        <div className="border border-rule bg-card/70 px-4 py-4 dark:border-white/10 dark:bg-paper-deep/70">
+          <p className="mb-3 font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            Top 5 titulov
+          </p>
+          {stats.topTitles.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Zatiaľ bez dát.</p>
+          ) : (
+            <ol className="space-y-2">
+              {stats.topTitles.map((item) => (
+                <li key={item.title}>
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate text-ink">{item.title}</span>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {item.count}×
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1 h-[3px] bg-sage/70"
+                    style={{ width: `${(item.count / maxTitle) * 100}%` }}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="border border-rule bg-card/70 px-4 py-4 dark:border-white/10 dark:bg-paper-deep/70">
+          <p className="mb-3 font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            Výpožičky podľa kategórie
+          </p>
+          {stats.loansByCategory.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Zatiaľ bez dát.</p>
+          ) : (
+            <ul className="space-y-2">
+              {stats.loansByCategory.map((item) => (
+                <li key={item.category}>
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate text-ink">{item.category}</span>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {item.count}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1 h-[3px] bg-stair-2/70"
+                    style={{ width: `${(item.count / maxCategory) * 100}%` }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Presentational dashboard body — used by live RA dashboard and Storybook. */
+export function AdminDashboardPanels({
+  data,
+  isAdmin = true,
+  actorName,
+  dataUpdatedAt,
+  isFetching = false,
+  error = null,
+  onRefresh,
+}: {
+  data: AdminOverview | null;
+  isAdmin?: boolean;
+  actorName?: string | null;
+  dataUpdatedAt?: number;
+  isFetching?: boolean;
+  error?: string | null;
+  onRefresh?: () => void;
+}) {
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
       <Title title="Prehľad" />
@@ -300,7 +396,7 @@ export function AdminRaDashboard() {
             Prevádzkový pult
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            {identity?.fullName ?? data?.actor}
+            {actorName ?? data?.actor}
             {data ? (
               <>
                 {" · "}
@@ -326,8 +422,8 @@ export function AdminRaDashboard() {
           <Button
             variant="outlined"
             color="primary"
-            disabled={isFetching}
-            onClick={() => void refetch()}
+            disabled={isFetching || !onRefresh}
+            onClick={() => onRefresh?.()}
             sx={{ borderRadius: 0, px: 2.5 }}
           >
             {isFetching ? "Obnovujem…" : "Obnoviť"}
@@ -363,20 +459,20 @@ export function AdminRaDashboard() {
       </header>
 
       <nav className="flex flex-wrap gap-2" aria-label="Nástroje správy">
-        {TOOL_LINKS.filter((item) => !("adminOnly" in item && item.adminOnly) || isAdmin).map(
-          (item) => (
-            <Button
-              key={item.to}
-              component={RaLink}
-              to={item.to}
-              variant="outlined"
-              size="small"
-              sx={{ borderRadius: 0 }}
-            >
-              {item.label}
-            </Button>
-          ),
-        )}
+        {TOOL_LINKS.filter(
+          (item) => !("adminOnly" in item && item.adminOnly) || isAdmin,
+        ).map((item) => (
+          <Button
+            key={item.to}
+            component={RaLink}
+            to={item.to}
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: 0 }}
+          >
+            {item.label}
+          </Button>
+        ))}
       </nav>
 
       {error ? (
@@ -391,6 +487,7 @@ export function AdminRaDashboard() {
       {data ? (
         <>
           <CatalogWidgets data={data} />
+          <SchoolYearWidgets data={data} />
           <AttentionList data={data} />
 
           <AdminHealthChart
@@ -449,9 +546,42 @@ export function AdminRaDashboard() {
             </ul>
           </section>
         </>
-      ) : isPending ? (
+      ) : (
         <p className="text-sm text-muted-foreground">Kontrolujem služby…</p>
-      ) : null}
+      )}
     </div>
+  );
+}
+
+export function AdminRaDashboard() {
+  const { data: identity } = useGetIdentity();
+  const { permissions } = usePermissions();
+  const isAdmin = hasAdminRole(permissions);
+  const {
+    data,
+    error: queryError,
+    isFetching,
+    isPending,
+    dataUpdatedAt,
+    refetch,
+  } = useAdminOverview();
+
+  const error =
+    queryError instanceof Error
+      ? queryError.message
+      : queryError
+        ? "Načítanie zlyhalo"
+        : null;
+
+  return (
+    <AdminDashboardPanels
+      data={data ?? null}
+      isAdmin={isAdmin}
+      actorName={identity?.fullName}
+      dataUpdatedAt={dataUpdatedAt || undefined}
+      isFetching={isFetching || isPending}
+      error={error}
+      onRefresh={() => void refetch()}
+    />
   );
 }

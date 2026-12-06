@@ -16,6 +16,7 @@ public sealed class RoleDbContext(DbContextOptions<RoleDbContext> options) : DbC
         assignment.Property(x => x.Role).HasMaxLength(64).IsRequired();
         assignment.Property(x => x.DisplayName).HasMaxLength(200);
         assignment.Property(x => x.Email).HasMaxLength(320);
+        assignment.Property(x => x.ClassName).HasMaxLength(64);
         assignment.Property(x => x.AssignedByObjectId).HasMaxLength(64).IsRequired();
         assignment.HasIndex(x => new { x.ObjectId, x.Role }).IsUnique();
         assignment.HasIndex(x => x.ObjectId);

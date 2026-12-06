@@ -8,6 +8,7 @@ public sealed class RecordingLoanNotificationSender : ILoanNotificationSender
     public List<LoanNotificationMessage> Returned { get; } = [];
     public List<LoanNotificationMessage> DueReminders { get; } = [];
     public List<LoanNotificationMessage> WaitlistPromotions { get; } = [];
+    public List<StaffOverdueDigestMessage> StaffDigests { get; } = [];
 
     public Task SendLoanBorrowedAsync(LoanNotificationMessage message, CancellationToken cancellationToken = default)
     {
@@ -30,6 +31,14 @@ public sealed class RecordingLoanNotificationSender : ILoanNotificationSender
     public Task SendWaitlistPromotionAsync(LoanNotificationMessage message, CancellationToken cancellationToken = default)
     {
         WaitlistPromotions.Add(message);
+        return Task.CompletedTask;
+    }
+
+    public Task SendStaffOverdueDigestAsync(
+        StaffOverdueDigestMessage message,
+        CancellationToken cancellationToken = default)
+    {
+        StaffDigests.Add(message);
         return Task.CompletedTask;
     }
 }
