@@ -2,7 +2,9 @@ using AuthService.DTOs;
 using AuthService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Hosting;
 
 namespace AuthService.Controllers;
 
@@ -19,12 +21,14 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
 
     [HttpGet("settings")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(AuthSettingsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<AuthSettingsDto>> GetSettings(CancellationToken cancellationToken)
         => Ok(await settings.GetSettingsAsync(cancellationToken));
 
     [HttpPut("settings")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(AuthSettingsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AuthSettingsDto>> UpdateSettings(
@@ -51,6 +55,7 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
 
     [HttpGet("me")]
     [Authorize(Policy = AuthPolicies.Authenticated)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     public ActionResult<AuthUserDto> Me()
     {
         var roles = User.GetRoles();
@@ -69,6 +74,7 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
 
     [HttpGet("roles")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<string>> Roles()
         => Ok(new[] { AppRoles.Reader, AppRoles.Librarian, AppRoles.Admin, AppRoles.Teacher });

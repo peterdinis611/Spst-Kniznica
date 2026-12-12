@@ -32,7 +32,7 @@ try
         builder.Configuration,
         builder.Environment,
         requireAuthenticatedByDefault: true);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "WorkersService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "WorkersService");
 
     builder.Services.Configure<LoanLifecycleOptions>(
@@ -66,8 +66,9 @@ try
         });
     }
     app.UseHttpsRedirection();
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapSpstMetrics("WorkersService");

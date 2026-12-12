@@ -34,6 +34,8 @@ try
         builder.Environment,
         requireAuthenticatedByDefault: true);
 
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "AuthService");
+
     builder.Services.Configure<AuthPresentationOptions>(
         builder.Configuration.GetSection(AuthPresentationOptions.SectionName));
 
@@ -68,7 +70,9 @@ try
             options.RoutePrefix = "swagger";
         });
     }
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapHealthChecks("/health").AllowAnonymous();

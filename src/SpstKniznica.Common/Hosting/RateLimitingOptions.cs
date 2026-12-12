@@ -37,8 +37,9 @@ public sealed class RateLimitingOptions
 
     /// <summary>
     /// Reverse proxies allowed to supply <c>X-Forwarded-For</c>.
-    /// Downstream services behind the local gateway use <c>127.0.0.1</c> and <c>::1</c>.
-    /// The public gateway stays empty until the school proxy IP is known.
+    /// On this host the only callers are Caddy, the Next.js BFF, and the gateway,
+    /// all on loopback (<c>127.0.0.1</c> and <c>::1</c>).
+    /// An empty list ignores the header and uses the socket address.
     /// </summary>
     public string[] KnownProxies { get; set; } = [];
 
@@ -57,4 +58,17 @@ public sealed class RateLimitingOptions
     /// <summary>Bulk CSV/XML downloads — keep low to limit mass exfiltration.</summary>
     public int DataExportPermitLimit { get; set; } = 8;
     public int DataExportWindowSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Service-to-service calls under <c>/api/internal</c>.
+    /// A separate key from readers, so workers and audit ingest cannot spend a user's budget.
+    /// </summary>
+    public int InternalPermitLimit { get; set; } = 600;
+    public int InternalWindowSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Production refuses requests when Redis drops after a successful startup.
+    /// Development and <see cref="AllowMemoryFallback"/> keep serving.
+    /// </summary>
+    public bool FailClosedOnRedisLoss => UseRedis && RequireRedis && !AllowMemoryFallback;
 }

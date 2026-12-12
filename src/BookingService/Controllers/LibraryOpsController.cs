@@ -22,6 +22,7 @@ public class LibraryOpsController(
 {
     [HttpGet("policy")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(LoanPolicyDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<LoanPolicyDto>> GetPolicy(CancellationToken cancellationToken)
         => Ok(await lifecycle.GetPolicyAsync(cancellationToken));
@@ -46,6 +47,7 @@ public class LibraryOpsController(
 
     [HttpGet("desk/daily")]
     [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(DeskDailyDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<DeskDailyDto>> DailyBoard(CancellationToken cancellationToken)
         => Ok(await lifecycle.GetDailyBoardAsync(cancellationToken));
@@ -268,6 +270,7 @@ public class LibraryOpsController(
 
     [HttpGet("waitlist")]
     [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(IReadOnlyList<WaitlistEntryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<WaitlistEntryDto>>> StaffWaitlist(
         [FromQuery] int? limit,
@@ -276,6 +279,7 @@ public class LibraryOpsController(
 
     [HttpGet("waitlist/mine")]
     [Authorize(Policy = AuthPolicies.Authenticated)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(IReadOnlyList<WaitlistEntryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<WaitlistEntryDto>>> MyWaitlist(
         CancellationToken cancellationToken)
@@ -287,6 +291,7 @@ public class LibraryOpsController(
 
     [HttpGet("waitlist/book/{bookId:guid}")]
     [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(IReadOnlyList<WaitlistEntryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<WaitlistEntryDto>>> WaitlistForBook(
         Guid bookId,
@@ -306,6 +311,7 @@ public class LibraryOpsController(
 
     [HttpGet("favorites")]
     [Authorize(Policy = AuthPolicies.Authenticated)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
     [ProducesResponseType(typeof(IReadOnlyList<FavoriteBookDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<FavoriteBookDto>>> ListFavorites(
         [FromQuery] string? listName,

@@ -119,5 +119,54 @@ describe("BFF route", () => {
     expect(headers.get("Authorization")).toBe(
       `Bearer ${DEV_SESSION_PLACEHOLDER}`,
     );
+    expect(headers.get("x-forwarded-for")).toBeNull();
+  });
+
+  it("forwards only the last X-Forwarded-For hop to the gateway", async () => {
+    const upstream = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        headers: {
+          accept: "application/json",
+          "x-forwarded-for": "198.51.100.9, 203.0.113.50",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+
+    expect(res.status).toBe(200);
+    const headers = upstream.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers.get("x-forwarded-for")).toBe("203.0.113.50");
+  });
+
+  it("drops a forwarded chain whose last hop is not an IP", async () => {
+    const upstream = vi.fn().mockResolvedValue(
+      new Response("{}", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+
+    const { GET } = await loadHandlers();
+    await GET(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        headers: {
+          "x-forwarded-for": "203.0.113.50, not-an-ip",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+
+    const headers = upstream.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers.get("x-forwarded-for")).toBeNull();
   });
 });

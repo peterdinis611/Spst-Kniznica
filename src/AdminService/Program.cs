@@ -33,7 +33,7 @@ try
         builder.Configuration,
         builder.Environment,
         requireAuthenticatedByDefault: true);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "AdminService");
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddHttpClient("admin-downstream", client =>
         {
@@ -76,8 +76,9 @@ try
             options.RoutePrefix = "swagger";
         });
     }
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers().RequireRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy);
     app.MapHealthChecks("/health").AllowAnonymous();

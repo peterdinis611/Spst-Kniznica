@@ -35,7 +35,7 @@ try
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "CategoryService");
 
     builder.Services.AddDbContext<CategoryDbContext>(options =>
         options.UseSpstDatabase(builder.Configuration, "categories.db")
@@ -91,8 +91,9 @@ try
     }
 
     app.UseHttpsRedirection();
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapHealthChecks("/health").AllowAnonymous();

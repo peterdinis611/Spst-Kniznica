@@ -1,10 +1,13 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 using StackExchange.Redis;
 
 namespace SpstKniznica.Common.Hosting;
 
 /// <summary>
-/// Fixed-window limiter backed by Redis INCR/EXPIRE — shared across process instances.
+/// Fixed-window limiter backed by one Redis Lua script (INCR + PEXPIRE).
+/// Shared across process instances. A missing TTL is repaired inside the script
+/// so a crashed EXPIRE cannot lock a key forever.
 /// </summary>
 internal sealed class RedisFixedWindowRateLimiter : RateLimiter
 {
@@ -12,18 +15,33 @@ internal sealed class RedisFixedWindowRateLimiter : RateLimiter
     private readonly string _key;
     private readonly int _permitLimit;
     private readonly TimeSpan _window;
+    private readonly long _windowMs;
+    private readonly bool _failClosed;
     private int _lastCount;
+
+    private const string AcquireScript = """
+        local current = redis.call('INCR', KEYS[1])
+        local ttl = redis.call('PTTL', KEYS[1])
+        if ttl < 0 then
+          redis.call('PEXPIRE', KEYS[1], ARGV[1])
+          ttl = tonumber(ARGV[1])
+        end
+        return current .. ':' .. ttl
+        """;
 
     public RedisFixedWindowRateLimiter(
         IConnectionMultiplexer multiplexer,
         string partitionKey,
         int permitLimit,
-        TimeSpan window)
+        TimeSpan window,
+        bool failClosed)
     {
         _db = multiplexer.GetDatabase();
         _key = "rl:" + partitionKey;
         _permitLimit = Math.Max(1, permitLimit);
         _window = window <= TimeSpan.Zero ? TimeSpan.FromSeconds(60) : window;
+        _windowMs = Math.Max(1000, (long)_window.TotalMilliseconds);
+        _failClosed = failClosed;
     }
 
     public override TimeSpan? IdleDuration => null;
@@ -48,25 +66,37 @@ internal sealed class RedisFixedWindowRateLimiter : RateLimiter
 
         try
         {
-            var count = (int)_db.StringIncrement(_key);
-            _lastCount = count;
-            if (count == 1)
+            var raw = (string?)_db.ScriptEvaluate(
+                AcquireScript,
+                [_key],
+                [_windowMs]);
+            if (string.IsNullOrEmpty(raw))
             {
-                _db.KeyExpire(_key, _window);
+                throw new InvalidOperationException("Redis rate-limit script returned no value.");
             }
+
+            var split = raw.Split(':', 2);
+            var count = long.Parse(split[0], CultureInfo.InvariantCulture);
+            var ttlMs = split.Length > 1
+                ? long.Parse(split[1], CultureInfo.InvariantCulture)
+                : _windowMs;
+            _lastCount = (int)Math.Min(count, int.MaxValue);
 
             if (count > _permitLimit)
             {
-                var ttl = _db.KeyTimeToLive(_key) ?? _window;
-                return ValueTask.FromResult<RateLimitLease>(new RedisLease(false, ttl));
+                var retry = ttlMs > 0 ? TimeSpan.FromMilliseconds(ttlMs) : _window;
+                return ValueTask.FromResult<RateLimitLease>(new RedisLease(false, retry));
             }
 
             return ValueTask.FromResult<RateLimitLease>(new RedisLease(true, TimeSpan.Zero));
         }
-        catch
+        catch (Exception) when (!_failClosed)
         {
-            // Fail open if Redis is down — prefer availability over hard lockout.
             return ValueTask.FromResult<RateLimitLease>(new RedisLease(true, TimeSpan.Zero));
+        }
+        catch (Exception)
+        {
+            return ValueTask.FromResult<RateLimitLease>(new RedisLease(false, _window));
         }
     }
 

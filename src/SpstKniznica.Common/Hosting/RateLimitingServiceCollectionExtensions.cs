@@ -13,11 +13,21 @@ public static class RateLimitingServiceCollectionExtensions
     public const string PublicReadPolicy = "public-read";
     public const string SensitiveWritePolicy = "sensitive-write";
     public const string DataExportPolicy = "data-export";
+    public const string GatewayEdgePolicy = "gateway-edge";
 
     public static IServiceCollection AddSpstApiRateLimiting(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        string serviceName)
     {
+        if (string.IsNullOrWhiteSpace(serviceName))
+        {
+            throw new ArgumentException(
+                "A service name is required so rate-limit keys are not shared across services.",
+                nameof(serviceName));
+        }
+
+        var service = serviceName.Trim().Replace(':', '_');
         services.Configure<RateLimitingOptions>(configuration.GetSection(RateLimitingOptions.SectionName));
         var settings = configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>()
             ?? new RateLimitingOptions();
@@ -71,6 +81,7 @@ public static class RateLimitingServiceCollectionExtensions
         var redisRef = redis;
         var trustForwardedFor = settings.TrustForwardedFor;
         var knownProxies = RateLimitClientKey.ParseProxies(settings.KnownProxies);
+        var failClosed = settings.FailClosedOnRedisLoss;
 
         services.AddRateLimiter(options =>
         {
@@ -98,64 +109,159 @@ public static class RateLimitingServiceCollectionExtensions
             {
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
                 {
-                    if (IsExemptPath(httpContext.Request.Path))
+                    if (RateLimitRules.SkipLimiter(httpContext.Request))
                     {
                         return RateLimitPartition.GetNoLimiter("exempt");
                     }
 
+                    if (RateLimitRules.IsInternalPath(httpContext.Request.Path))
+                    {
+                        return CreatePartition(
+                            redisRef,
+                            Partition(RateLimitRules.InternalLane, service, httpContext, trustForwardedFor, knownProxies),
+                            settings.InternalPermitLimit,
+                            TimeSpan.FromSeconds(Math.Max(1, settings.InternalWindowSeconds)),
+                            failClosed);
+                    }
+
                     return CreatePartition(
                         redisRef,
-                        "g:" + GetClientKey(httpContext, trustForwardedFor, knownProxies),
+                        Partition(RateLimitRules.GlobalLane, service, httpContext, trustForwardedFor, knownProxies),
                         settings.GlobalPermitLimit,
-                        TimeSpan.FromSeconds(Math.Max(1, settings.GlobalWindowSeconds)));
+                        TimeSpan.FromSeconds(Math.Max(1, settings.GlobalWindowSeconds)),
+                        failClosed);
                 });
             }
 
             options.AddPolicy(PublicReadPolicy, httpContext =>
-                CreatePartition(
-                    redisRef,
-                    "r:" + GetClientKey(httpContext, trustForwardedFor, knownProxies),
+                EndpointPartition(
+                    httpContext, settings, redisRef, service, trustForwardedFor, knownProxies, failClosed,
+                    RateLimitRules.PublicReadLane,
                     settings.PublicReadPermitLimit,
-                    TimeSpan.FromSeconds(Math.Max(1, settings.PublicReadWindowSeconds))));
+                    settings.PublicReadWindowSeconds));
 
             options.AddPolicy(SensitiveWritePolicy, httpContext =>
-                CreatePartition(
-                    redisRef,
-                    "w:" + GetClientKey(httpContext, trustForwardedFor, knownProxies),
+                EndpointPartition(
+                    httpContext, settings, redisRef, service, trustForwardedFor, knownProxies, failClosed,
+                    RateLimitRules.SensitiveWriteLane,
                     settings.SensitiveWritePermitLimit,
-                    TimeSpan.FromSeconds(Math.Max(1, settings.SensitiveWriteWindowSeconds))));
+                    settings.SensitiveWriteWindowSeconds));
 
             options.AddPolicy(DataExportPolicy, httpContext =>
-                CreatePartition(
-                    redisRef,
-                    "x:" + GetClientKey(httpContext, trustForwardedFor, knownProxies),
+                EndpointPartition(
+                    httpContext, settings, redisRef, service, trustForwardedFor, knownProxies, failClosed,
+                    RateLimitRules.DataExportLane,
                     settings.DataExportPermitLimit,
-                    TimeSpan.FromSeconds(Math.Max(1, settings.DataExportWindowSeconds))));
+                    settings.DataExportWindowSeconds));
+
+            options.AddPolicy(GatewayEdgePolicy, httpContext =>
+            {
+                var lane = RateLimitRules.EdgeLane(httpContext.Request.Method, httpContext.Request.Path);
+                if (lane is null)
+                {
+                    return RateLimitPartition.GetNoLimiter("exempt");
+                }
+
+                var (limit, window) = lane switch
+                {
+                    RateLimitRules.DataExportLane => (settings.DataExportPermitLimit, settings.DataExportWindowSeconds),
+                    RateLimitRules.SensitiveWriteLane => (settings.SensitiveWritePermitLimit, settings.SensitiveWriteWindowSeconds),
+                    _ => (settings.PublicReadPermitLimit, settings.PublicReadWindowSeconds),
+                };
+
+                return EndpointPartition(
+                    httpContext, settings, redisRef, service, trustForwardedFor, knownProxies, failClosed,
+                    lane, limit, window);
+            });
         });
 
         return services;
     }
 
+    public static IServiceCollection AddSpstApiRateLimiting(
+        this IServiceCollection services,
+        IConfiguration configuration)
+        => services.AddSpstApiRateLimiting(configuration, "app");
+
     public static IServiceCollection AddSpstApiRateLimiting(this IServiceCollection services)
         => services.AddSpstApiRateLimiting(new ConfigurationBuilder().Build());
 
+    /// <summary>
+    /// Call after <c>UseRouting</c> and <c>UseAuthentication</c>.
+    /// The partition key reads the selected endpoint and <c>HttpContext.User</c>.
+    /// </summary>
     public static IApplicationBuilder UseSpstRateLimiting(this IApplicationBuilder app)
         => app.UseRateLimiter();
+
+    private static RateLimitPartition<string> EndpointPartition(
+        HttpContext httpContext,
+        RateLimitingOptions settings,
+        IConnectionMultiplexer? redis,
+        string service,
+        bool trustForwardedFor,
+        IReadOnlySet<System.Net.IPAddress> knownProxies,
+        bool failClosed,
+        string lane,
+        int permitLimit,
+        int windowSeconds)
+    {
+        if (RateLimitRules.SkipLimiter(httpContext.Request))
+        {
+            return RateLimitPartition.GetNoLimiter("exempt");
+        }
+
+        // The global limiter already counts /api/internal once. Counting it again here
+        // would halve the internal budget whenever both are enabled.
+        if (RateLimitRules.IsInternalPath(httpContext.Request.Path))
+        {
+            if (settings.EnableGlobalLimiter)
+            {
+                return RateLimitPartition.GetNoLimiter("internal");
+            }
+
+            return CreatePartition(
+                redis,
+                Partition(RateLimitRules.InternalLane, service, httpContext, trustForwardedFor, knownProxies),
+                settings.InternalPermitLimit,
+                TimeSpan.FromSeconds(Math.Max(1, settings.InternalWindowSeconds)),
+                failClosed);
+        }
+
+        return CreatePartition(
+            redis,
+            Partition(lane, service, httpContext, trustForwardedFor, knownProxies),
+            permitLimit,
+            TimeSpan.FromSeconds(Math.Max(1, windowSeconds)),
+            failClosed);
+    }
+
+    private static string Partition(
+        string lane,
+        string service,
+        HttpContext httpContext,
+        bool trustForwardedFor,
+        IReadOnlySet<System.Net.IPAddress> knownProxies)
+        => RateLimitRules.PartitionKey(
+            lane,
+            service,
+            RateLimitClientKey.Resolve(httpContext, trustForwardedFor, knownProxies));
 
     private static RateLimitPartition<string> CreatePartition(
         IConnectionMultiplexer? redis,
         string key,
         int permitLimit,
-        TimeSpan window)
+        TimeSpan window,
+        bool failClosed)
     {
         if (redis is { IsConnected: true })
         {
             var mux = redis;
             var limit = permitLimit;
             var win = window;
+            var closed = failClosed;
             return RateLimitPartition.Get(
                 key,
-                k => new RedisFixedWindowRateLimiter(mux, k, limit, win));
+                k => new RedisFixedWindowRateLimiter(mux, k, limit, win, closed));
         }
 
         return RateLimitPartition.GetFixedWindowLimiter(
@@ -168,17 +274,4 @@ public static class RateLimitingServiceCollectionExtensions
                 AutoReplenishment = true,
             });
     }
-
-    private static bool IsExemptPath(PathString path)
-        => path.StartsWithSegments("/health")
-           || path.StartsWithSegments("/metrics")
-           || path.StartsWithSegments("/swagger")
-           || path.StartsWithSegments("/api/auth/config")
-           || path.Value?.EndsWith("/swagger/v1/swagger.json", StringComparison.OrdinalIgnoreCase) == true;
-
-    private static string GetClientKey(
-        HttpContext httpContext,
-        bool trustForwardedFor,
-        IReadOnlySet<System.Net.IPAddress> knownProxies)
-        => RateLimitClientKey.Resolve(httpContext, trustForwardedFor, knownProxies);
 }

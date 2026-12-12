@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import net from "node:net";
 import { isBffAllowedPath, isBffStaffOnlyPath } from "@/lib/api/bff-allowlist";
 import {
   catalogResponseCacheControl,
@@ -13,6 +14,19 @@ const API_BASE = resolveGatewayBase();
 
 const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/** Last X-Forwarded-For hop is the address Caddy appended. Earlier hops are client-controlled. */
+function clientIpFromForwarded(request: Request): string | null {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (!forwarded) return null;
+  const hops = forwarded
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const last = hops[hops.length - 1];
+  if (!last || net.isIP(last) === 0) return null;
+  return last;
+}
 
 function readSealedSession(request: Request): string | null {
   const cookieHeader = request.headers.get("cookie") ?? "";
@@ -78,6 +92,8 @@ async function proxy(request: Request, pathParts: string[]) {
   if (accept) headers.set("accept", accept);
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
+  const clientIp = clientIpFromForwarded(request);
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
 
   // Prefer sealed HttpOnly session; Authorization is only a login-bootstrap fallback.
   if (sessionToken) {

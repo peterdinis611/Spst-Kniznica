@@ -33,7 +33,7 @@ try
         builder.Configuration,
         builder.Environment,
         requireAuthenticatedByDefault: true);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "RoleService");
     builder.Services.AddHttpContextAccessor();
 
     builder.Services.AddDbContext<RoleDbContext>(options =>
@@ -70,8 +70,9 @@ try
         });
     }
 
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers().RequireRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy);
     app.MapSpstMetrics("RoleService");

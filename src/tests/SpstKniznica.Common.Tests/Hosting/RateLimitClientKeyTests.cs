@@ -76,6 +76,22 @@ public class RateLimitClientKeyTests
         key.Should().Be("u:student-1");
     }
 
+    [Fact]
+    public void Authenticated_user_without_oid_uses_name_identifier()
+    {
+        var context = Context("10.1.1.1", "203.0.113.8");
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, "dev-reader")],
+            authenticationType: "test"));
+
+        var key = RateLimitClientKey.Resolve(
+            context,
+            trustForwardedFor: true,
+            RateLimitClientKey.ParseProxies(["127.0.0.1"]));
+
+        key.Should().Be("u:dev-reader");
+    }
+
     private static DefaultHttpContext Context(string remote, string forwarded)
     {
         var context = new DefaultHttpContext();

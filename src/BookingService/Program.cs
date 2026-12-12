@@ -42,7 +42,7 @@ try
         builder.Configuration,
         builder.Environment,
         requireAuthenticatedByDefault: true);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "BookingService");
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "BookingService");
     builder.Services.AddSpstIntegrations(builder.Configuration);
@@ -132,8 +132,9 @@ try
         });
     }
     app.UseHttpsRedirection();
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapSpstMetrics("BookingService");

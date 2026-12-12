@@ -26,7 +26,7 @@ try
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "CacheService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "CacheService");
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
@@ -59,8 +59,9 @@ try
     }
 
     app.UseHttpsRedirection();
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapHealthChecks("/health").AllowAnonymous();

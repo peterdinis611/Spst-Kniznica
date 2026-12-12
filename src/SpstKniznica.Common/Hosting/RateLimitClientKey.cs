@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using SpstKniznica.Common.Auth;
 
 namespace SpstKniznica.Common.Hosting;
 
@@ -12,10 +13,14 @@ public static class RateLimitClientKey
     {
         if (httpContext.User.Identity?.IsAuthenticated == true)
         {
-            return "u:" + (
-                httpContext.User.FindFirst("oid")?.Value
-                ?? httpContext.User.Identity.Name
-                ?? "auth");
+            var objectId = httpContext.User.GetObjectId();
+            if (!string.IsNullOrWhiteSpace(objectId))
+            {
+                return "u:" + objectId;
+            }
+
+            var name = httpContext.User.Identity.Name;
+            return "u:" + (string.IsNullOrWhiteSpace(name) ? "auth" : name);
         }
 
         var remote = httpContext.Connection.RemoteIpAddress;

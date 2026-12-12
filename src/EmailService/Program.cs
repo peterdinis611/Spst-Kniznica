@@ -39,7 +39,7 @@ try
         builder.Configuration,
         builder.Environment,
         requireAuthenticatedByDefault: true);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "EmailService");
     builder.Services.AddHttpContextAccessor();
 
     builder.Services.AddDbContext<EmailDbContext>(options =>
@@ -107,8 +107,9 @@ try
         });
     }
 
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers().RequireRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy);
     app.MapSpstMetrics("EmailService");

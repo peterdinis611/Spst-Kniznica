@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 using GatewayService.Health;
@@ -30,7 +31,7 @@ try
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
-    builder.Services.AddSpstApiRateLimiting(builder.Configuration);
+    builder.Services.AddSpstApiRateLimiting(builder.Configuration, "GatewayService");
     builder.Services.AddSpstForwardedHeaders(builder.Configuration);
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
 
@@ -150,8 +151,9 @@ try
         app.UseHttpsRedirection();
     }
 
-    app.UseSpstRateLimiting();
+    app.UseRouting();
     app.UseSpstAuthentication();
+    app.UseSpstRateLimiting();
     app.UseAuthorization();
     app.MapControllers();
     app.MapSpstMetrics("GatewayService");
@@ -185,7 +187,7 @@ try
         })).AllowAnonymous();
     }
 
-    app.MapReverseProxy();
+    app.MapReverseProxy().RequireRateLimiting(RateLimitingServiceCollectionExtensions.GatewayEdgePolicy);
 
     await app.RunAsync();
 }

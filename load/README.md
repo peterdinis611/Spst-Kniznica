@@ -83,5 +83,4 @@ Pre prod-like beh:
 ./scripts/load-test.sh rate-limit
 ```
 
-Školský NAT (jedna verejná IP): Production gateway má vyššie `PublicReadPermitLimit` (2400/min).  
-Za reverse proxy nastav `ForwardedHeaders:KnownProxies` + `RateLimiting:TrustForwardedFor=true` a `RateLimiting:KnownProxies` na IP proxy, potom môžeš limity znížiť.
+Školský NAT (jedna verejná IP) sa prihlásených čitateľov netýka: limiter beží až po autentifikácii a kľúč je Entra `oid`. Anonymný katalóg ide podľa IP, ktorú BFF pošle v `X-Forwarded-For` (posledný hop od Caddy). Production gateway dôveruje len loopbacku (`127.0.0.1`, `::1`), lebo pred ním je Next na tom istom stroji. Redis kľúč obsahuje názov služby, takže knihy, autori a kategórie nestrhávajú jeden spoločný limit. `PublicReadPermitLimit` 2400/min je hrubý strop na gateway; prísnejší limit je na službe.
