@@ -15,6 +15,7 @@ export function BrandLogo({
   return (
     <Link
       href={href}
+      prefetch="navigation"
       data-tour="brand"
       aria-label="SPST Knižnica — domov"
       className={cn(

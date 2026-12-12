@@ -1,0 +1,29 @@
+using FluentAssertions;
+using Microsoft.Extensions.Configuration;
+
+namespace GatewayService.Tests.Configuration;
+
+public class ReverseProxyConfigTests
+{
+    [Fact]
+    public void Reverse_proxy_json_defines_core_clusters_and_routes()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        File.Exists(path).Should().BeTrue("reverse-proxy.json should be copied to test output");
+
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        var clusters = config.GetSection("ReverseProxy:Clusters").GetChildren().Select(c => c.Key).ToArray();
+        clusters.Should().Contain(["books", "auth", "bookings", "roles"]);
+
+        var routes = config.GetSection("ReverseProxy:Routes").GetChildren().Select(c => c.Key).ToArray();
+        routes.Should().NotBeEmpty();
+        routes.Should().Contain(r =>
+            string.Equals(
+                config[$"ReverseProxy:Routes:{r}:ClusterId"],
+                "books",
+                StringComparison.OrdinalIgnoreCase));
+    }
+}

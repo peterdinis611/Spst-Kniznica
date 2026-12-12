@@ -57,7 +57,7 @@ export function AuthNavCluster() {
         <Button
           size="sm"
           className="hidden h-10 max-w-[min(100%,13.5rem)] rounded-full bg-accent px-4 text-accent-foreground hover:bg-accent-deep sm:inline-flex"
-          render={<Link href="/login" />}
+          render={<Link href="/login" prefetch="navigation" />}
           title={displayName}
         >
           <span className="truncate">{displayName}</span>
@@ -67,7 +67,7 @@ export function AuthNavCluster() {
           className="size-10 rounded-full bg-accent text-[0.7rem] font-semibold tracking-wide text-accent-foreground hover:bg-accent-deep sm:hidden"
           aria-label={`Účet: ${displayName || "prihlásený"}`}
           title={displayName}
-          render={<Link href="/login" />}
+          render={<Link href="/login" prefetch="navigation" />}
         >
           <span aria-hidden>{initials}</span>
         </Button>
@@ -80,7 +80,7 @@ export function AuthNavCluster() {
       <Button
         size="sm"
         className="hidden h-10 rounded-full bg-accent px-4 text-accent-foreground hover:bg-accent-deep sm:inline-flex"
-        render={<Link href="/login" />}
+        render={<Link href="/login" prefetch="navigation" />}
       >
         <LogIn className="size-3.5" strokeWidth={1.8} aria-hidden />
         Prihlásiť
@@ -90,7 +90,7 @@ export function AuthNavCluster() {
         variant="outline"
         className="size-10 rounded-full border-rule sm:hidden dark:border-white/25 dark:text-white"
         aria-label="Prihlásiť sa"
-        render={<Link href="/login" />}
+        render={<Link href="/login" prefetch="navigation" />}
       >
         <LogIn className="size-4" strokeWidth={1.8} aria-hidden />
       </Button>

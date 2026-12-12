@@ -1,0 +1,123 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEV_SESSION_PLACEHOLDER } from "@/lib/auth/session-constants";
+
+/** Fetch forbids Cookie / Sec-Fetch-* on Request — use a header bag instead. */
+function fakeRequest(
+  url: string,
+  init?: {
+    method?: string;
+    headers?: Record<string, string | undefined>;
+    body?: string;
+  },
+): Request {
+  const map = new Map(
+    Object.entries(init?.headers ?? {})
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k.toLowerCase(), v as string]),
+  );
+  const bodyBytes = new TextEncoder().encode(init?.body ?? "");
+  return {
+    url,
+    method: init?.method ?? "GET",
+    headers: {
+      get(name: string) {
+        return map.get(name.toLowerCase()) ?? null;
+      },
+    },
+    arrayBuffer: async () =>
+      bodyBytes.buffer.slice(
+        bodyBytes.byteOffset,
+        bodyBytes.byteOffset + bodyBytes.byteLength,
+      ),
+  } as Request;
+}
+
+describe("BFF route", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.GATEWAY_URL = "http://gateway.test";
+    process.env.SPST_SESSION_SECRET = "test-session-secret-at-least-32chars";
+    vi.stubEnv("NODE_ENV", "development");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    delete process.env.GATEWAY_URL;
+  });
+
+  async function loadHandlers() {
+    return import("@/app/api/bff/[...path]/route");
+  }
+
+  it("forbids paths outside the allowlist", async () => {
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/secrets"),
+      { params: Promise.resolve({ path: ["api", "secrets"] }) },
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("requires session for staff-only prefixes", async () => {
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/roles"),
+      { params: Promise.resolve({ path: ["api", "roles"] }) },
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects CSRF-unsafe mutations in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.resetModules();
+    process.env.GATEWAY_URL = "http://gateway.test";
+    const { POST } = await loadHandlers();
+    const res = await POST(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        method: "POST",
+        body: "{}",
+        headers: { "content-type": "application/json" },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("forwards sealed session as Bearer to the gateway", async () => {
+    const { SESSION_COOKIE: cookieName } = await import(
+      "@/lib/auth/session-constants"
+    );
+    const upstream = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        headers: {
+          cookie: `${cookieName}=${DEV_SESSION_PLACEHOLDER}`,
+          accept: "application/json",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(upstream).toHaveBeenCalledWith(
+      "http://gateway.test/api/books",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.any(Headers),
+      }),
+    );
+    const headers = upstream.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers.get("Authorization")).toBe(
+      `Bearer ${DEV_SESSION_PLACEHOLDER}`,
+    );
+  });
+});

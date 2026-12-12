@@ -155,6 +155,7 @@ function DesktopNav({ className }: { className?: string }) {
           <Link
             key={link.href}
             href={link.href}
+            prefetch="navigation"
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative text-sm font-medium tracking-wide transition",
@@ -194,6 +195,7 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
             <li key={link.href}>
               <Link
                 href={link.href}
+                prefetch="navigation"
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -344,6 +346,7 @@ export function SiteHeader() {
                 {authenticated ? (
                   <Link
                     href="/login"
+                    prefetch="navigation"
                     onClick={() => setOpen(false)}
                     className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5"
                   >
@@ -366,6 +369,7 @@ export function SiteHeader() {
                 ) : (
                   <Link
                     href="/login"
+                    prefetch="navigation"
                     onClick={() => setOpen(false)}
                     className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5"
                   >
