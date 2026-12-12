@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    Central CVE pins for transitive Microsoft.* packages.
+    Keep aligned with the current .NET 10 Patch Tuesday runtime (10.0.16 / Dec 2026).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+</Project>
