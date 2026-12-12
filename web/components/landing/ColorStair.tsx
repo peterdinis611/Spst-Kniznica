@@ -7,11 +7,11 @@ export function ColorStair() {
         preserveAspectRatio="none"
         role="presentation"
       >
-        <path fill="#ffffff" d="M0 0h288v96H0z" />
-        <path fill="#ff9f1c" d="M288 24h288v72H288z" />
-        <path fill="#ff5c33" d="M576 40h288v56H576z" />
-        <path fill="#e91e63" d="M864 56h288v40H864z" />
-        <path fill="#9c27b0" d="M1152 72h288v24H1152z" />
+        <path fill="var(--paper)" d="M0 0h288v96H0z" />
+        <path fill="var(--stair-1)" d="M288 24h288v72H288z" />
+        <path fill="var(--stair-2)" d="M576 40h288v56H576z" />
+        <path fill="var(--stair-3)" d="M864 56h288v40H864z" />
+        <path fill="var(--stair-4)" d="M1152 72h288v24H1152z" />
       </svg>
     </div>
   );

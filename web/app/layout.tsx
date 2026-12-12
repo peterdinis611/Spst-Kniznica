@@ -10,6 +10,7 @@ import { ServerStatusBanner } from "@/components/server-status-banner";
 import { NavigationProgress } from "@/components/routing/NavigationProgress";
 import { ScrollToTopLazy } from "@/components/scroll-to-top-lazy";
 import { StyledComponentsRegistry } from "@/components/styled/registry";
+import { FestiveSeason } from "@/components/theme/festive-season";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SileoToaster } from "@/components/toast/SileoToaster";
 import { libraryJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
@@ -155,6 +156,7 @@ export default function RootLayout({
                     <NavigationProgress />
                     <ServerStatusBanner />
                     {children}
+                    <FestiveSeason />
                     <ScrollToTopLazy />
                     <SileoToaster />
                   </LiveAnnouncerProvider>

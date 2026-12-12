@@ -5,6 +5,7 @@ import { LandingContent } from "@/components/landing/LandingContent";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { RouteLoading } from "@/components/routing/RouteLoading";
+import { FestiveHomeSnow } from "@/components/theme/festive-home-snow";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/site";
 
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-clip bg-paper">
+      <FestiveHomeSnow />
       <SiteHeader />
 
       <MainContent className="relative z-10 flex w-full min-w-0 flex-1 flex-col">

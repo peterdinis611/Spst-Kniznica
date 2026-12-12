@@ -30,7 +30,10 @@ export function HeroSection({ books }: HeroSectionProps) {
       aria-labelledby="hero-heading"
     >
       <div className="min-w-0 max-w-xl">
-        <p className="reveal text-xs font-semibold tracking-[0.22em] text-muted-foreground uppercase">
+        <p
+          data-festive-kicker
+          className="reveal text-xs font-semibold tracking-[0.22em] text-muted-foreground uppercase"
+        >
           Školský katalóg
         </p>
         <h1
@@ -69,7 +72,14 @@ export function HeroSection({ books }: HeroSectionProps) {
 
         <div className="reveal reveal-delay-4 mt-8 flex items-center gap-3 sm:mt-10">
           <div className="flex shrink-0 -space-x-2">
-            {["#FFE500", "#FF5C33", "#8FA888", "#1F4E8C"].map((color) => (
+            {(
+              [
+                "var(--stair-1)",
+                "var(--stair-2)",
+                "var(--sage)",
+                "var(--stair-4)",
+              ] as const
+            ).map((color) => (
               <AccentFill
                 key={color}
                 $color={color}
@@ -120,11 +130,21 @@ export function HeroSection({ books }: HeroSectionProps) {
           />
         </Link>
 
-        <div className="sunburst absolute top-[42%] left-[48%] z-30 flex size-[4.5rem] items-center justify-center bg-accent text-center sm:size-[5.5rem] lg:size-24">
+        <div
+          data-festive-badge
+          className="sunburst absolute top-[42%] left-[48%] z-30 flex size-[4.5rem] items-center justify-center bg-accent text-center sm:size-[5.5rem] lg:size-24"
+        >
           <p className="font-display text-[11px] leading-tight font-semibold text-accent-foreground sm:text-sm lg:text-base">
-            Otvorený
-            <br />
-            fond
+            <span className="christmas:hidden">
+              Otvorený
+              <br />
+              fond
+            </span>
+            <span className="hidden christmas:block">
+              Vianočný
+              <br />
+              fond
+            </span>
           </p>
         </div>
       </div>

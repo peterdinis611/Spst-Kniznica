@@ -3,11 +3,13 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant christmas (&:is(.christmas *));
 
 /*
  * SPST Knižnica — light / dark tokens
  * Používaj: bg-paper, text-ink, border-rule, text-muted-foreground,
  * bg-accent + text-accent-foreground, text-sage / bg-mint (light accents)
+ * Vianočný mód: class `christmas` na <html> (orthogonal k light/dark)
  */
 
 :root {
@@ -146,6 +148,99 @@
   --chart-3: var(--stair-3);
   --chart-4: var(--sage);
   --chart-5: var(--ink);
+}
+
+/* ── Christmas / winter library (orthogonal to .dark) ── */
+.christmas {
+  /* Warm parchment + holly — clearly different from default cream */
+  --ink: #1a120e;
+  --paper: #f3e6d4;
+  --paper-deep: #e8d4bc;
+  --rule: #c9a882;
+  --muted-text: #6a4e3d;
+  --signal: #1a120e;
+  --watermark: #dfc9ae;
+  --grain: rgba(120, 40, 30, 0.07);
+
+  --accent-brand: #1f5c34;
+  --accent-deep: #154628;
+  --accent-soft: #cfe6d2;
+  --on-accent-fg: #fff8ee;
+  --mint: #cfe6d2;
+  --sage: #257a42;
+  --eyebrow: #c4122e;
+
+  --stair-1: #d4a017;
+  --stair-2: #c4122e;
+  --stair-3: #1f5c34;
+  --stair-4: #243b6b;
+
+  --surface-1: var(--paper);
+  --surface-2: var(--paper-deep);
+  --surface-3: #edd9c0;
+  --surface-inverse: var(--ink);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface-3);
+  --card-foreground: var(--ink);
+  --muted: var(--paper-deep);
+  --muted-foreground: var(--muted-text);
+  --accent: var(--accent-brand);
+  --accent-foreground: var(--on-accent-fg);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: #c4122e;
+  --destructive: #c4122e;
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+}
+
+.dark.christmas {
+  /* Deep pine night + candle gold — clearly different from navy dark */
+  --ink: #f7ecdc;
+  --paper: #0a1610;
+  --paper-deep: #12241a;
+  --rule: #2f4a3a;
+  --muted-text: #b5c9b8;
+  --signal: #f7ecdc;
+  --watermark: #183024;
+  --grain: rgba(255, 200, 120, 0.06);
+
+  --accent-brand: #e8b84a;
+  --accent-deep: #c9962e;
+  --accent-soft: color-mix(in srgb, #e8b84a 22%, transparent);
+  --on-accent-fg: #0a1610;
+  --mint: color-mix(in srgb, #4caf70 28%, transparent);
+  --sage: #7dcea0;
+  --eyebrow: #ff6b6b;
+
+  --stair-1: #f0c75e;
+  --stair-2: #ef4444;
+  --stair-3: #34a853;
+  --stair-4: #7aa2ff;
+
+  --surface-1: var(--paper);
+  --surface-2: var(--paper-deep);
+  --surface-3: #183024;
+  --surface-inverse: var(--ink);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface-3);
+  --card-foreground: var(--ink);
+  --muted: var(--paper-deep);
+  --muted-foreground: var(--muted-text);
+  --accent: var(--accent-brand);
+  --accent-foreground: var(--on-accent-fg);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: #f0c75e;
+  --destructive: #ef4444;
+  --primary: var(--ink);
+  --primary-foreground: #0a1610;
+  --secondary: var(--paper-deep);
+  --secondary-foreground: var(--ink);
 }
 
 @theme inline {
@@ -409,6 +504,142 @@
   animation: not-found-drift 14s ease-in-out infinite;
 }
 
+/* Top festive ribbon */
+.festive-garland {
+  height: 10px;
+}
+
+.festive-garland__band {
+  display: block;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--stair-3) 0%,
+    var(--stair-3) 18%,
+    var(--stair-1) 18%,
+    var(--stair-1) 36%,
+    var(--stair-2) 36%,
+    var(--stair-2) 54%,
+    var(--stair-3) 54%,
+    var(--stair-3) 72%,
+    var(--stair-1) 72%,
+    var(--stair-1) 86%,
+    var(--stair-2) 86%,
+    var(--stair-2) 100%
+  );
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--stair-2) 35%, transparent);
+}
+
+.festive-garland__lights {
+  display: block;
+  height: 4px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--stair-1) 0 8px,
+    transparent 8px 18px,
+    var(--stair-2) 18px 26px,
+    transparent 26px 36px
+  );
+  opacity: 0.85;
+  animation: festive-twinkle 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes festive-twinkle {
+  from {
+    opacity: 0.45;
+    filter: brightness(0.95);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+}
+
+/* Warm corner glow — makes palette shift obvious */
+.festive-glow {
+  background:
+    radial-gradient(ellipse 55% 40% at 0% 0%, color-mix(in srgb, var(--stair-2) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 0%, color-mix(in srgb, var(--stair-1) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, color-mix(in srgb, var(--stair-3) 16%, transparent), transparent 70%);
+}
+
+.dark .festive-glow {
+  background:
+    radial-gradient(ellipse 55% 40% at 0% 0%, color-mix(in srgb, var(--stair-2) 28%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 0%, color-mix(in srgb, var(--stair-1) 26%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, color-mix(in srgb, var(--stair-3) 18%, transparent), transparent 70%);
+}
+
+/* Hero + CTA festive accents */
+.christmas .sunburst {
+  background: var(--stair-1) !important;
+  color: var(--on-accent-fg);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--stair-2) 70%, transparent),
+    0 12px 28px color-mix(in srgb, var(--stair-1) 45%, transparent);
+}
+
+.christmas .sunburst p {
+  color: #1a120e;
+}
+
+.dark.christmas .sunburst p {
+  color: #0a1610;
+}
+
+.christmas [data-festive-kicker] {
+  color: var(--eyebrow);
+}
+
+.christmas [data-festive-kicker]::before {
+  content: "✦ Vianočný · ";
+  font-weight: 700;
+}
+
+.christmas #hero-heading em {
+  color: var(--stair-2);
+}
+
+.christmas .split-cta {
+  border-color: var(--stair-2);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--stair-1) 80%, transparent);
+}
+
+.christmas .split-cta > span:last-child {
+  background: var(--stair-2);
+  color: #fff8ee;
+}
+
+.christmas .split-cta:hover > span:last-child {
+  background: var(--accent-brand);
+  color: var(--on-accent-fg);
+}
+
+.christmas [data-tour="brand"] .text-accent {
+  color: var(--stair-2);
+}
+
+/* Theme toggle stays obvious on festive paper / pine night */
+.christmas [data-tour="theme"] {
+  border-color: var(--stair-2);
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--stair-1);
+}
+
+.dark.christmas [data-tour="theme"] {
+  border-color: var(--stair-1);
+  background: var(--paper-deep);
+  color: var(--stair-1);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--stair-2) 70%, transparent);
+}
+
+/* Page canvas picks up festive paper immediately */
+html.christmas,
+html.christmas body {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .reveal-delay-1,
@@ -417,7 +648,8 @@
   .reveal-delay-4,
   .not-auth-ambient,
   .not-auth-ambient-delayed,
-  .not-found-watermark-drift {
+  .not-found-watermark-drift,
+  .festive-garland__lights {
     animation: none;
   }
 }
