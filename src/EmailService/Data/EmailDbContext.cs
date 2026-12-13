@@ -7,6 +7,8 @@ public sealed class EmailDbContext(DbContextOptions<EmailDbContext> options) : D
 {
     public DbSet<EmailMessageLog> Messages => Set<EmailMessageLog>();
 
+    public DbSet<EmailTemplate> Templates => Set<EmailTemplate>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var message = modelBuilder.Entity<EmailMessageLog>();
@@ -25,5 +27,16 @@ public sealed class EmailDbContext(DbContextOptions<EmailDbContext> options) : D
         message.HasIndex(x => x.Status);
         message.HasIndex(x => x.ToAddress);
         message.HasIndex(x => x.TemplateKey);
+
+        var template = modelBuilder.Entity<EmailTemplate>();
+        template.ToTable("email_templates");
+        template.HasKey(x => x.Id);
+        template.Property(x => x.Key).HasMaxLength(80).IsRequired();
+        template.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        template.Property(x => x.Subject).HasMaxLength(500).IsRequired();
+        template.Property(x => x.BodyText).HasMaxLength(20_000).IsRequired();
+        template.Property(x => x.BodyHtml).HasMaxLength(100_000);
+        template.Property(x => x.UpdatedBy).HasMaxLength(80);
+        template.HasIndex(x => x.Key).IsUnique();
     }
 }

@@ -24,6 +24,26 @@ public sealed class EmailDispatchService(
         CancellationToken cancellationToken = default)
         => SendAsync(request, cancellationToken, trustServerHtml: false);
 
+    public Task<EmailMessageDto> SendStoredHtmlAsync(
+        SendEmailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var templateKey = request.TemplateKey?.Trim() ?? "";
+        if (!templateKey.StartsWith("custom.", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Uložené HTML patrí len k vlastnej šablóne (kľúč custom.*).");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.BodyHtml)
+            && !HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+        {
+            throw new ArgumentException(
+                "HTML šablóny obsahuje nepovolený aktívny obsah (skript, iframe, obsluha udalosti).");
+        }
+
+        return SendAsync(request, cancellationToken, trustServerHtml: true);
+    }
+
     private async Task<EmailMessageDto> SendAsync(
         SendEmailRequest request,
         CancellationToken cancellationToken,
@@ -339,7 +359,18 @@ public sealed class EmailDispatchService(
                 CorrelationId = existing.CorrelationId ?? existing.Id.ToString("N"),
             },
             cancellationToken,
-            trustServerHtml: IsKnownLoanTemplate(existing.TemplateKey));
+            trustServerHtml: IsTrustedStoredHtml(existing.TemplateKey, existing.BodyHtml));
+    }
+
+    private static bool IsTrustedStoredHtml(string? templateKey, string? bodyHtml)
+    {
+        if (IsKnownLoanTemplate(templateKey))
+        {
+            return true;
+        }
+
+        return templateKey?.StartsWith("custom.", StringComparison.Ordinal) == true
+            && HtmlSafety.IsSafeHtmlFragment(bodyHtml);
     }
 
     private static bool IsKnownLoanTemplate(string? templateKey) => templateKey is

@@ -5,6 +5,7 @@ import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { adminHttp } from "@/lib/admin/http";
+import { EmailTemplateEditor } from "@/components/admin/tools/EmailTemplateEditor";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
 type EmailStatus = {
@@ -171,8 +172,9 @@ export function EmailsToolsPage() {
     <ToolShell
       title="E-maily"
       eyebrow="EmailService · SMTP / log-only"
-      lead="Stav, vlastná správa, detail, opätovné odoslanie a test šablón výpožičiek."
+      lead="Vlastná šablóna, stav služby, správa a test zabudovaných listov výpožičiek."
     >
+      <EmailTemplateEditor onSent={() => void load()} />
       <ToolCard title="Stav služby">
         <div className="flex flex-wrap items-center gap-2">
           <Button

@@ -83,6 +83,68 @@ public sealed class EmailMessageDto
     public DateTimeOffset? SentAt { get; set; }
 }
 
+public sealed class UpsertEmailTemplateRequest
+{
+    [Required, MaxLength(80)]
+    public string Name { get; set; } = string.Empty;
+
+    [MaxLength(80)]
+    public string? Key { get; set; }
+
+    [Required, MaxLength(500)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Required, MaxLength(20_000)]
+    public string BodyText { get; set; } = string.Empty;
+
+    [MaxLength(100_000)]
+    public string? BodyHtml { get; set; }
+}
+
+public sealed class EmailTemplateDto
+{
+    public Guid Id { get; set; }
+    public string Key { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string BodyText { get; set; } = string.Empty;
+    public string? BodyHtml { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+}
+
+public sealed class PreviewEmailTemplateRequest
+{
+    [Required, MaxLength(500)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Required, MaxLength(20_000)]
+    public string BodyText { get; set; } = string.Empty;
+
+    [MaxLength(100_000)]
+    public string? BodyHtml { get; set; }
+
+    public Dictionary<string, string>? Tokens { get; set; }
+}
+
+public sealed class EmailTemplatePreviewDto
+{
+    public string Subject { get; set; } = string.Empty;
+    public string BodyText { get; set; } = string.Empty;
+    public string? BodyHtml { get; set; }
+}
+
+public sealed class SendCustomTemplateRequest
+{
+    [Required, EmailAddress, MaxLength(320)]
+    public string To { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string? ToName { get; set; }
+
+    public Dictionary<string, string>? Tokens { get; set; }
+}
+
 public sealed class EmailServiceStatusDto
 {
     public bool SmtpEnabled { get; set; }

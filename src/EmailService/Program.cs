@@ -75,6 +75,7 @@ try
 
     builder.Services.AddSingleton<LoanEmailHtmlRenderer>();
     builder.Services.AddScoped<IEmailDispatchService, EmailDispatchService>();
+    builder.Services.AddScoped<IEmailTemplateService, EmailTemplateService>();
     builder.Services.AddHostedService<EmailRetryHostedService>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "EmailService");
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
