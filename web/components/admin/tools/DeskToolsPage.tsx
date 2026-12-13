@@ -9,6 +9,7 @@ import {
   BOOKING_STATUS_LABEL,
   type DeskBooking,
 } from "@/lib/bookings";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
 function DeskList({
@@ -177,10 +178,14 @@ export function DeskToolsPage() {
             tone="sage"
           />
         </>
+      ) : isPending || isFetching ? (
+        <AdminSkeleton
+          variant="list"
+          rows={6}
+          label="Načítavam denný pult…"
+        />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {isPending || isFetching ? "Načítavam denný pult…" : "Bez dát"}
-        </p>
+        <p className="text-sm text-muted-foreground">Bez dát</p>
       )}
     </ToolShell>
   );

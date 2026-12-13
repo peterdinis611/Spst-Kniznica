@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp, adminQuery } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -171,7 +172,7 @@ export function CacheToolsPage() {
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Načítavam…</p>
+            <AdminSkeleton variant="panel" rows={4} />
           )}
           <Button
             size="small"

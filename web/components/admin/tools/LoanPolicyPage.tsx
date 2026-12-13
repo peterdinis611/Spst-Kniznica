@@ -7,6 +7,7 @@ import TextField from "@mui/material/TextField";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
 import Button from "@mui/material/Button";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import {
   getLoanPolicyAction,
@@ -62,7 +63,11 @@ export function LoanPolicyPage() {
     >
       <ToolCard title="Efektívne nastavenia">
         {!form ? (
-          <p className="text-sm text-muted-foreground">Načítavam politiku…</p>
+          <AdminSkeleton
+            variant="panel"
+            rows={5}
+            label="Načítavam politiku…"
+          />
         ) : (
           <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
             <TextField

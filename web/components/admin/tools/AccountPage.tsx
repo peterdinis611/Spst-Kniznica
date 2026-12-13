@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { fetchAuthMe } from "@/lib/auth/client";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
@@ -97,7 +98,7 @@ export function AccountPage() {
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Načítavam…</p>
+            <AdminSkeleton variant="panel" rows={4} />
           )}
         </ToolCard>
 
@@ -136,7 +137,7 @@ export function AccountPage() {
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Načítavam…</p>
+            <AdminSkeleton variant="panel" rows={4} />
           )}
           <Button
             variant="outlined"

@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import { BackgroundColor, Color, TextStyle } from "@tiptap/extension-text-style";
@@ -28,10 +29,13 @@ export const EmailTipTap = forwardRef<
   {
     initialHtml: string;
     onChange: (html: string, text: string, baseline: boolean) => void;
+    onBodyFocus?: () => void;
   }
->(function EmailTipTap({ initialHtml, onChange }, ref) {
+>(function EmailTipTap({ initialHtml, onChange, onBodyFocus }, ref) {
   const onChangeRef = useRef(onChange);
+  const onBodyFocusRef = useRef(onBodyFocus);
   onChangeRef.current = onChange;
+  onBodyFocusRef.current = onBodyFocus;
   const [linkDraft, setLinkDraft] = useState("{{CatalogUrl}}");
 
   const editor = useEditor({
@@ -59,8 +63,14 @@ export const EmailTipTap = forwardRef<
     content: initialHtml,
     editorProps: {
       attributes: {
-        class: "min-h-52 px-3 py-3 outline-none",
+        class: "min-h-64 px-4 py-4 outline-none",
         "aria-label": "Text listu",
+      },
+      handleDOMEvents: {
+        focus: () => {
+          onBodyFocusRef.current?.();
+          return false;
+        },
       },
     },
     onCreate: ({ editor: instance }) => {
@@ -184,19 +194,6 @@ export const EmailTipTap = forwardRef<
         </Tool>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-rule px-2 py-2">
-        <Swatches
-          label="Farba"
-          value={String(editor.getAttributes("textStyle").color ?? "")}
-          onPick={(color) => editor.chain().focus().setColor(color).run()}
-        />
-        <Swatches
-          label="Podklad"
-          value={String(editor.getAttributes("textStyle").backgroundColor ?? "")}
-          onPick={(color) => editor.chain().focus().setBackgroundColor(color).run()}
-        />
-      </div>
-
       {buttonActive ? (
         <div className="flex flex-wrap items-end gap-3 border-b border-rule px-2 py-2">
           <label className="min-w-48 flex-1">
@@ -222,46 +219,79 @@ export const EmailTipTap = forwardRef<
             onPick={(color) => editor.commands.updateAttributes("emailButton", { color })}
           />
         </div>
-      ) : (
-        <div className="flex flex-wrap items-end gap-2 border-b border-rule px-2 py-2">
-          <label className="min-w-48 flex-1">
-            <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              Odkaz na výber
-            </span>
-            <input
-              value={linkDraft}
-              onChange={(event) => setLinkDraft(event.target.value)}
-              placeholder="https:// alebo {{CatalogUrl}}"
-              className="mt-1 w-full border border-rule bg-transparent px-2 py-1 text-sm outline-none focus:border-sage"
-            />
-          </label>
-          <button
-            type="button"
-            className={tool}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const href = emailHref(linkDraft);
-              if (!href) return;
-              editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
-            }}
-          >
-            Odkaz
-          </button>
+      ) : null}
+
+      <div className="relative">
+        {editor.isEmpty ? (
+          <p className="pointer-events-none absolute top-4 left-4 font-display text-2xl text-ink/25">
+            Začni písať list…
+          </p>
+        ) : null}
+        <EditorContent
+          editor={editor}
+          className="[&_.ProseMirror]:min-h-64 [&_.ProseMirror_h2]:mt-1 [&_.ProseMirror_h2]:mb-2 [&_.ProseMirror_h2]:font-display [&_.ProseMirror_h2]:text-2xl [&_.ProseMirror_h2]:leading-tight [&_.ProseMirror_h3]:mt-1 [&_.ProseMirror_h3]:mb-2 [&_.ProseMirror_h3]:font-display [&_.ProseMirror_h3]:text-xl [&_.ProseMirror_ol]:mb-3 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_p]:mb-3 [&_.ProseMirror_ul]:mb-3 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_a]:underline"
+        />
+      </div>
+
+      <BubbleMenu
+        editor={editor}
+        pluginKey="emailFormat"
+        appendTo={() => document.body}
+        shouldShow={({ editor: current, from, to }) =>
+          !current.isActive("emailButton") && (from !== to || current.isActive("link"))
+        }
+        options={{ strategy: "fixed", placement: "top", offset: 8 }}
+        className="z-[80] flex max-w-[22rem] flex-wrap items-center gap-1 border border-ink bg-paper px-1.5 py-1.5 text-ink shadow-[4px_4px_0_0_#5f7d5b]"
+      >
+        <Tool
+          on={editor.isActive("bold")}
+          onClick={() => editor.chain().focus().toggleBold().run()}
+        >
+          Tučné
+        </Tool>
+        <Tool
+          on={editor.isActive("italic")}
+          onClick={() => editor.chain().focus().toggleItalic().run()}
+        >
+          Kurzíva
+        </Tool>
+        <Swatches
+          label="Farba"
+          value={String(editor.getAttributes("textStyle").color ?? "")}
+          onPick={(color) => editor.chain().focus().setColor(color).run()}
+        />
+        <label className="flex min-w-36 items-center gap-1">
+          <span className="sr-only">Odkaz</span>
+          <input
+            value={linkDraft}
+            onChange={(event) => setLinkDraft(event.target.value)}
+            placeholder="https:// alebo {{CatalogUrl}}"
+            className="w-36 border border-rule bg-transparent px-2 py-1 text-xs outline-none focus:border-sage"
+          />
+        </label>
+        <button
+          type="button"
+          className={tool}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            const href = emailHref(linkDraft);
+            if (!href) return;
+            editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+          }}
+        >
+          Odkaz
+        </button>
+        {editor.isActive("link") ? (
           <button
             type="button"
             className={tool}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => editor.chain().focus().unsetLink().run()}
           >
-            Zrušiť odkaz
+            Zrušiť
           </button>
-        </div>
-      )}
-
-      <EditorContent
-        editor={editor}
-        className="[&_.ProseMirror]:min-h-52 [&_.ProseMirror_h2]:mt-1 [&_.ProseMirror_h2]:mb-2 [&_.ProseMirror_h2]:font-display [&_.ProseMirror_h2]:text-2xl [&_.ProseMirror_h2]:leading-tight [&_.ProseMirror_h3]:mt-1 [&_.ProseMirror_h3]:mb-2 [&_.ProseMirror_h3]:font-display [&_.ProseMirror_h3]:text-xl [&_.ProseMirror_ol]:mb-3 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_p]:mb-3 [&_.ProseMirror_ul]:mb-3 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_a]:underline"
-      />
+        ) : null}
+      </BubbleMenu>
     </div>
   );
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -128,7 +129,7 @@ export function GatewayToolsPage() {
           </ToolCard>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Načítavam…</p>
+        <AdminSkeleton variant="list" rows={5} />
       )}
     </ToolShell>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { useAdminServices } from "@/hooks/use-admin-ops";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -39,9 +40,11 @@ export function ServicesRegistryPage() {
 
       <ToolCard title={`Endpointy (${data?.services.length ?? 0})`}>
         {!data ? (
-          <p className="text-sm text-muted-foreground">
-            {isPending ? "Načítavam…" : "Bez dát"}
-          </p>
+          isPending ? (
+            <AdminSkeleton variant="list" rows={5} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Bez dát</p>
+          )
         ) : (
           <ul className="divide-y divide-rule dark:divide-white/10">
             {data.services.map((service) => (

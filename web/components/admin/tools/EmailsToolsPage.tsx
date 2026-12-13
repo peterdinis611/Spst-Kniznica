@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { EmailTemplateEditor } from "@/components/admin/tools/EmailTemplateEditor";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
@@ -194,10 +195,12 @@ export function EmailsToolsPage() {
             </div>
             <div>recentCount: {status.recentCount}</div>
           </dl>
+        ) : busy ? (
+          <div className="mt-3">
+            <AdminSkeleton variant="panel" rows={3} />
+          </div>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {busy ? "Načítavam…" : "Bez dát"}
-          </p>
+          <p className="mt-3 text-sm text-muted-foreground">Bez dát</p>
         )}
       </ToolCard>
 

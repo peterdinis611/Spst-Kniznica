@@ -5,6 +5,7 @@ import { useNotify } from "react-admin";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -83,7 +84,7 @@ export function AuthSettingsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <ToolCard title="Entra (len na čítanie)">
           {!settings ? (
-            <p className="text-sm text-muted-foreground">Načítavam…</p>
+            <AdminSkeleton variant="panel" rows={5} />
           ) : (
             <dl className="space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +132,7 @@ export function AuthSettingsPage() {
 
         <ToolCard title="Upraviteľné (AuthService)">
           {!settings ? (
-            <p className="text-sm text-muted-foreground">Načítavam…</p>
+            <AdminSkeleton variant="panel" rows={3} />
           ) : (
             <form className="grid gap-4" onSubmit={handleSubmit}>
               <TextField

@@ -1,3 +1,4 @@
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,11 @@ export function RouteLoading({
     );
   }
 
-  if (variant === "auth" || variant === "admin") {
+  if (variant === "admin") {
+    return <AdminSkeleton variant="shell" className={className} />;
+  }
+
+  if (variant === "auth") {
     return (
       <div
         className={cn(
@@ -114,12 +119,7 @@ export function RouteLoading({
           <Skeleton className="h-3 w-24" />
           <Skeleton className="mt-3 h-12 w-72 max-w-full" />
           <Skeleton className="mt-3 h-4 w-full max-w-md" />
-          <Skeleton
-            className={cn(
-              "mt-8 w-full",
-              variant === "admin" ? "h-64" : "h-56 max-w-md",
-            )}
-          />
+          <Skeleton className="mt-8 h-56 w-full max-w-md" />
         </div>
       </div>
     );

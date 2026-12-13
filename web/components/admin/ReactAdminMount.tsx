@@ -1,14 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 
 const ReactAdminApp = dynamic(() => import("./ReactAdminApp"), {
   ssr: false,
-  loading: () => (
-    <div className="flex min-h-screen items-center justify-center bg-[#f3efe6] text-sm text-[#5a655c]">
-      Načítavam admin…
-    </div>
-  ),
+  loading: () => <AdminSkeleton variant="shell" />,
 });
 
 export function ReactAdminMount() {

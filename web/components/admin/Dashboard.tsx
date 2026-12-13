@@ -4,6 +4,7 @@ import { Title, useGetIdentity, usePermissions } from "react-admin";
 import { Link as RaLink } from "react-router-dom";
 import Button from "@mui/material/Button";
 import Link from "next/link";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { AdminHealthChart } from "@/components/auth/AdminHealthChart";
 import { useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
@@ -547,7 +548,7 @@ export function AdminDashboardPanels({
           </section>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Kontrolujem služby…</p>
+        <AdminSkeleton variant="dashboard" rows={4} />
       )}
     </div>
   );

@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -120,7 +121,7 @@ export function RelationsPage() {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Načítavam súhrn…</p>
+        <AdminSkeleton variant="cards" rows={5} label="Načítavam súhrn…" />
       )}
 
       {summary && summary.unlinkedBookCount > 0 ? (

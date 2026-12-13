@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { useAdminProbe } from "@/hooks/use-admin-ops";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { cn } from "@/lib/utils";
@@ -57,9 +58,11 @@ export function HealthToolsPage() {
 
       <ToolCard title="Výsledky">
         {probes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {isPending ? "Načítavam…" : "Zatiaľ prázdne."}
-          </p>
+          isPending ? (
+            <AdminSkeleton variant="list" rows={4} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Zatiaľ prázdne.</p>
+          )
         ) : (
           <ul className="divide-y divide-rule dark:divide-white/10">
             {probes.map((probe) => (

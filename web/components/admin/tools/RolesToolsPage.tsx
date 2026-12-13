@@ -8,6 +8,7 @@ import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import Chip from "@mui/material/Chip";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -225,9 +226,13 @@ export function RolesToolsPage({
             </Button>
           </div>
           {assignments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {loading ? "Načítavam…" : "Žiadne lokálne priradenia."}
-            </p>
+            loading ? (
+              <AdminSkeleton variant="list" rows={3} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Žiadne lokálne priradenia.
+              </p>
+            )
           ) : (
             <ul className="divide-y divide-rule dark:divide-white/10">
               {assignments.map((row) => (
