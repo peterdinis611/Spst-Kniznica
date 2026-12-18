@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { EmailTemplateEditor } from "@/components/admin/tools/EmailTemplateEditor";
@@ -200,7 +201,9 @@ export function EmailsToolsPage() {
             <AdminSkeleton variant="panel" rows={3} />
           </div>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">Bez dát</p>
+          <div className="mt-3">
+            <AdminEmptyState title="Bez dát" />
+          </div>
         )}
       </ToolCard>
 

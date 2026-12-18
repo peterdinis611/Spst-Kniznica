@@ -118,7 +118,10 @@ export function paintSafeLetter(
   return paintLetter(sanitizeEmailHtml(html), tokens);
 }
 
+const PREVIEW_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:; font-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
 export function buildEmailPreviewDocument(bodyHtml: string): string {
   const safe = sanitizeEmailHtml(bodyHtml);
-  return `<!doctype html><html><body style="margin:0;background:${PAPER};color:${INK};font-family:Georgia,'Iowan Old Style',serif;font-size:15px;line-height:1.5">${safe}</body></html>`;
+  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}"></head><body style="margin:0;background:${PAPER};color:${INK};font-family:Georgia,'Iowan Old Style',serif;font-size:15px;line-height:1.5">${safe}</body></html>`;
 }

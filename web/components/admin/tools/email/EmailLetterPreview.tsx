@@ -110,6 +110,7 @@ export function EmailLetterPreview({
             <iframe
               title="Náhľad listu"
               sandbox=""
+              referrerPolicy="no-referrer"
               srcDoc={srcDoc}
               className="h-72 w-full border-0 bg-paper"
             />

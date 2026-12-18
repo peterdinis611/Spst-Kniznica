@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Ganss.Xss;
 
 namespace SpstKniznica.Common.Text;
 
@@ -9,6 +10,19 @@ namespace SpstKniznica.Common.Text;
 /// </summary>
 public static partial class HtmlSafety
 {
+    private static readonly Lazy<HtmlSanitizer> EmailSanitizer = new(CreateEmailSanitizer);
+
+    private static readonly HashSet<string> EmailTokenNames = new(StringComparer.Ordinal)
+    {
+        "BorrowerName",
+        "BookTitle",
+        "DueDate",
+        "BorrowedAt",
+        "ReturnedAt",
+        "CatalogUrl",
+        "MyLibraryUrl",
+    };
+
     /// <summary>
     /// True when the value has no angle brackets or exotic control characters.
     /// Library fields are plain text — HTML/markup does not belong in titles, bios, notes, etc.
@@ -64,7 +78,7 @@ public static partial class HtmlSafety
 
     /// <summary>
     /// Rejects obvious active content in optional HTML email bodies.
-    /// Not a full HTML sanitizer — only a deny-list for scriptable constructs.
+    /// Prefer <see cref="SanitizeEmailHtml"/> at trust boundaries; this remains a fast post-check.
     /// </summary>
     public static bool IsSafeHtmlFragment(string? html)
     {
@@ -76,11 +90,103 @@ public static partial class HtmlSafety
         return !DangerousHtmlRegex().IsMatch(html);
     }
 
+    /// <summary>
+    /// Strip active content from email HTML (scripts, event handlers, dangerous URIs)
+    /// while keeping TipTap-safe tags/attrs and <c>{{Token}}</c> href placeholders.
+    /// </summary>
+    public static string SanitizeEmailHtml(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return string.Empty;
+        }
+
+        var withPlaceholders = ProtectEmailTokens(html);
+        var cleaned = EmailSanitizer.Value.Sanitize(withPlaceholders);
+        return RestoreEmailTokens(cleaned);
+    }
+
     public static string Encode(string? value)
         => WebUtility.HtmlEncode(value ?? string.Empty);
+
+    private static HtmlSanitizer CreateEmailSanitizer()
+    {
+        var sanitizer = new HtmlSanitizer();
+        sanitizer.AllowedTags.Clear();
+        foreach (var tag in new[]
+                 {
+                     "p", "br", "a", "strong", "b", "em", "i", "u", "s",
+                     "h2", "h3", "span", "div", "ul", "ol", "li",
+                 })
+        {
+            sanitizer.AllowedTags.Add(tag);
+        }
+
+        sanitizer.AllowedAttributes.Clear();
+        foreach (var attr in new[]
+                 {
+                     "href", "style", "class", "align", "target", "rel", "data-email-button",
+                 })
+        {
+            sanitizer.AllowedAttributes.Add(attr);
+        }
+
+        sanitizer.AllowedCssProperties.Clear();
+        foreach (var prop in new[]
+                 {
+                     "color", "background-color", "margin", "margin-top", "margin-bottom",
+                     "margin-left", "margin-right", "padding", "padding-top", "padding-bottom",
+                     "padding-left", "padding-right", "display", "text-decoration", "font-weight",
+                     "font-style", "text-align", "font-size", "line-height",
+                 })
+        {
+            sanitizer.AllowedCssProperties.Add(prop);
+        }
+
+        sanitizer.AllowedSchemes.Clear();
+        sanitizer.AllowedSchemes.Add("http");
+        sanitizer.AllowedSchemes.Add("https");
+        // Placeholder scheme used while {{Token}} hrefs are protected across sanitize.
+        sanitizer.AllowedSchemes.Add("spst-token");
+
+        sanitizer.AllowDataAttributes = false;
+        return sanitizer;
+    }
+
+    /// <summary>
+    /// Map <c>href="{{CatalogUrl}}"</c> → <c>href="spst-token:CatalogUrl"</c> so HtmlSanitizer
+    /// does not strip the attribute as an invalid URI.
+    /// </summary>
+    private static string ProtectEmailTokens(string html)
+        => EmailTokenHrefRegex().Replace(html, match =>
+        {
+            var name = match.Groups[2].Value;
+            return EmailTokenNames.Contains(name)
+                ? $"href=\"spst-token:{name}\""
+                : match.Value;
+        });
+
+    private static string RestoreEmailTokens(string html)
+        => SpstTokenHrefRegex().Replace(html, match =>
+        {
+            var name = match.Groups[2].Value;
+            return EmailTokenNames.Contains(name)
+                ? $"href=\"{{{{{name}}}}}\""
+                : match.Value;
+        });
 
     [GeneratedRegex(
         @"<script\b|</script\b|javascript:|data\s*:|vbscript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|<link\b|<meta\b|<base\b|<form\b|<input\b|<button\b|<textarea\b|<select\b|<style\b|</style\b|\bon\w+\s*=|expression\s*\(",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DangerousHtmlRegex();
+
+    [GeneratedRegex(
+        @"href\s*=\s*([""'])\{\{([A-Za-z][A-Za-z0-9]{0,40})\}\}\1",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex EmailTokenHrefRegex();
+
+    [GeneratedRegex(
+        @"href\s*=\s*([""'])spst-token:([A-Za-z][A-Za-z0-9]{0,40})\1",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SpstTokenHrefRegex();
 }

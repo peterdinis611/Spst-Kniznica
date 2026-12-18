@@ -9,6 +9,7 @@ import {
   BOOKING_STATUS_LABEL,
   type DeskBooking,
 } from "@/lib/bookings";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -185,7 +186,10 @@ export function DeskToolsPage() {
           label="Načítavam denný pult…"
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Bez dát</p>
+        <AdminEmptyState
+          title="Bez dát"
+          description="Denný pult zatiaľ nemá žiadne položky na dnes."
+        />
       )}
     </ToolShell>
   );

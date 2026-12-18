@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import type {
@@ -164,7 +165,7 @@ export function SeoDiscoveryPage() {
       ) : busy ? (
         <AdminSkeleton variant="cards" rows={6} />
       ) : (
-        <p className="text-sm text-muted-foreground">Bez dát</p>
+        <AdminEmptyState title="Bez dát" />
       )}
     </ToolShell>
   );

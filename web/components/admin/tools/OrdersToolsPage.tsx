@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 
@@ -91,7 +92,9 @@ export function OrdersToolsPage() {
             <div>jobName: {queue.jobName}</div>
           </dl>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">Bez dát</p>
+          <div className="mt-3">
+            <AdminEmptyState title="Bez dát" />
+          </div>
         )}
       </ToolCard>
 

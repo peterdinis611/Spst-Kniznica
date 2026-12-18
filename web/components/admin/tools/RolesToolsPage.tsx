@@ -8,6 +8,7 @@ import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import Chip from "@mui/material/Chip";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
@@ -229,9 +230,7 @@ export function RolesToolsPage({
             loading ? (
               <AdminSkeleton variant="list" rows={3} />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Žiadne lokálne priradenia.
-              </p>
+              <AdminEmptyState title="Žiadne lokálne priradenia" />
             )
           ) : (
             <ul className="divide-y divide-rule dark:divide-white/10">

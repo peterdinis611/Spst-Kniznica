@@ -44,6 +44,18 @@ export function buildConnectSrc({ isProd, apiOrigin }: CspEnv): string[] {
   ];
 }
 
+const IMG_HOSTS = [
+  "'self'",
+  "data:",
+  "blob:",
+  "https://covers.openlibrary.org",
+  "https://*.openlibrary.org",
+  "https://upload.wikimedia.org",
+  "https://*.microsoftonline.com",
+  "https://graph.microsoft.com",
+  "https://challenges.cloudflare.com",
+] as const;
+
 /** Enforcing CSP that works with Cache Components / static shells. */
 export function buildAppCsp(env: CspEnv): string {
   const scriptSrc = [
@@ -59,6 +71,7 @@ export function buildAppCsp(env: CspEnv): string {
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
+    // Keep broad https: in enforce mode until Report-Only proves host allowlist is enough.
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src ${buildConnectSrc(env).join(" ")}`,
@@ -72,6 +85,32 @@ export function buildAppCsp(env: CspEnv): string {
     "report-uri /api/csp-report",
     "report-to csp-endpoint",
     ...(env.isProd ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
+/**
+ * Stricter Report-Only policy (no 'unsafe-inline' scripts, pinned img hosts).
+ * Violations land on /api/csp-report without breaking the app — path to nonce CSP.
+ */
+export function buildAppCspReportOnly(env: CspEnv): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' https://challenges.cloudflare.com",
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline'",
+    "style-src-attr 'unsafe-inline'",
+    `img-src ${IMG_HOSTS.join(" ")}`,
+    "font-src 'self' data:",
+    `connect-src ${buildConnectSrc(env).join(" ")}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "frame-src 'self' https://login.microsoftonline.com https://www.openstreetmap.org https://challenges.cloudflare.com",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "report-uri /api/csp-report",
+    "report-to csp-endpoint",
   ].join("; ");
 }
 

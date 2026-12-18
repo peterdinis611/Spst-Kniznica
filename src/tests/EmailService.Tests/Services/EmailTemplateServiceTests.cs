@@ -59,10 +59,25 @@ public class EmailTemplateServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Create_rejects_script_in_html()
+    public async Task Create_strips_script_from_html_and_stores_clean_markup()
     {
         var request = Draft("Oznam");
-        request.BodyHtml = "<p>Ahoj</p><script>alert(1)</script>";
+        request.BodyHtml =
+            "<p>Ahoj</p><script>alert(1)</script><a href=\"{{CatalogUrl}}\">Katalóg</a>";
+
+        var saved = await _sut.CreateAsync(request, "admin-1");
+
+        saved.BodyHtml.Should().NotBeNullOrWhiteSpace();
+        saved.BodyHtml.Should().Contain("<p>Ahoj</p>");
+        saved.BodyHtml.Should().NotContain("<script");
+        saved.BodyHtml.Should().Contain("{{CatalogUrl}}");
+    }
+
+    [Fact]
+    public async Task Create_rejects_html_that_sanitizes_to_empty()
+    {
+        var request = Draft("Oznam");
+        request.BodyHtml = "<script>alert(1)</script>";
 
         var act = async () => await _sut.CreateAsync(request, "admin-1");
 

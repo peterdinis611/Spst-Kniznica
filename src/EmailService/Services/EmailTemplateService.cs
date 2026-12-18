@@ -115,14 +115,16 @@ public sealed partial class EmailTemplateService(
         string? html = null;
         if (!string.IsNullOrWhiteSpace(request.BodyHtml))
         {
-            if (!HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+            var cleaned = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
+            if (string.IsNullOrWhiteSpace(cleaned) || !HtmlSafety.IsSafeHtmlFragment(cleaned))
             {
                 throw new ArgumentException(
                     "HTML obsahuje nepovolený aktívny obsah (skript, iframe, štýl, obsluha udalosti).");
             }
 
-            html = EmailTemplateRenderer.ApplyHtml(request.BodyHtml, tokens);
-            if (!HtmlSafety.IsSafeHtmlFragment(html))
+            html = EmailTemplateRenderer.ApplyHtml(cleaned, tokens);
+            html = HtmlSafety.SanitizeEmailHtml(html);
+            if (string.IsNullOrWhiteSpace(html) || !HtmlSafety.IsSafeHtmlFragment(html))
             {
                 throw new ArgumentException("HTML po dosadení polí neprešlo kontrolou.");
             }
@@ -191,13 +193,17 @@ public sealed partial class EmailTemplateService(
         string? html = null;
         if (!string.IsNullOrWhiteSpace(request.BodyHtml))
         {
-            if (request.BodyHtml.Length > 100_000 || !HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+            if (request.BodyHtml.Length > 100_000)
+            {
+                throw new ArgumentException("HTML šablóny je príliš dlhé.");
+            }
+
+            html = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
+            if (string.IsNullOrWhiteSpace(html) || !HtmlSafety.IsSafeHtmlFragment(html))
             {
                 throw new ArgumentException(
                     "HTML obsahuje nepovolený aktívny obsah (skript, iframe, štýl, obsluha udalosti).");
             }
-
-            html = request.BodyHtml;
         }
 
         return new Validated(key, name, subject, body, html);

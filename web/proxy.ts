@@ -1,17 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveSessionIdentity } from "@/lib/auth/session-guard";
-import { buildAppCsp, resolveApiOrigin } from "@/lib/security/csp";
+import {
+  buildAppCsp,
+  buildAppCspReportOnly,
+  resolveApiOrigin,
+} from "@/lib/security/csp";
 
 const AUTHENTICATED_PREFIXES = ["/bookings"];
 const STAFF_PREFIXES = ["/admin"];
 
 function applyCsp(response: NextResponse) {
-  const csp = buildAppCsp({
+  const env = {
     isDev: process.env.NODE_ENV === "development",
     isProd: process.env.NODE_ENV === "production",
     apiOrigin: resolveApiOrigin(),
-  });
-  response.headers.set("Content-Security-Policy", csp);
+  };
+  response.headers.set("Content-Security-Policy", buildAppCsp(env));
+  response.headers.set(
+    "Content-Security-Policy-Report-Only",
+    buildAppCspReportOnly(env),
+  );
   response.headers.set("Reporting-Endpoints", 'csp-endpoint("/api/csp-report")');
   return response;
 }

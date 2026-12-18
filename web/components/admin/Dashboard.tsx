@@ -4,6 +4,7 @@ import { Title, useGetIdentity, usePermissions } from "react-admin";
 import { Link as RaLink } from "react-router-dom";
 import Button from "@mui/material/Button";
 import Link from "next/link";
+import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { AdminHealthChart } from "@/components/auth/AdminHealthChart";
 import { useAdminOverview } from "@/hooks/use-admin-ops";
@@ -476,14 +477,7 @@ export function AdminDashboardPanels({
         ))}
       </nav>
 
-      {error ? (
-        <p
-          className="border border-red-500/35 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <AdminErrorBanner message={error} /> : null}
 
       {data ? (
         <>

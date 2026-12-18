@@ -34,11 +34,15 @@ public sealed class EmailDispatchService(
             throw new ArgumentException("Uložené HTML patrí len k vlastnej šablóne (kľúč custom.*).");
         }
 
-        if (!string.IsNullOrWhiteSpace(request.BodyHtml)
-            && !HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+        if (!string.IsNullOrWhiteSpace(request.BodyHtml))
         {
-            throw new ArgumentException(
-                "HTML šablóny obsahuje nepovolený aktívny obsah (skript, iframe, obsluha udalosti).");
+            request.BodyHtml = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
+            if (string.IsNullOrWhiteSpace(request.BodyHtml)
+                || !HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+            {
+                throw new ArgumentException(
+                    "HTML šablóny obsahuje nepovolený aktívny obsah (skript, iframe, obsluha udalosti).");
+            }
         }
 
         return SendAsync(request, cancellationToken, trustServerHtml: true);
@@ -80,13 +84,12 @@ public sealed class EmailDispatchService(
                     "BodyHtml is disabled. Set EmailDispatch:AllowBodyHtml=true only when intentionally sending HTML.");
             }
 
-            if (!HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+            bodyHtml = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
+            if (string.IsNullOrWhiteSpace(bodyHtml) || !HtmlSafety.IsSafeHtmlFragment(bodyHtml))
             {
                 throw new ArgumentException(
                     "BodyHtml contains disallowed active content (script/iframe/event handlers).");
             }
-
-            bodyHtml = request.BodyHtml;
         }
 
         var log = new EmailMessageLog

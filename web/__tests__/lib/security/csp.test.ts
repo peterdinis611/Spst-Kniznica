@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAppCsp, createCspNonce } from "@/lib/security/csp";
+import {
+  buildAppCsp,
+  buildAppCspReportOnly,
+  createCspNonce,
+} from "@/lib/security/csp";
 
 const env = {
   isDev: false,
@@ -22,6 +26,15 @@ describe("buildAppCsp", () => {
     expect(prod).not.toContain("'unsafe-eval'");
     const dev = buildAppCsp({ ...env, isDev: true, isProd: false });
     expect(dev).toContain("'unsafe-eval'");
+  });
+});
+
+describe("buildAppCspReportOnly", () => {
+  it("drops unsafe-inline scripts and pins image hosts", () => {
+    const csp = buildAppCspReportOnly(env);
+    expect(csp).not.toMatch(/script-src [^;]*'unsafe-inline'/);
+    expect(csp).toContain("covers.openlibrary.org");
+    expect(csp).not.toMatch(/img-src [^;]* https:(;|$)/);
   });
 });
 

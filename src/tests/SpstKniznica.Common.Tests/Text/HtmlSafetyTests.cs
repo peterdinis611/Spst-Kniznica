@@ -74,4 +74,28 @@ public class HtmlSafetyTests
     {
         HtmlSafety.Encode("<b>x</b>").Should().Be("&lt;b&gt;x&lt;/b&gt;");
     }
+
+    [Fact]
+    public void SanitizeEmailHtml_strips_script_and_keeps_token_href()
+    {
+        var cleaned = HtmlSafety.SanitizeEmailHtml(
+            "<p style=\"color:#8c3a2f\">Ahoj</p><script>alert(1)</script><a href=\"{{CatalogUrl}}\">Katalóg</a>");
+
+        cleaned.Should().Contain("<p");
+        cleaned.Should().Contain("Ahoj");
+        cleaned.Should().NotContain("<script");
+        cleaned.Should().Contain("href=\"{{CatalogUrl}}\"");
+        HtmlSafety.IsSafeHtmlFragment(cleaned).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SanitizeEmailHtml_removes_event_handlers_and_javascript_urls()
+    {
+        var cleaned = HtmlSafety.SanitizeEmailHtml(
+            "<p onclick=\"alert(1)\">x</p><a href=\"javascript:alert(1)\">y</a>");
+
+        cleaned.Should().NotContain("onclick");
+        cleaned.Should().NotContain("javascript:");
+        HtmlSafety.IsSafeHtmlFragment(cleaned).Should().BeTrue();
+    }
 }

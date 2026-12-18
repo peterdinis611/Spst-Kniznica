@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { useAdminProbe } from "@/hooks/use-admin-ops";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
@@ -61,7 +62,7 @@ export function HealthToolsPage() {
           isPending ? (
             <AdminSkeleton variant="list" rows={4} />
           ) : (
-            <p className="text-sm text-muted-foreground">Zatiaľ prázdne.</p>
+            <AdminEmptyState title="Zatiaľ prázdne" />
           )
         ) : (
           <ul className="divide-y divide-rule dark:divide-white/10">
