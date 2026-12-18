@@ -1,3 +1,5 @@
+using SpstKniznica.Common.Errors;
+
 namespace SpstKniznica.Common.Pagination;
 
 public class CursorQuery
@@ -41,5 +43,12 @@ public class CursorQuery
             pair => pair.Key,
             pair => pair.Value.ToArray(),
             StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Normalize then throw <see cref="AppValidationException"/> when invalid.</summary>
+    public void EnsureValid()
+    {
+        Normalize();
+        ValidationGuard.Ensure(Validate());
     }
 }

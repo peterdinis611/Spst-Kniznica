@@ -18,7 +18,7 @@ try
     // Production binds gateway to loopback; only Caddy → Next is public.
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -120,6 +120,7 @@ try
     app.UseSpstForwardedHeaders();
     app.UseSpstHstsWhenPublic(app.Environment);
     app.UseSpstSecurityHeaders();
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstCors();

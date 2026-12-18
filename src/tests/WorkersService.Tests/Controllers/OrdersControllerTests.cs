@@ -38,9 +38,11 @@ public class OrdersControllerTests
         var audit = Substitute.For<IAuditLogger>();
         var sut = new OrdersController(queue, audit, NullLogger<OrdersController>.Instance);
 
-        var result = await sut.Enqueue(new EnqueueOrderRequest { OrderId = "  " }, CancellationToken.None);
+        var act = async () => await sut.Enqueue(
+            new EnqueueOrderRequest { OrderId = "  " },
+            CancellationToken.None);
 
-        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<SpstKniznica.Common.Errors.AppValidationException>();
         await queue.DidNotReceiveWithAnyArgs().EnqueueAsync(default!, default);
     }
 

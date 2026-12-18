@@ -1,7 +1,6 @@
 using BookService.Data;
 using BookService.Interfaces;
 using BookService.Messaging;
-using BookService.Middleware;
 using BookService.Repositories;
 using BookService.Services;
 using FluentValidation;
@@ -24,7 +23,7 @@ try
     builder.UseSpstSerilog("BookService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -100,7 +99,7 @@ try
             }
         });
 
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstSecurityHeaders();

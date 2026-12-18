@@ -1,6 +1,5 @@
 using CategoryService.Data;
 using CategoryService.Interfaces;
-using CategoryService.Middleware;
 using CategoryService.Repositories;
 using CategoryService.Services;
 using FluentValidation;
@@ -22,7 +21,7 @@ try
     builder.UseSpstSerilog("CategoryService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -76,7 +75,7 @@ try
             await CategorySeed.EnsureSeededAsync(db);
         });
 
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();
     app.UseSpstCors();

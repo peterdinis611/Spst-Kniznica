@@ -34,7 +34,7 @@ public class InternalAuditControllerTests : IAsyncLifetime
     [Fact]
     public async Task Ingest_returns_bad_request_when_action_missing()
     {
-        var result = await _sut.Ingest(
+        var act = async () => await _sut.Ingest(
             new IngestAuditRequest
             {
                 Action = " ",
@@ -43,7 +43,7 @@ public class InternalAuditControllerTests : IAsyncLifetime
             },
             CancellationToken.None);
 
-        result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<SpstKniznica.Common.Errors.AppValidationException>();
         (await _db.AuditLogs.CountAsync()).Should().Be(0);
     }
 

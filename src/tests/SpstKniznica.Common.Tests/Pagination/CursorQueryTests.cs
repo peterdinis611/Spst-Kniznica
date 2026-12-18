@@ -1,4 +1,5 @@
 using FluentAssertions;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Pagination;
 
 namespace SpstKniznica.Common.Tests.Pagination;
@@ -57,5 +58,14 @@ public class CursorQueryTests
         };
 
         query.Validate().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EnsureValid_throws_for_invalid_cursor()
+    {
+        var query = new CursorQuery { Limit = 20, Cursor = "%%%" };
+        var act = () => query.EnsureValid();
+        act.Should().Throw<AppValidationException>()
+            .Which.Errors.Should().ContainKey("Cursor");
     }
 }

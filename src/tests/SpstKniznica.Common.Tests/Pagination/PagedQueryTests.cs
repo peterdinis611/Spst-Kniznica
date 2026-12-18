@@ -64,4 +64,14 @@ public class PagedQueryTests
         var query = new PagedQuery { Page = 1, PageSize = 20 };
         query.Validate().Should().BeEmpty();
     }
+
+    [Fact]
+    public void EnsureValid_normalizes_without_throwing_for_out_of_range_page()
+    {
+        var query = new PagedQuery { Page = 0, PageSize = 500 };
+        var act = () => query.EnsureValid();
+        act.Should().NotThrow();
+        query.Page.Should().Be(1);
+        query.PageSize.Should().Be(PagedQuery.MaxPageSize);
+    }
 }

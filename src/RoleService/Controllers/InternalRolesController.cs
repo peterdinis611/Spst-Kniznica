@@ -21,16 +21,7 @@ public class InternalRolesController(IRoleAssignmentService roles) : ControllerB
     public async Task<ActionResult<IReadOnlyList<string>>> EmailsByClass(
         [FromQuery] string className,
         CancellationToken cancellationToken)
-    {
-        try
-        {
-            return Ok(await roles.GetEmailsByClassAsync(className, cancellationToken));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-    }
+        => Ok(await roles.GetEmailsByClassAsync(className, cancellationToken));
 
     [HttpGet("{objectId}/assignment")]
     [ProducesResponseType(typeof(UserAssignmentDto), StatusCodes.Status200OK)]
@@ -40,15 +31,8 @@ public class InternalRolesController(IRoleAssignmentService roles) : ControllerB
         string objectId,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var assignment = await roles.GetAsync(objectId, cancellationToken);
-            return assignment is null ? NotFound() : Ok(assignment);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
+        var assignment = await roles.GetAsync(objectId, cancellationToken);
+        return assignment is null ? NotFound() : Ok(assignment);
     }
 
     [HttpGet("{objectId}")]
@@ -57,14 +41,5 @@ public class InternalRolesController(IRoleAssignmentService roles) : ControllerB
     public async Task<ActionResult<IReadOnlyList<string>>> Get(
         string objectId,
         CancellationToken cancellationToken)
-    {
-        try
-        {
-            return Ok(await roles.GetRolesAsync(objectId, cancellationToken));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-    }
+        => Ok(await roles.GetRolesAsync(objectId, cancellationToken));
 }

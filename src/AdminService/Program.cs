@@ -17,7 +17,7 @@ try
     builder.UseSpstSerilog("AdminService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -64,6 +64,7 @@ try
 
     await app.Services.MigrateSpstDatabaseAsync<AdminDbContext>("AdminService");
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();
     app.UseSpstCors();

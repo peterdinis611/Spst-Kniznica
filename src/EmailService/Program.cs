@@ -23,7 +23,7 @@ try
     builder.Services.Configure<EmailDispatchOptions>(
         builder.Configuration.GetSection(EmailDispatchOptions.SectionName));
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -94,6 +94,7 @@ try
         "EmailService",
         async (db, ct) => await EmailSchema.EnsureAsync(db, ct));
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstSecurityHeaders();

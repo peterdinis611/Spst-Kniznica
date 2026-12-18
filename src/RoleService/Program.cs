@@ -17,7 +17,7 @@ try
     builder.UseSpstSerilog("RoleService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -56,6 +56,7 @@ try
 
     await app.Services.MigrateSpstDatabaseAsync<RoleDbContext>("RoleService");
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstSecurityHeaders();

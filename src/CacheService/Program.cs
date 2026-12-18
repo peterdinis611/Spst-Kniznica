@@ -13,7 +13,7 @@ try
     builder.UseSpstSerilog("CacheService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -45,6 +45,7 @@ try
         cacheEnabled,
         redisConnection);
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();
     app.UseSpstCors();

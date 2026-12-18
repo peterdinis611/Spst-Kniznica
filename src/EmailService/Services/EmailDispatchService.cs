@@ -6,6 +6,7 @@ using EmailService.Templating;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Text;
 
 namespace EmailService.Services;
@@ -348,7 +349,7 @@ public sealed class EmailDispatchService(
     {
         var existing = await db.Messages.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new KeyNotFoundException($"Email message '{id}' was not found.");
+            ?? throw NotFoundException.For("Email message", id);
 
         return await SendAsync(
             new SendEmailRequest
@@ -519,8 +520,11 @@ public sealed class EmailDispatchService(
             .Count(m => m.CreatedAt >= since);
         if (recent >= limit)
         {
-            throw new InvalidOperationException(
-                $"Email send rate limit exceeded ({limit}/min). Retry later.");
+            throw new RateLimitedException(
+                $"Email send rate limit exceeded ({limit}/min). Retry later.")
+            {
+                RetryAfterSeconds = 60,
+            };
         }
     }
 

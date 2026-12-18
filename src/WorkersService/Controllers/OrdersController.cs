@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Hosting;
 using WorkersService.DTOs;
 using WorkersService.Jobs;
@@ -38,18 +39,7 @@ public class OrdersController(
         [FromBody] EnqueueOrderRequest request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.OrderId))
-        {
-            return BadRequest(new
-            {
-                title = "Validation failed",
-                status = 400,
-                errors = new Dictionary<string, string[]>
-                {
-                    ["orderId"] = ["orderId is required."]
-                }
-            });
-        }
+        ValidationGuard.AgainstNullOrWhiteSpace(request.OrderId, "orderId");
 
         var job = await queue.EnqueueAsync(request.OrderId, cancellationToken);
         logger.LogInformation(

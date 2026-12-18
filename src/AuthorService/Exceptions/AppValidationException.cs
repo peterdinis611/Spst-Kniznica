@@ -1,22 +1,20 @@
 namespace AuthorService.Exceptions;
 
-public class AppValidationException : Exception
+/// <summary>Service alias — prefer throwing <see cref="SpstKniznica.Common.Errors.AppValidationException"/>.</summary>
+public class AppValidationException : SpstKniznica.Common.Errors.AppValidationException
 {
-    public IReadOnlyDictionary<string, string[]> Errors { get; }
-
     public AppValidationException(string message)
-        : this(message, new Dictionary<string, string[]> { ["error"] = [message] })
+        : base(message)
     {
     }
 
     public AppValidationException(IDictionary<string, string[]> errors)
-        : this("One or more validation errors occurred.", errors)
+        : base(errors)
     {
     }
 
     public AppValidationException(string message, IDictionary<string, string[]> errors)
-        : base(message)
+        : base(message, errors)
     {
-        Errors = new Dictionary<string, string[]>(errors, StringComparer.OrdinalIgnoreCase);
     }
 }

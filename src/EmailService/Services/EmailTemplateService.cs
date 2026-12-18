@@ -6,6 +6,7 @@ using EmailService.DTOs;
 using EmailService.Models;
 using EmailService.Templating;
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Text;
 
 namespace EmailService.Services;
@@ -46,7 +47,7 @@ public sealed partial class EmailTemplateService(
         var draft = Validate(request);
         if (await db.Templates.AnyAsync(x => x.Key == draft.Key, cancellationToken))
         {
-            throw new ArgumentException("Šablóna s týmto kľúčom už existuje.");
+            throw new ConflictException("Šablóna s týmto kľúčom už existuje.");
         }
 
         var entity = new EmailTemplate
@@ -72,7 +73,7 @@ public sealed partial class EmailTemplateService(
         CancellationToken cancellationToken = default)
     {
         var entity = await db.Templates.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new KeyNotFoundException($"Šablóna '{id}' neexistuje.");
+            ?? throw NotFoundException.For("Šablóna", id);
 
         var draft = Validate(request);
         var taken = await db.Templates.AnyAsync(
@@ -80,7 +81,7 @@ public sealed partial class EmailTemplateService(
             cancellationToken);
         if (taken)
         {
-            throw new ArgumentException("Šablóna s týmto kľúčom už existuje.");
+            throw new ConflictException("Šablóna s týmto kľúčom už existuje.");
         }
 
         entity.Key = draft.Key;
@@ -97,7 +98,7 @@ public sealed partial class EmailTemplateService(
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var entity = await db.Templates.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new KeyNotFoundException($"Šablóna '{id}' neexistuje.");
+            ?? throw NotFoundException.For("Šablóna", id);
         db.Templates.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -145,7 +146,7 @@ public sealed partial class EmailTemplateService(
     {
         var entity = await db.Templates.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new KeyNotFoundException($"Šablóna '{id}' neexistuje.");
+            ?? throw NotFoundException.For("Šablóna", id);
 
         var preview = Preview(new PreviewEmailTemplateRequest
         {

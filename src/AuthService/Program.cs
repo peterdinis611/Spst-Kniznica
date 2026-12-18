@@ -17,7 +17,7 @@ try
     builder.UseSpstSerilog("AuthService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -58,6 +58,7 @@ try
 
     await app.Services.MigrateSpstDatabaseAsync<AuthDbContext>("AuthService");
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();
     app.UseSpstCors();

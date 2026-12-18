@@ -20,9 +20,9 @@ public class InternalRolesControllerTests
         _roles.GetEmailsByClassAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns<Task<IReadOnlyList<string>>>(_ => throw new ArgumentException("className required"));
 
-        var result = await CreateSut().EmailsByClass(" ", CancellationToken.None);
+        var act = async () => await CreateSut().EmailsByClass(" ", CancellationToken.None);
 
-        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<ArgumentException>();
     }
 
     [Fact]

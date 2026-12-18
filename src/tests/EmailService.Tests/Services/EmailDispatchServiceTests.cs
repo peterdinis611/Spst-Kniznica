@@ -176,7 +176,7 @@ public class EmailDispatchServiceTests : IAsyncLifetime
 
         var act = async () => await _sut.SendAsync(ValidRequest(templateKey: "other"));
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
+        await act.Should().ThrowAsync<SpstKniznica.Common.Errors.RateLimitedException>()
             .WithMessage("*rate limit*");
         _audit.ServiceActions.Should().BeEmpty();
     }
@@ -201,7 +201,7 @@ public class EmailDispatchServiceTests : IAsyncLifetime
     {
         var act = async () => await _sut.ResendAsync(Guid.NewGuid());
 
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<SpstKniznica.Common.Errors.NotFoundException>();
     }
 
     [Fact]

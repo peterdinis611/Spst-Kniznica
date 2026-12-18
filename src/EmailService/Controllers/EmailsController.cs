@@ -42,28 +42,18 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<EmailMessageDto>> Send(
         [FromBody] SendEmailRequest request,
         CancellationToken cancellationToken)
     {
-        try
+        var sent = await emails.SendAsync(request, cancellationToken);
+        audit.StaffAction(User, "email.send", "EmailMessage", sent.Id.ToString(), new
         {
-            var sent = await emails.SendAsync(request, cancellationToken);
-            audit.StaffAction(User, "email.send", "EmailMessage", sent.Id.ToString(), new
-            {
-                sent.TemplateKey,
-                Status = sent.Status.ToString(),
-            });
-            return Ok(sent);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
+            sent.TemplateKey,
+            Status = sent.Status.ToString(),
+        });
+        return Ok(sent);
     }
 
     [HttpPost("templates/loan-borrowed")]
@@ -71,6 +61,7 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanBorrowed(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -81,6 +72,7 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanReturned(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -91,6 +83,7 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanDueReminder(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -101,6 +94,7 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> WaitlistPromotion(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -112,25 +106,14 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
         Func<LoanEmailTemplateRequest, CancellationToken, Task<EmailMessageDto>> send,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var sent = await send(request, cancellationToken);
-            audit.StaffAction(
-                User,
-                $"email.template.{auditAction}",
-                "EmailMessage",
-                sent.Id.ToString(),
-                new { sent.TemplateKey, Status = sent.Status.ToString() });
-            return Ok(sent);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
+        var sent = await send(request, cancellationToken);
+        audit.StaffAction(
+            User,
+            $"email.template.{auditAction}",
+            "EmailMessage",
+            sent.Id.ToString(),
+            new { sent.TemplateKey, Status = sent.Status.ToString() });
+        return Ok(sent);
     }
 
     [HttpPost("{id:guid}/resend")]
@@ -139,30 +122,16 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<EmailMessageDto>> Resend(Guid id, CancellationToken cancellationToken)
     {
-        try
+        var sent = await emails.ResendAsync(id, cancellationToken);
+        audit.StaffAction(User, "email.resend", "EmailMessage", sent.Id.ToString(), new
         {
-            var sent = await emails.ResendAsync(id, cancellationToken);
-            audit.StaffAction(User, "email.resend", "EmailMessage", sent.Id.ToString(), new
-            {
-                SourceId = id,
-                sent.TemplateKey,
-                Status = sent.Status.ToString(),
-            });
-            return Ok(sent);
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
+            SourceId = id,
+            sent.TemplateKey,
+            Status = sent.Status.ToString(),
+        });
+        return Ok(sent);
     }
 }

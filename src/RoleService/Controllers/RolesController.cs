@@ -44,24 +44,17 @@ public class RolesController(IRoleAssignmentService roles, IAuditLogger audit) :
         [FromBody] ReplaceAssignmentsRequest request,
         CancellationToken cancellationToken)
     {
-        try
+        var actor = User.GetObjectId() ?? "unknown";
+        var saved = await roles.ReplaceAsync(objectId, request, actor, cancellationToken);
+        audit.StaffAction(User, "role.assignment.upsert", "UserRoleAssignment", objectId, new
         {
-            var actor = User.GetObjectId() ?? "unknown";
-            var saved = await roles.ReplaceAsync(objectId, request, actor, cancellationToken);
-            audit.StaffAction(User, "role.assignment.upsert", "UserRoleAssignment", objectId, new
-            {
-                saved.ObjectId,
-                saved.Roles,
-                saved.Email,
-                saved.DisplayName,
-                saved.ClassName,
-            });
-            return Ok(saved);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
+            saved.ObjectId,
+            saved.Roles,
+            saved.Email,
+            saved.DisplayName,
+            saved.ClassName,
+        });
+        return Ok(saved);
     }
 
     [HttpDelete("assignments/{objectId}/{role}")]
@@ -73,24 +66,17 @@ public class RolesController(IRoleAssignmentService roles, IAuditLogger audit) :
         string role,
         CancellationToken cancellationToken)
     {
-        try
+        var deleted = await roles.DeleteRoleAsync(objectId, role, cancellationToken);
+        if (!deleted)
         {
-            var deleted = await roles.DeleteRoleAsync(objectId, role, cancellationToken);
-            if (!deleted)
-            {
-                return NotFound();
-            }
+            return NotFound();
+        }
 
-            audit.StaffAction(User, "role.assignment.delete", "UserRoleAssignment", objectId, new
-            {
-                ObjectId = objectId,
-                Role = role,
-            });
-            return NoContent();
-        }
-        catch (ArgumentException ex)
+        audit.StaffAction(User, "role.assignment.delete", "UserRoleAssignment", objectId, new
         {
-            return BadRequest(new { detail = ex.Message });
-        }
+            ObjectId = objectId,
+            Role = role,
+        });
+        return NoContent();
     }
 }

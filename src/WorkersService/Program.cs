@@ -16,7 +16,7 @@ try
     builder.UseSpstSerilog("WorkersService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -52,6 +52,7 @@ try
 
     Log.Information("Starting WorkersService in {Environment} environment", app.Environment.EnvironmentName);
 
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstSecurityHeaders();

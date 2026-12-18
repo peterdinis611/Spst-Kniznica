@@ -35,22 +35,15 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
         [FromBody] UpdateAuthSettingsRequest request,
         CancellationToken cancellationToken)
     {
-        try
+        var saved = await settings.SaveOverridesAsync(request, cancellationToken);
+        audit.StaffAction(User, "auth.settings.update", "AuthSettings", "singleton", new
         {
-            var saved = await settings.SaveOverridesAsync(request, cancellationToken);
-            audit.StaffAction(User, "auth.settings.update", "AuthSettings", "singleton", new
-            {
-                saved.RedirectUriHint,
-                HasLoginNotice = !string.IsNullOrWhiteSpace(saved.LoginNotice),
-                saved.HasOverrides,
-                saved.UpdatedAt,
-            });
-            return Ok(saved);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
+            saved.RedirectUriHint,
+            HasLoginNotice = !string.IsNullOrWhiteSpace(saved.LoginNotice),
+            saved.HasOverrides,
+            saved.UpdatedAt,
+        });
+        return Ok(saved);
     }
 
     [HttpGet("me")]
@@ -67,7 +60,7 @@ public class AuthController(IAuthSettingsProvider settings, IAuditLogger audit) 
             Roles = roles,
             IsAuthenticated = User.Identity?.IsAuthenticated == true,
             IsStaff = roles.Contains(AppRoles.Librarian, StringComparer.OrdinalIgnoreCase)
-                      || roles.Contains(AppRoles.Admin, StringComparer.OrdinalIgnoreCase),
+                || roles.Contains(AppRoles.Admin, StringComparer.OrdinalIgnoreCase),
             IsAdmin = roles.Contains(AppRoles.Admin, StringComparer.OrdinalIgnoreCase),
         });
     }

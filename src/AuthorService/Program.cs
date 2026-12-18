@@ -1,6 +1,5 @@
 using AuthorService.Data;
 using AuthorService.Interfaces;
-using AuthorService.Middleware;
 using AuthorService.Repositories;
 using AuthorService.Services;
 using FluentValidation;
@@ -23,7 +22,7 @@ try
     builder.UseSpstSerilog("AuthorService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -75,7 +74,7 @@ try
             await AuthorSeed.EnsureSeededAsync(db);
         });
 
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();
     app.UseSpstCors();

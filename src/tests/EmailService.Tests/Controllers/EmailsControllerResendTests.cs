@@ -50,7 +50,7 @@ public class EmailsControllerResendTests
             .Returns<Task<EmailMessageDto>>(_ => throw new ArgumentException("bad email"));
         var sut = new EmailsController(emails, audit);
 
-        var result = await sut.LoanDueReminder(
+        var act = async () => await sut.LoanDueReminder(
             new LoanEmailTemplateRequest
             {
                 BookingId = Guid.NewGuid(),
@@ -60,6 +60,6 @@ public class EmailsControllerResendTests
             },
             CancellationToken.None);
 
-        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("bad email");
     }
 }

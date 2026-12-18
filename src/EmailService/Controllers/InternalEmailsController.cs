@@ -19,28 +19,16 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
     [HttpPost("send")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<EmailMessageDto>> Send(
         [FromBody] SendEmailRequest request,
         CancellationToken cancellationToken)
-    {
-        try
-        {
-            var sent = await emails.SendAsync(request, cancellationToken);
-            return Ok(sent);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
-    }
+        => Ok(await emails.SendAsync(request, cancellationToken));
 
     [HttpPost("templates/loan-borrowed")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanBorrowed(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -49,6 +37,7 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
     [HttpPost("templates/loan-returned")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanReturned(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -57,6 +46,7 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
     [HttpPost("templates/loan-due-reminder")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> LoanDueReminder(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -65,6 +55,7 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
     [HttpPost("templates/waitlist-promotion")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public Task<ActionResult<EmailMessageDto>> WaitlistPromotion(
         [FromBody] LoanEmailTemplateRequest request,
         CancellationToken cancellationToken)
@@ -73,40 +64,15 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
     [HttpPost("templates/staff-overdue-digest")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<EmailMessageDto>> StaffOverdueDigest(
         [FromBody] StaffOverdueDigestRequest request,
         CancellationToken cancellationToken)
-    {
-        try
-        {
-            return Ok(await emails.SendStaffOverdueDigestAsync(request, cancellationToken));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
-    }
+        => Ok(await emails.SendStaffOverdueDigestAsync(request, cancellationToken));
 
     private async Task<ActionResult<EmailMessageDto>> SendTemplate(
         LoanEmailTemplateRequest request,
         Func<LoanEmailTemplateRequest, CancellationToken, Task<EmailMessageDto>> send,
         CancellationToken cancellationToken)
-    {
-        try
-        {
-            return Ok(await send(request, cancellationToken));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { detail = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { detail = ex.Message });
-        }
-    }
+        => Ok(await send(request, cancellationToken));
 }

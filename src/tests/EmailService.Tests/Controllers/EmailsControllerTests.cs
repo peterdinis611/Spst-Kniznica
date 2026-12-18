@@ -38,14 +38,15 @@ public class EmailsControllerTests
     }
 
     [Fact]
-    public async Task Resend_returns_not_found_when_missing()
+    public async Task Resend_propagates_not_found_when_missing()
     {
         _emails.ResendAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns<Task<EmailMessageDto>>(_ => throw new KeyNotFoundException());
+            .Returns<Task<EmailMessageDto>>(_ =>
+                throw SpstKniznica.Common.Errors.NotFoundException.For("Email message"));
 
-        var result = await CreateSut().Resend(Guid.NewGuid(), CancellationToken.None);
+        var act = async () => await CreateSut().Resend(Guid.NewGuid(), CancellationToken.None);
 
-        result.Result.Should().BeOfType<NotFoundResult>();
+        await act.Should().ThrowAsync<SpstKniznica.Common.Errors.NotFoundException>();
     }
 
     [Fact]

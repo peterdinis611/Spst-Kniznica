@@ -58,12 +58,12 @@ public class RolesControllerTests
         _roles.ReplaceAsync("user-1", Arg.Any<ReplaceAssignmentsRequest>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns<Task<UserAssignmentDto>>(_ => throw new ArgumentException("Invalid role."));
 
-        var result = await CreateSut().Replace(
+        var act = async () => await CreateSut().Replace(
             "user-1",
             new ReplaceAssignmentsRequest { Roles = ["Nope"] },
             CancellationToken.None);
 
-        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<ArgumentException>();
         _audit.DidNotReceiveWithAnyArgs().StaffAction(default!, default!, default!, default!, default);
     }
 

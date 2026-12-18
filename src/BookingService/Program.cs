@@ -2,7 +2,6 @@ using BookingService.Clients;
 using BookingService.Data;
 using BookingService.Interfaces;
 using BookingService.Messaging;
-using BookingService.Middleware;
 using BookingService.Options;
 using BookingService.Repositories;
 using BookingService.Services;
@@ -26,7 +25,7 @@ try
     builder.UseSpstSerilog("BookingService");
     builder.UseSpstNetworkIsolation();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers().AddSpstProblemDetails();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -117,7 +116,7 @@ try
             await BookingSeed.EnsureSeededAsync(db);
         });
 
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();
     app.UseSpstSecurityHeaders();

@@ -91,11 +91,11 @@ public class AuthControllerTests
         _settings.SaveOverridesAsync(Arg.Any<UpdateAuthSettingsRequest>(), Arg.Any<CancellationToken>())
             .Returns<Task<AuthSettingsDto>>(_ => throw new ArgumentException("RedirectUriHint is required."));
 
-        var result = await CreateSut().UpdateSettings(
+        var act = async () => await CreateSut().UpdateSettings(
             new UpdateAuthSettingsRequest { RedirectUriHint = " " },
             CancellationToken.None);
 
-        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await act.Should().ThrowAsync<ArgumentException>();
         _audit.DidNotReceiveWithAnyArgs().StaffAction(default!, default!, default!, default!, default);
     }
 }
