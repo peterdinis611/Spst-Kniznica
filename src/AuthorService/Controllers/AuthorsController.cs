@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Integrations;
@@ -69,10 +70,7 @@ public class AuthorsController(
         [FromQuery] string q,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(q))
-        {
-            return BadRequest(new { detail = "Query q is required." });
-        }
+        ValidationGuard.AgainstNullOrWhiteSpace(q, "q");
 
         var result = await wikidata.EnrichAuthorAsync(q, cancellationToken);
         return result is null ? NotFound() : Ok(result);

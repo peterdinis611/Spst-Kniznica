@@ -12,6 +12,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
 
@@ -44,6 +45,7 @@ try
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "BookingService");
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "BookingService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "BookingService");
     builder.Services.AddSpstIntegrations(builder.Configuration);
 
     builder.Services.AddDbContext<BookingDbContext>(options =>

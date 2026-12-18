@@ -108,6 +108,9 @@ Seed pridáva len chýbajúce GUID — netreba mazať DB pri rozšírení katal�
 | WorkersService | http://localhost:5209 |
 | AuthService | http://localhost:5210 |
 | AdminService | http://localhost:5211 |
+| EmailService | http://localhost:5212 |
+| RoleService | http://localhost:5213 |
+| LogService | http://localhost:5214 |
 | Redis | `127.0.0.1:6379` |
 | Kafka | `127.0.0.1:9092` |
 | RabbitMQ UI | http://127.0.0.1:15672 (`guest` / `guest`) |

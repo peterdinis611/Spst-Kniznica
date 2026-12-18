@@ -8,6 +8,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import CategoryIcon from "@mui/icons-material/Category";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import HistoryIcon from "@mui/icons-material/History";
+import TerminalIcon from "@mui/icons-material/Terminal";
 import { adminAuthProvider } from "@/lib/admin/auth-provider";
 import { adminDataProvider } from "@/lib/admin/data-provider";
 import { adminI18nProvider } from "@/lib/admin/i18n";
@@ -26,6 +27,7 @@ import {
   AuditLogList,
   AuditLogShow,
 } from "@/components/admin/resources/audit-logs";
+import { LogList, LogShow } from "@/components/admin/resources/logs";
 import {
   BookCreate,
   BookEdit,
@@ -125,13 +127,22 @@ export default function ReactAdminApp() {
             icon={AssignmentIcon}
           />
           {hasAdminRole(permissions) ? (
-            <Resource
-              name="audit-logs"
-              list={AuditLogList}
-              show={AuditLogShow}
-              icon={HistoryIcon}
-              options={{ label: "Záznamy auditu" }}
-            />
+            <>
+              <Resource
+                name="audit-logs"
+                list={AuditLogList}
+                show={AuditLogShow}
+                icon={HistoryIcon}
+                options={{ label: "Záznamy auditu" }}
+              />
+              <Resource
+                name="logs"
+                list={LogList}
+                show={LogShow}
+                icon={TerminalIcon}
+                options={{ label: "Aplikačné logy" }}
+              />
+            </>
           ) : null}
           <CustomRoutes>
             <Route

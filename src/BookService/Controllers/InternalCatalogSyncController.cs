@@ -2,6 +2,7 @@ using BookService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Messaging;
 
 namespace BookService.Controllers;
@@ -45,18 +46,14 @@ public sealed class InternalCatalogSyncController(
         [FromBody] CatalogSyncEventBody body,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(body.EventType) || string.IsNullOrWhiteSpace(body.Payload))
-        {
-            return BadRequest(new { detail = "EventType and Payload are required." });
-        }
+        ValidationGuard.AgainstNullOrWhiteSpace(body.EventType, "eventType");
+        ValidationGuard.AgainstNullOrWhiteSpace(body.Payload, "payload");
 
         if (!AllowedEventTypes.Contains(body.EventType.Trim()))
         {
-            return BadRequest(new
-            {
-                detail = $"Unsupported EventType '{body.EventType}'.",
-                allowed = AllowedEventTypes.OrderBy(x => x).ToArray(),
-            });
+            throw AppValidationException.ForField(
+                "eventType",
+                $"Unsupported EventType '{body.EventType}'. Allowed: {string.Join(", ", AllowedEventTypes.OrderBy(x => x))}.");
         }
 
         var eventType = body.EventType.Trim();

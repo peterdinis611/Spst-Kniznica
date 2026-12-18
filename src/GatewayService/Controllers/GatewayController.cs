@@ -46,7 +46,9 @@ public class GatewayController(
                 cache = configuration["Services:CacheService"],
                 auth = configuration["Services:AuthService"],
                 admin = configuration["Services:AdminService"],
-                email = configuration["Services:EmailService"]
+                email = configuration["Services:EmailService"],
+                roles = configuration["Services:RoleService"],
+                logs = configuration["Services:LogService"]
             }
         });
     }

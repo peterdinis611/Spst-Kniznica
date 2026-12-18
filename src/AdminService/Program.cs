@@ -6,6 +6,7 @@ using Serilog;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -48,6 +49,7 @@ try
     builder.Services.AddScoped<AuditLogService>();
     builder.Services.AddScoped<IAuditSink>(sp => sp.GetRequiredService<AuditLogService>());
     builder.Services.AddSpstAuditLogging();
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "AdminService");
 
     builder.Services.AddSingleton<AdminService.Services.AdminDownstreamClient>();
     builder.Services.AddSingleton<AdminService.Services.AdminDashboardService>();

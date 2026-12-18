@@ -10,6 +10,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
 
@@ -38,6 +39,7 @@ try
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "BookService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "BookService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "BookService");
     builder.Services.AddSpstIntegrations(builder.Configuration);
 
     builder.Services.AddDbContext<BookDbContext>(options =>

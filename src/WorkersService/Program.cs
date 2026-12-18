@@ -2,6 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 using WorkersService.Jobs;
 using WorkersService.Queue;
 using LoanLifecycleOptions = WorkersService.Jobs.LoanLifecycleOptions;
@@ -34,6 +35,7 @@ try
         requireAuthenticatedByDefault: true);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "WorkersService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "WorkersService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "WorkersService");
 
     builder.Services.Configure<LoanLifecycleOptions>(
         builder.Configuration.GetSection(LoanLifecycleOptions.SectionName));

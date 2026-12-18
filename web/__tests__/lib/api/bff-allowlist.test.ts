@@ -11,6 +11,8 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/emails/status")).toBe(true);
     expect(isBffAllowedPath("api/roles")).toBe(true);
     expect(isBffAllowedPath("api/roles/assignments")).toBe(true);
+    expect(isBffAllowedPath("api/logs")).toBe(true);
+    expect(isBffAllowedPath("api/logs/export")).toBe(true);
     expect(isBffAllowedPath("/api/orders/queue")).toBe(true);
     expect(isBffAllowedPath("api/books/summaries")).toBe(true);
     expect(isBffAllowedPath("health")).toBe(true);
@@ -31,6 +33,7 @@ describe("isBffAllowedPath", () => {
       expect.arrayContaining([
         "api/emails",
         "api/roles",
+        "api/logs",
         "api/orders",
         "api/bookings",
         "api/gateway",
@@ -50,6 +53,7 @@ describe("isBffStaffOnlyPath", () => {
       "api/cache",
       "api/messaging/send",
       "/api/roles/assignments",
+      "api/logs",
       "api/orders/queue",
       "api/emails",
       "api/gateway/routes",

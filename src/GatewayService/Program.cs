@@ -5,6 +5,7 @@ using Serilog;
 using GatewayService.Health;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -32,6 +33,7 @@ try
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "GatewayService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "GatewayService");
     builder.Services.AddSpstForwardedHeaders(builder.Configuration);
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
 
@@ -142,6 +144,7 @@ try
             options.SwaggerEndpoint("/admin/swagger/v1/swagger.json", "AdminService");
             options.SwaggerEndpoint("/email/swagger/v1/swagger.json", "EmailService");
             options.SwaggerEndpoint("/roles/swagger/v1/swagger.json", "RoleService");
+            options.SwaggerEndpoint("/logs/swagger/v1/swagger.json", "LogService");
             options.RoutePrefix = "swagger";
         });
     }

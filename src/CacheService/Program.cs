@@ -2,6 +2,7 @@ using Serilog;
 using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -28,6 +29,7 @@ try
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "CacheService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "CacheService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "CacheService");
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
     var cacheEnabled = builder.Configuration.GetValue("Cache:Enabled", true);

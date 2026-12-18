@@ -24,6 +24,7 @@ Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Quickstart: 
                     │              ▼                                     ▼
                     │        Workers :5209                         Email :5212
                     │        (lifecycle / queue)                   Admin :5211
+                    │                                              Logs  :5214
                     │
               Messaging :5205 · Cache :5206 · Roles :5213
 
@@ -65,10 +66,11 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | AdminService | 5211 | Audit log store (InternalApi ingest) |
 | EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek |
 | RoleService | 5213 | Lokálne priradenia Reader/Librarian/Admin (union s Entra claims) |
+| LogService | 5214 | Centrálne aplikačné logy (Serilog Warning+ ingest + admin query) |
 
 Shared:
 
-- `SpstKniznica.Common` — Entra, InternalApi, audit outbox, rate limiting, metrics, messaging HMAC, DB helpers  
+- `SpstKniznica.Common` — Entra, InternalApi, audit outbox, central logging, rate limiting, metrics, messaging HMAC, DB helpers  
 - `SpstKniznica.Caching` — Redis  
 
 Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated).
@@ -91,11 +93,12 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 | Concern | Fact |
 |---------|------|
 | SQLite | Default Development; `*.db` per service |
-| PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging` |
+| PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging`, `spst_roles`, `spst_logs` |
 | Redis | Cache, rate limits (prod), audit outbox list, Workers queue |
 | Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing |
 | Integration outbox | Booking `OutboxMessages` + dispatcher → brokers |
 | Audit outbox | Redis preferred; file JSONL fallback → AdminService |
+| Central logs | Serilog sink → buffered HTTP batch → LogService (`/api/internal/logs`) |
 | Prod posture | Fail-closed Redis/Postgres/SslMode; `Metrics:RequireKey`; template-key for raw email |
 
 SQLite-era EF migrácie na Npgsql: Guid/DateTimeOffset/bool store types cez `SqliteLegacyStoreTypes` + Guid TEXT converters.

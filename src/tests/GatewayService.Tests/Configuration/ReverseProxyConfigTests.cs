@@ -16,7 +16,7 @@ public class ReverseProxyConfigTests
             .Build();
 
         var clusters = config.GetSection("ReverseProxy:Clusters").GetChildren().Select(c => c.Key).ToArray();
-        clusters.Should().Contain(["books", "auth", "bookings", "roles"]);
+        clusters.Should().Contain(["books", "auth", "bookings", "roles", "logs"]);
 
         var routes = config.GetSection("ReverseProxy:Routes").GetChildren().Select(c => c.Key).ToArray();
         routes.Should().NotBeEmpty();

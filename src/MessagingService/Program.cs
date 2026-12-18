@@ -10,6 +10,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -39,6 +40,7 @@ try
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "MessagingService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "MessagingService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "MessagingService");
 
     builder.Services.AddDbContext<MessagingDbContext>(options =>
         options.UseSpstDatabase(builder.Configuration, "messaging.db")

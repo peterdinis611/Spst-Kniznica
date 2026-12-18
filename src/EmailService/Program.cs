@@ -8,6 +8,7 @@ using Serilog;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -78,6 +79,7 @@ try
     builder.Services.AddScoped<IEmailTemplateService, EmailTemplateService>();
     builder.Services.AddHostedService<EmailRetryHostedService>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "EmailService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "EmailService");
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
 
     builder.Services.AddHealthChecks()

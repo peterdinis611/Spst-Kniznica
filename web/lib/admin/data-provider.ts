@@ -22,6 +22,7 @@ const RESOURCE_PATH: Record<string, string> = {
   categories: "/api/categories",
   bookings: "/api/bookings",
   "audit-logs": "/api/admin/audit-logs",
+  logs: "/api/logs",
 };
 
 function resourcePath(resource: string): string {
@@ -92,6 +93,12 @@ function listQuery(resource: string, params: GetListParams) {
     if (filter.sourceService) query.sourceService = String(filter.sourceService);
   }
 
+  if (resource === "logs") {
+    if (filter.level) query.level = String(filter.level);
+    if (filter.sourceService) query.sourceService = String(filter.sourceService);
+    if (filter.traceId) query.traceId = String(filter.traceId);
+  }
+
   return query;
 }
 
@@ -128,8 +135,8 @@ async function getOne(resource: string, params: GetOneParams) {
 }
 
 async function create(resource: string, params: CreateParams) {
-  if (resource === "audit-logs") {
-    throw new Error("Audit logy sú len na čítanie.");
+  if (resource === "audit-logs" || resource === "logs") {
+    throw new Error("Logy sú len na čítanie.");
   }
   const created = await adminHttp<RaRecord>(
     resourcePath(resource),
@@ -141,8 +148,8 @@ async function create(resource: string, params: CreateParams) {
 }
 
 async function update(resource: string, params: UpdateParams) {
-  if (resource === "audit-logs") {
-    throw new Error("Audit logy sú len na čítanie.");
+  if (resource === "audit-logs" || resource === "logs") {
+    throw new Error("Logy sú len na čítanie.");
   }
   const updated = await adminHttp<RaRecord>(
     `${resourcePath(resource)}/${params.id}`,
@@ -154,8 +161,8 @@ async function update(resource: string, params: UpdateParams) {
 }
 
 async function deleteOne(resource: string, params: DeleteParams) {
-  if (resource === "audit-logs") {
-    throw new Error("Audit logy sú len na čítanie.");
+  if (resource === "audit-logs" || resource === "logs") {
+    throw new Error("Logy sú len na čítanie.");
   }
   await adminHttp<void>(`${resourcePath(resource)}/${params.id}`, {
     method: "DELETE",

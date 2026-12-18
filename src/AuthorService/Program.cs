@@ -9,6 +9,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
 
@@ -57,6 +58,7 @@ try
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "AuthorService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "AuthorService");
     builder.Services.AddSpstIntegrations(builder.Configuration);
 
     builder.Services.AddHealthChecks()

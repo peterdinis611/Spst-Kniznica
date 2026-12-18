@@ -32,6 +32,7 @@ Z kontajnerov cez `host.docker.internal` (služby bežia na hoste cez `./start.s
 - Workers `:5209`
 - Email `:5212`
 - Roles `:5213`
+- Logs `:5214`
 
 Targets: `deploy/observability/prometheus.yml`.
 

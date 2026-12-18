@@ -30,6 +30,7 @@ const AdminHealthChart = dynamic(
 
 const TOOL_LINKS = [
   { to: "/audit-logs", label: "Denník", adminOnly: true },
+  { to: "/logs", label: "Aplikačné logy", adminOnly: true },
   { to: "/tools/desk", label: "Denný pult" },
   { to: "/tools/barcode", label: "Skener" },
   { to: "/tools/export", label: "Exportovať" },

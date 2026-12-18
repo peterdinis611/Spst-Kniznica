@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using Serilog.Events;
+using SpstKniznica.Common.Logging;
 
 namespace SpstKniznica.Common.Hosting;
 
@@ -15,7 +16,8 @@ public static class SerilogHostingExtensions
             .ReadFrom.Services(services)
             .Enrich.FromLogContext()
             .Enrich.WithProperty("Application", applicationName)
-            .Enrich.WithProperty("Module", applicationName));
+            .Enrich.WithProperty("Module", applicationName)
+            .WriteTo.Sink(new SpstCentralLogSink(services, applicationName)));
     }
 
     public static WebApplicationBuilder UseSpstSerilog(this WebApplicationBuilder builder, string applicationName)

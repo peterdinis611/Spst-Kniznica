@@ -9,6 +9,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Messaging;
 
 Log.Logger = new LoggerConfiguration()
@@ -56,6 +57,7 @@ try
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "CategoryService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "CategoryService");
 
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<CategoryDbContext>("database");

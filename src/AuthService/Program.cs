@@ -6,6 +6,7 @@ using Serilog;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Logging;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -45,6 +46,7 @@ try
 
     builder.Services.AddScoped<IAuthSettingsProvider, AuthSettingsProvider>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "AuthService");
+    builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "AuthService");
 
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AuthDbContext>("database");

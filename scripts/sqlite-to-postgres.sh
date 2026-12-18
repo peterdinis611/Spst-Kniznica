@@ -30,6 +30,7 @@ MAPPINGS=(
   "CategoryService:categories.db:spst_category"
   "EmailService:email.db:spst_email"
   "AdminService:admin.db:spst_admin"
+  "LogService:logs.db:spst_logs"
   "AuthService:auth.db:spst_auth"
   "MessagingService:messaging.db:spst_messaging"
   "RoleService:roles.db:spst_roles"

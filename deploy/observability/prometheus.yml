@@ -60,6 +60,13 @@ scrape_configs:
         labels:
           stack: spst
 
+  - job_name: spst-logs
+    metrics_path: /health
+    static_configs:
+      - targets: ["host.docker.internal:5214"]
+        labels:
+          stack: spst
+
   # Uncomment when Metrics__RequireKey=true (Production / locked local):
   #   authorization:
   #     type: Bearer

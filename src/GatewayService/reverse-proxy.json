@@ -510,6 +510,33 @@
             "PathPattern": "/swagger/{**catch-all}"
           }
         ]
+      },
+      "logs-api": {
+        "ClusterId": "logs",
+        "AuthorizationPolicy": "AdminOnly",
+        "Order": 1,
+        "Match": {
+          "Path": "/api/logs/{**catch-all}"
+        }
+      },
+      "logs-api-root": {
+        "ClusterId": "logs",
+        "AuthorizationPolicy": "AdminOnly",
+        "Order": 2,
+        "Match": {
+          "Path": "/api/logs"
+        }
+      },
+      "logs-swagger": {
+        "ClusterId": "logs",
+        "Match": {
+          "Path": "/logs/swagger/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathPattern": "/swagger/{**catch-all}"
+          }
+        ]
       }
     },
     "Clusters": {
@@ -587,6 +614,13 @@
         "Destinations": {
           "primary": {
             "Address": "http://localhost:5213/"
+          }
+        }
+      },
+      "logs": {
+        "Destinations": {
+          "primary": {
+            "Address": "http://localhost:5214/"
           }
         }
       }

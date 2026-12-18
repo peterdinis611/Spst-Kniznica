@@ -85,6 +85,13 @@ public sealed class EmailDispatchService(
                     "BodyHtml is disabled. Set EmailDispatch:AllowBodyHtml=true only when intentionally sending HTML.");
             }
 
+            // Raw client HTML must not contain active content even if a sanitizer could strip it.
+            if (!trustServerHtml && !HtmlSafety.IsSafeHtmlFragment(request.BodyHtml))
+            {
+                throw new ArgumentException(
+                    "BodyHtml contains disallowed active content (script/iframe/event handlers).");
+            }
+
             bodyHtml = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
             if (string.IsNullOrWhiteSpace(bodyHtml) || !HtmlSafety.IsSafeHtmlFragment(bodyHtml))
             {
