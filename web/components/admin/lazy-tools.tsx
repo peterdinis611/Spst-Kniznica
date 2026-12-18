@@ -1,0 +1,117 @@
+"use client";
+
+import { lazy, Suspense, type ReactNode } from "react";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
+
+function ToolFallback() {
+  return (
+    <div className="p-4 md:p-8">
+      <AdminSkeleton variant="panel" rows={5} />
+    </div>
+  );
+}
+
+export function LazyTool({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<ToolFallback />}>{children}</Suspense>;
+}
+
+export const LazyBookImportPage = lazy(() =>
+  import("@/components/admin/tools/BookImportPage").then((m) => ({
+    default: m.BookImportPage,
+  })),
+);
+export const LazyDataExportPage = lazy(() =>
+  import("@/components/admin/tools/DataExportPage").then((m) => ({
+    default: m.DataExportPage,
+  })),
+);
+export const LazyDeskToolsPage = lazy(() =>
+  import("@/components/admin/tools/DeskToolsPage").then((m) => ({
+    default: m.DeskToolsPage,
+  })),
+);
+export const LazyBarcodeToolsPage = lazy(() =>
+  import("@/components/admin/tools/BarcodeToolsPage").then((m) => ({
+    default: m.BarcodeToolsPage,
+  })),
+);
+export const LazyGatewayToolsPage = lazy(() =>
+  import("@/components/admin/tools/GatewayToolsPage").then((m) => ({
+    default: m.GatewayToolsPage,
+  })),
+);
+export const LazyHealthToolsPage = lazy(() =>
+  import("@/components/admin/tools/HealthToolsPage").then((m) => ({
+    default: m.HealthToolsPage,
+  })),
+);
+export const LazySeoDiscoveryPage = lazy(() =>
+  import("@/components/admin/tools/SeoDiscoveryPage").then((m) => ({
+    default: m.SeoDiscoveryPage,
+  })),
+);
+export const LazyServicesRegistryPage = lazy(() =>
+  import("@/components/admin/tools/ServicesRegistryPage").then((m) => ({
+    default: m.ServicesRegistryPage,
+  })),
+);
+export const LazyCacheToolsPage = lazy(() =>
+  import("@/components/admin/tools/CacheToolsPage").then((m) => ({
+    default: m.CacheToolsPage,
+  })),
+);
+export const LazyMessagingToolsPage = lazy(() =>
+  import("@/components/admin/tools/MessagingToolsPage").then((m) => ({
+    default: m.MessagingToolsPage,
+  })),
+);
+export const LazyRolesToolsPage = lazy(() =>
+  import("@/components/admin/tools/RolesToolsPage").then((m) => ({
+    default: m.RolesToolsPage,
+  })),
+);
+export const LazyRelationsPage = lazy(() =>
+  import("@/components/admin/tools/RelationsPage").then((m) => ({
+    default: m.RelationsPage,
+  })),
+);
+export const LazyOrdersToolsPage = lazy(() =>
+  import("@/components/admin/tools/OrdersToolsPage").then((m) => ({
+    default: m.OrdersToolsPage,
+  })),
+);
+export const LazyEmailsToolsPage = lazy(() =>
+  import("@/components/admin/tools/EmailsToolsPage").then((m) => ({
+    default: m.EmailsToolsPage,
+  })),
+);
+export const LazyLifecycleToolsPage = lazy(() =>
+  import("@/components/admin/tools/LifecycleToolsPage").then((m) => ({
+    default: m.LifecycleToolsPage,
+  })),
+);
+export const LazyLinksToolsPage = lazy(() =>
+  import("@/components/admin/tools/LinksToolsPage").then((m) => ({
+    default: m.LinksToolsPage,
+  })),
+);
+export const LazyAccountPage = lazy(() =>
+  import("@/components/admin/tools/AccountPage").then((m) => ({
+    default: m.AccountPage,
+  })),
+);
+export const LazyAuthSettingsPage = lazy(() =>
+  import("@/components/admin/tools/AuthSettingsPage").then((m) => ({
+    default: m.AuthSettingsPage,
+  })),
+);
+export const LazyWaitlistToolsPage = lazy(() =>
+  import("@/components/admin/tools/WaitlistToolsPage").then((m) => ({
+    default: m.WaitlistToolsPage,
+  })),
+);
+export const LazyLoanPolicyPage = lazy(() =>
+  import("@/components/admin/tools/LoanPolicyPage").then((m) => ({
+    default: m.LoanPolicyPage,
+  })),
+);

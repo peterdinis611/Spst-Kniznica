@@ -1,12 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Title, useGetIdentity, usePermissions } from "react-admin";
 import { Link as RaLink } from "react-router-dom";
 import Button from "@mui/material/Button";
 import Link from "next/link";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
-import { AdminHealthChart } from "@/components/auth/AdminHealthChart";
 import { useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
 import { hasAdminRole } from "@/lib/admin/roles";
@@ -16,6 +16,17 @@ import {
   type BookingStatusCode,
 } from "@/lib/bookings/status";
 import { cn } from "@/lib/utils";
+
+const AdminHealthChart = dynamic(
+  () =>
+    import("@/components/auth/AdminHealthChart").then(
+      (m) => m.AdminHealthChart,
+    ),
+  {
+    ssr: false,
+    loading: () => <AdminSkeleton variant="panel" rows={3} />,
+  },
+);
 
 const TOOL_LINKS = [
   { to: "/audit-logs", label: "Denník", adminOnly: true },

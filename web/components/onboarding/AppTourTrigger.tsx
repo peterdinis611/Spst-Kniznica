@@ -20,7 +20,7 @@ export function AppTourTrigger() {
       size="sm"
       data-tour="tour-trigger"
       className="hidden h-10 rounded-full border-rule px-3 text-xs font-semibold tracking-wide sm:inline-flex dark:border-white/25"
-      onClick={() => startAppTour()}
+      onClick={() => void startAppTour()}
       aria-label="Spustiť prehliadku aplikácie"
       title="Prehliadka"
     >

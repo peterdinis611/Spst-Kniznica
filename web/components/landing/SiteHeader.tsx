@@ -392,7 +392,7 @@ export function SiteHeader() {
                     className="h-11 rounded-none border-ink"
                     onClick={() => {
                       setOpen(false);
-                      startAppTour();
+                      void startAppTour();
                     }}
                   >
                     <Sparkles className="size-3.5 text-sage" aria-hidden />

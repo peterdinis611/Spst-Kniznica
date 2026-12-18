@@ -1,9 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { Snowfall } from "react-snowfall";
 import { isFestiveSeason } from "@/lib/theme/festive";
+
+const Snowfall = dynamic(
+  () => import("react-snowfall").then((mod) => mod.Snowfall),
+  { ssr: false },
+);
 
 /** Snow + landing accents — only mount on the home page. */
 export function FestiveHomeSnow() {

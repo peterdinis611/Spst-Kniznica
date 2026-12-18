@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Admin, CustomRoutes, Resource } from "react-admin";
 import { Route } from "react-router-dom";
 import BookIcon from "@mui/icons-material/MenuBook";
@@ -43,26 +44,33 @@ import {
   CategoryList,
   CategoryShow,
 } from "@/components/admin/resources/categories";
-import { AccountPage } from "@/components/admin/tools/AccountPage";
-import { BarcodeToolsPage } from "@/components/admin/tools/BarcodeToolsPage";
-import { BookImportPage } from "@/components/admin/tools/BookImportPage";
-import { DataExportPage } from "@/components/admin/tools/DataExportPage";
-import { CacheToolsPage } from "@/components/admin/tools/CacheToolsPage";
-import { DeskToolsPage } from "@/components/admin/tools/DeskToolsPage";
-import { GatewayToolsPage } from "@/components/admin/tools/GatewayToolsPage";
-import { HealthToolsPage } from "@/components/admin/tools/HealthToolsPage";
-import { LinksToolsPage } from "@/components/admin/tools/LinksToolsPage";
-import { MessagingToolsPage } from "@/components/admin/tools/MessagingToolsPage";
-import { OrdersToolsPage } from "@/components/admin/tools/OrdersToolsPage";
-import { RelationsPage } from "@/components/admin/tools/RelationsPage";
-import { ServicesRegistryPage } from "@/components/admin/tools/ServicesRegistryPage";
-import { AuthSettingsPage } from "@/components/admin/tools/AuthSettingsPage";
-import { EmailsToolsPage } from "@/components/admin/tools/EmailsToolsPage";
-import { RolesToolsPage } from "@/components/admin/tools/RolesToolsPage";
-import { LifecycleToolsPage } from "@/components/admin/tools/LifecycleToolsPage";
-import { LoanPolicyPage } from "@/components/admin/tools/LoanPolicyPage";
-import { SeoDiscoveryPage } from "@/components/admin/tools/SeoDiscoveryPage";
-import { WaitlistToolsPage } from "@/components/admin/tools/WaitlistToolsPage";
+import {
+  LazyAccountPage,
+  LazyAuthSettingsPage,
+  LazyBarcodeToolsPage,
+  LazyBookImportPage,
+  LazyCacheToolsPage,
+  LazyDataExportPage,
+  LazyDeskToolsPage,
+  LazyEmailsToolsPage,
+  LazyGatewayToolsPage,
+  LazyHealthToolsPage,
+  LazyLifecycleToolsPage,
+  LazyLinksToolsPage,
+  LazyLoanPolicyPage,
+  LazyMessagingToolsPage,
+  LazyOrdersToolsPage,
+  LazyRelationsPage,
+  LazyRolesToolsPage,
+  LazySeoDiscoveryPage,
+  LazyServicesRegistryPage,
+  LazyTool,
+  LazyWaitlistToolsPage,
+} from "@/components/admin/lazy-tools";
+
+function tool(element: ReactNode) {
+  return <LazyTool>{element}</LazyTool>;
+}
 
 export default function ReactAdminApp() {
   return (
@@ -126,32 +134,83 @@ export default function ReactAdminApp() {
             />
           ) : null}
           <CustomRoutes>
-            <Route path="/tools/import" element={<BookImportPage />} />
-            <Route path="/tools/export" element={<DataExportPage />} />
-            <Route path="/tools/desk" element={<DeskToolsPage />} />
-            <Route path="/tools/barcode" element={<BarcodeToolsPage />} />
-            <Route path="/tools/gateway" element={<GatewayToolsPage />} />
-            <Route path="/tools/health" element={<HealthToolsPage />} />
-            <Route path="/tools/seo" element={<SeoDiscoveryPage />} />
-            <Route path="/tools/services" element={<ServicesRegistryPage />} />
+            <Route
+              path="/tools/import"
+              element={tool(<LazyBookImportPage />)}
+            />
+            <Route
+              path="/tools/export"
+              element={tool(<LazyDataExportPage />)}
+            />
+            <Route path="/tools/desk" element={tool(<LazyDeskToolsPage />)} />
+            <Route
+              path="/tools/barcode"
+              element={tool(<LazyBarcodeToolsPage />)}
+            />
+            <Route
+              path="/tools/gateway"
+              element={tool(<LazyGatewayToolsPage />)}
+            />
+            <Route
+              path="/tools/health"
+              element={tool(<LazyHealthToolsPage />)}
+            />
+            <Route
+              path="/tools/seo"
+              element={tool(<LazySeoDiscoveryPage />)}
+            />
+            <Route
+              path="/tools/services"
+              element={tool(<LazyServicesRegistryPage />)}
+            />
             {hasAdminRole(permissions) ? (
-              <Route path="/tools/cache" element={<CacheToolsPage />} />
+              <Route
+                path="/tools/cache"
+                element={tool(<LazyCacheToolsPage />)}
+              />
             ) : null}
             {hasAdminRole(permissions) ? (
-              <Route path="/tools/messaging" element={<MessagingToolsPage />} />
+              <Route
+                path="/tools/messaging"
+                element={tool(<LazyMessagingToolsPage />)}
+              />
             ) : null}
             {hasAdminRole(permissions) ? (
-              <Route path="/tools/roles" element={<RolesToolsPage />} />
+              <Route
+                path="/tools/roles"
+                element={tool(<LazyRolesToolsPage />)}
+              />
             ) : null}
-            <Route path="/tools/relations" element={<RelationsPage />} />
-            <Route path="/tools/orders" element={<OrdersToolsPage />} />
-            <Route path="/tools/emails" element={<EmailsToolsPage />} />
-            <Route path="/tools/lifecycle" element={<LifecycleToolsPage />} />
-            <Route path="/tools/links" element={<LinksToolsPage />} />
-            <Route path="/tools/account" element={<AccountPage />} />
-            <Route path="/tools/auth-settings" element={<AuthSettingsPage />} />
-            <Route path="/tools/waitlist" element={<WaitlistToolsPage />} />
-            <Route path="/tools/loan-policy" element={<LoanPolicyPage />} />
+            <Route
+              path="/tools/relations"
+              element={tool(<LazyRelationsPage />)}
+            />
+            <Route
+              path="/tools/orders"
+              element={tool(<LazyOrdersToolsPage />)}
+            />
+            <Route
+              path="/tools/emails"
+              element={tool(<LazyEmailsToolsPage />)}
+            />
+            <Route
+              path="/tools/lifecycle"
+              element={tool(<LazyLifecycleToolsPage />)}
+            />
+            <Route path="/tools/links" element={tool(<LazyLinksToolsPage />)} />
+            <Route path="/tools/account" element={tool(<LazyAccountPage />)} />
+            <Route
+              path="/tools/auth-settings"
+              element={tool(<LazyAuthSettingsPage />)}
+            />
+            <Route
+              path="/tools/waitlist"
+              element={tool(<LazyWaitlistToolsPage />)}
+            />
+            <Route
+              path="/tools/loan-policy"
+              element={tool(<LazyLoanPolicyPage />)}
+            />
           </CustomRoutes>
         </>
       )}

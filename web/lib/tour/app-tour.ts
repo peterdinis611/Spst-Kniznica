@@ -1,7 +1,6 @@
 "use client";
 
-import { driver, type DriveStep } from "driver.js";
-import "driver.js/dist/driver.css";
+import type { DriveStep, Driver } from "driver.js";
 
 export const TOUR_SEEN_KEY = "spst-app-tour-seen";
 
@@ -70,7 +69,8 @@ const CANDIDATE_STEPS: Array<DriveStep & { element: string }> = [
     element: '[data-tour="theme"]',
     popover: {
       title: "Svetlo / tma",
-      description: "Prepni vzhľad podľa prostredia — tokeny ostávajú konzistentné.",
+      description:
+        "Prepni vzhľad podľa prostredia — tokeny ostávajú konzistentné.",
       side: "bottom",
       align: "end",
     },
@@ -113,7 +113,7 @@ export function hasSeenTour(): boolean {
   }
 }
 
-let activeTour: ReturnType<typeof driver> | null = null;
+let activeTour: Driver | null = null;
 
 /** Destroy leftover overlay (e.g. after navigation). */
 export function destroyAppTour() {
@@ -124,13 +124,18 @@ export function destroyAppTour() {
     /* ignore */
   }
   activeTour = null;
-  document.querySelectorAll(".driver-overlay, .driver-active-element, .driver-popover").forEach((el) => {
-    el.remove();
-  });
+  document
+    .querySelectorAll(
+      ".driver-overlay, .driver-active-element, .driver-popover",
+    )
+    .forEach((el) => {
+      el.remove();
+    });
   document.body.classList.remove("driver-active");
 }
 
-export function startAppTour() {
+/** Load driver.js only when the tour starts — keeps it out of the header chunk. */
+export async function startAppTour() {
   if (typeof window === "undefined") return;
 
   destroyAppTour();
@@ -140,6 +145,11 @@ export function startAppTour() {
   );
 
   if (steps.length === 0) return;
+
+  const [{ driver }] = await Promise.all([
+    import("driver.js"),
+    import("driver.js/dist/driver.css"),
+  ]);
 
   activeTour = driver({
     showProgress: true,

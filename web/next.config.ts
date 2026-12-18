@@ -42,24 +42,60 @@ const nextConfig: NextConfig = {
   compiler: {
     styledComponents: true,
   },
+  // Keep jsdom (isomorphic-dompurify) out of the Node server graph when unused.
+  serverExternalPackages: ["jsdom", "isomorphic-dompurify"],
   experimental: {
     // DevTools request timelines (compilation / fetch / render). Off in production builds.
     requestInsights: process.env.NODE_ENV === "development",
     sri: {
       algorithm: "sha256",
     },
+    // Loose/heuristic CSS chunking works with Turbopack; "strict" is webpack-only.
+    cssChunking: true,
+    turbopackMinifyBeforeChunking: true,
+    turbopackSharedRuntime: true,
+    turbopackClientSideNestedAsyncChunking: true,
+    turbopackChunking: {
+      // Prefer fewer requests on the homepage + catalog entry routes.
+      priorityRoutes: [/^\/$/, /^\/books$/, /^\/authors$/, /^\/categories$/],
+      priorityBoost: 1.6,
+      firstPageLoadPriority: 0.55,
+      // Keep small helpers merged; split large admin / 3D / editor islands.
+      minChunkSize: 20_000,
+      maxMergeChunkSize: 80_000,
+      maxChunkSize: 350_000,
+      maxChunkCountPerGroup: 36,
+      clusters: [
+        [/^\/$/, /^\/books/, /^\/authors/, /^\/categories/, /^\/library/],
+        [/^\/admin/, /^\/login/],
+        [/^\/bookings/],
+      ],
+    },
     optimizePackageImports: [
       "framer-motion",
       "@react-three/drei",
-
       "@react-three/fiber",
       "@tanstack/react-pacer",
       "@tanstack/react-virtual",
       "@tanstack/charts",
+      "@tanstack/react-query",
       "react-admin",
+      "ra-core",
+      "ra-ui-materialui",
       "@mui/material",
       "@mui/icons-material",
+      "@mui/system",
       "styled-components",
+      "@base-ui/react",
+      "@tiptap/react",
+      "@tiptap/core",
+      "@tiptap/starter-kit",
+      "cmdk",
+      "zod",
+      "@casl/ability",
+      "@casl/react",
+      "driver.js",
+      "three",
     ],
   },
   turbopack: {
