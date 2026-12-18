@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { AdminSkeleton } from "./AdminSkeleton";
+import {
+  AdminSkeleton,
+  AdminSkeletonList,
+  AdminSkeletonMetricTiles,
+  AdminSkeletonPanel,
+} from "./AdminSkeleton";
 
 const meta = {
   title: "Admin/AdminSkeleton",
@@ -46,4 +51,17 @@ export const List: Story = {
 export const Cards: Story = {
   args: { variant: "cards", rows: 5 },
   parameters: { layout: "padded" },
+};
+
+/** Pieces usable outside AdminSkeleton (ToolCard, custom layouts). */
+export const ReusablePieces: Story = {
+  name: "Reusable pieces",
+  parameters: { layout: "padded" },
+  render: () => (
+    <div className="space-y-8 p-4">
+      <AdminSkeletonPanel rows={3} />
+      <AdminSkeletonMetricTiles count={4} />
+      <AdminSkeletonList rows={3} />
+    </div>
+  ),
 };

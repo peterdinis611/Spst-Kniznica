@@ -820,6 +820,26 @@ html.christmas *::-webkit-scrollbar-corner {
   border-bottom-color: var(--surface-3) !important;
 }
 
+@keyframes admin-preload {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
+}
+
+.admin-preload-bar {
+  animation: admin-preload 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-preload-bar {
+    animation: none;
+    width: 100%;
+  }
+}
+
 /* react-admin / desk: keep horizontal overflow under control on phones */
 .admin-shell {
   width: 100%;
