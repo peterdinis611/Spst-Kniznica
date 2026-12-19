@@ -49,12 +49,15 @@ try
 
     builder.Services.AddScoped<AuditLogService>();
     builder.Services.AddScoped<IAuditSink>(sp => sp.GetRequiredService<AuditLogService>());
+    builder.Services.Configure<RetentionOptions>(builder.Configuration.GetSection(RetentionOptions.SectionName));
+    builder.Services.AddHostedService<AuditRetentionHostedService>();
     builder.Services.AddSpstAuditLogging();
     builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "AdminService");
 
     builder.Services.AddSingleton<AdminService.Services.AdminDownstreamClient>();
     builder.Services.AddSingleton<AdminService.Services.AdminDashboardService>();
     builder.Services.AddSingleton<AdminService.Services.AdminOverviewService>();
+    builder.Services.AddSingleton<AdminService.Services.AdminAlertService>();
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AdminDbContext>("database");
 

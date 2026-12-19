@@ -93,6 +93,7 @@ try
     builder.Services.AddScoped<SchoolCalendarService>();
     builder.Services.AddScoped<BookingDtoEnricher>();
     builder.Services.AddScoped<LoanLifecycleService>();
+    builder.Services.AddScoped<BookingReportService>();
     builder.Services.AddScoped<IBookingService, BookingAppService>();
     builder.Services.AddValidatorsFromAssemblyContaining<Program>();
     builder.Services.AddSpstIntegrationMessaging(builder.Configuration, clientId: "booking-service");

@@ -163,11 +163,21 @@ public class AuthorRepository(AuthorDbContext db) : IAuthorRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var folded = TextFold.Fold(filter.Search.Trim());
-            query = query.Where(a =>
-                EF.Functions.Like(SpstDbFunctions.Fold(a.Name), $"%{folded}%") ||
-                (a.Biography != null && EF.Functions.Like(SpstDbFunctions.Fold(a.Biography), $"%{folded}%")) ||
-                (a.Nationality != null && EF.Functions.Like(SpstDbFunctions.Fold(a.Nationality), $"%{folded}%")));
+            var tokens = SearchTokens.Split(filter.Search);
+            if (tokens.Count == 0)
+            {
+                var folded = TextFold.Fold(filter.Search.Trim());
+                tokens = [folded];
+            }
+
+            foreach (var folded in tokens)
+            {
+                var token = folded;
+                query = query.Where(a =>
+                    EF.Functions.Like(SpstDbFunctions.Fold(a.Name), $"%{token}%") ||
+                    (a.Biography != null && EF.Functions.Like(SpstDbFunctions.Fold(a.Biography), $"%{token}%")) ||
+                    (a.Nationality != null && EF.Functions.Like(SpstDbFunctions.Fold(a.Nationality), $"%{token}%")));
+            }
         }
 
         return query;

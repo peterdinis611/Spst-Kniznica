@@ -42,6 +42,8 @@ try
             .ConfigureSpstMigrations());
 
     builder.Services.AddScoped<ApplicationLogService>();
+    builder.Services.Configure<RetentionOptions>(builder.Configuration.GetSection(RetentionOptions.SectionName));
+    builder.Services.AddHostedService<LogRetentionHostedService>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "LogService");
 
     builder.Services.AddHealthChecks()

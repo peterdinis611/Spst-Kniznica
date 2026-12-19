@@ -8,6 +8,8 @@ public class BookDbContext(DbContextOptions<BookDbContext> options) : DbContext(
 {
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookCopy> BookCopies => Set<BookCopy>();
+    public DbSet<InventorySession> InventorySessions => Set<InventorySession>();
+    public DbSet<InventoryScan> InventoryScans => Set<InventoryScan>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,6 +59,27 @@ public class BookDbContext(DbContextOptions<BookDbContext> options) : DbContext(
             entity.HasIndex(c => c.InventoryNumber).IsUnique();
             entity.HasIndex(c => c.Barcode).IsUnique();
             entity.HasIndex(c => c.BookId);
+        });
+
+        modelBuilder.Entity<InventorySession>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.StartedBy).HasMaxLength(200).IsRequired();
+            entity.Property(s => s.Notes).HasMaxLength(500);
+            entity.HasIndex(s => s.StartedAt);
+            entity.HasMany(s => s.Scans)
+                .WithOne(s => s.Session)
+                .HasForeignKey(s => s.SessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<InventoryScan>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Code).HasMaxLength(64).IsRequired();
+            entity.Property(s => s.Result).HasMaxLength(20).IsRequired();
+            entity.HasIndex(s => s.SessionId);
+            entity.HasIndex(s => new { s.SessionId, s.Code });
         });
     }
 }

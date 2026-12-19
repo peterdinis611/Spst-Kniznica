@@ -4,6 +4,7 @@ using LogService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Export;
+using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Pagination;
 
 namespace LogService.Services;
@@ -100,6 +101,50 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = total,
+        };
+    }
+
+    public Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken = default)
+    {
+        var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Clamp(keepDays, 7, 3650));
+        return OlderThanDelete.ByTimestampAsync(
+            db,
+            db.Logs,
+            (q, cut) => q.Where(x => x.OccurredAt < cut),
+            x => x.OccurredAt,
+            cutoff,
+            cancellationToken);
+    }
+
+    public async Task<ApplicationLogStatsDto> GetStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var since = DateTimeOffset.UtcNow.AddHours(-24);
+        int lastDay;
+        int errors;
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            lastDay = await db.Logs.CountAsync(x => x.OccurredAt >= since, cancellationToken);
+            errors = await db.Logs.CountAsync(
+                x => x.OccurredAt >= since && (x.Level == "Error" || x.Level == "Fatal"),
+                cancellationToken);
+        }
+        else
+        {
+            var rows = await db.Logs.AsNoTracking()
+                .Select(x => new { x.OccurredAt, x.Level })
+                .ToListAsync(cancellationToken);
+            lastDay = rows.Count(x => x.OccurredAt >= since);
+            errors = rows.Count(x =>
+                x.OccurredAt >= since &&
+                (string.Equals(x.Level, "Error", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(x.Level, "Fatal", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        return new ApplicationLogStatsDto
+        {
+            Total = await db.Logs.CountAsync(cancellationToken),
+            Last24Hours = lastDay,
+            ErrorsLast24Hours = errors,
         };
     }
 

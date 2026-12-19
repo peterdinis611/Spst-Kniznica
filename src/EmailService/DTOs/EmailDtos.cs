@@ -152,4 +152,11 @@ public sealed class EmailServiceStatusDto
     public string Host { get; set; } = string.Empty;
     public int Port { get; set; }
     public int RecentCount { get; set; }
+    public int FailedCount { get; set; }
+}
+
+public sealed class EmailPurgeResultDto
+{
+    public int Deleted { get; set; }
+    public int KeepDays { get; set; }
 }

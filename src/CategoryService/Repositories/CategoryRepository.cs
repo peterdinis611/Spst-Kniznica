@@ -157,10 +157,19 @@ public class CategoryRepository(CategoryDbContext db) : ICategoryRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var folded = TextFold.Fold(filter.Search.Trim());
-            query = query.Where(c =>
-                EF.Functions.Like(SpstDbFunctions.Fold(c.Name), $"%{folded}%") ||
-                (c.Description != null && EF.Functions.Like(SpstDbFunctions.Fold(c.Description), $"%{folded}%")));
+            var tokens = SearchTokens.Split(filter.Search);
+            if (tokens.Count == 0)
+            {
+                tokens = [TextFold.Fold(filter.Search.Trim())];
+            }
+
+            foreach (var folded in tokens)
+            {
+                var token = folded;
+                query = query.Where(c =>
+                    EF.Functions.Like(SpstDbFunctions.Fold(c.Name), $"%{token}%") ||
+                    (c.Description != null && EF.Functions.Like(SpstDbFunctions.Fold(c.Description), $"%{token}%")));
+            }
         }
 
         return query;

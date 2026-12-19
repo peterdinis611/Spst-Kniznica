@@ -76,6 +76,18 @@ public class AuditLogsController(AuditLogService auditLogs, IAuditLogger audit) 
             "entry");
     }
 
+    [HttpPost("purge")]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    public async Task<ActionResult<object>> Purge(
+        [FromQuery] int? keepDays,
+        CancellationToken cancellationToken)
+    {
+        var days = Math.Clamp(keepDays ?? 90, 7, 3650);
+        var deleted = await auditLogs.PurgeOlderThanAsync(days, cancellationToken);
+        audit.StaffAction(User, "audit.purge", "AuditLog", "batch", new { deleted, days });
+        return Ok(new { deleted, keepDays = days });
+    }
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(AuditLogDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

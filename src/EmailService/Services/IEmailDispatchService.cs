@@ -44,4 +44,6 @@ public interface IEmailDispatchService
     Task<bool> RetryFailedInPlaceAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<EmailServiceStatusDto> GetStatusAsync(CancellationToken cancellationToken = default);
+
+    Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken = default);
 }

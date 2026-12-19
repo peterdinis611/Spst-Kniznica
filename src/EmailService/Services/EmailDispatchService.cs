@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Errors;
+using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Text;
 
 namespace EmailService.Services;
@@ -450,6 +451,9 @@ public sealed class EmailDispatchService(
     {
         var smtp = smtpOptions.Value;
         var recent = await db.Messages.CountAsync(cancellationToken);
+        var failed = await db.Messages.CountAsync(
+            x => x.Status == EmailDeliveryStatus.Failed,
+            cancellationToken);
         return new EmailServiceStatusDto
         {
             SmtpEnabled = smtp.Enabled,
@@ -457,7 +461,20 @@ public sealed class EmailDispatchService(
             Host = smtp.Host,
             Port = smtp.Port,
             RecentCount = recent,
+            FailedCount = failed,
         };
+    }
+
+    public Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken = default)
+    {
+        var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Clamp(keepDays, 7, 3650));
+        return OlderThanDelete.ByTimestampAsync(
+            db,
+            db.Messages,
+            (q, cut) => q.Where(x => x.CreatedAt < cut),
+            x => x.CreatedAt,
+            cutoff,
+            cancellationToken);
     }
 
     private void WriteSendAudit(EmailMessageLog log, bool failed)

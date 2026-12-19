@@ -79,6 +79,8 @@ try
     builder.Services.AddScoped<IEmailDispatchService, EmailDispatchService>();
     builder.Services.AddScoped<IEmailTemplateService, EmailTemplateService>();
     builder.Services.AddHostedService<EmailRetryHostedService>();
+    builder.Services.Configure<RetentionOptions>(builder.Configuration.GetSection(RetentionOptions.SectionName));
+    builder.Services.AddHostedService<EmailRetentionHostedService>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "EmailService");
     builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "EmailService");
     builder.Services.AddSpstRequestMetrics(builder.Configuration);

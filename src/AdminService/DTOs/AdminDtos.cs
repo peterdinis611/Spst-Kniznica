@@ -106,6 +106,22 @@ public sealed class BookingAttentionDto
     public DateTimeOffset DueDate { get; init; }
 }
 
+public sealed class AdminAlertsDto
+{
+    public string GeneratedAt { get; init; } = string.Empty;
+    public string Actor { get; init; } = string.Empty;
+    public int AlertCount { get; init; }
+    public IReadOnlyList<AdminAlertDto> Alerts { get; init; } = [];
+}
+
+public sealed class AdminAlertDto
+{
+    public string Severity { get; init; } = "warning";
+    public string Source { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+}
+
 public sealed class AdminProbeDto
 {
     public string GeneratedAt { get; init; } = string.Empty;

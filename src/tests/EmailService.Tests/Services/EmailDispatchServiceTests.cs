@@ -205,6 +205,37 @@ public class EmailDispatchServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PurgeOlderThanAsync_removes_stale_messages()
+    {
+        _db.Messages.AddRange(
+            new EmailMessageLog
+            {
+                Id = Guid.NewGuid(),
+                ToAddress = "a@spst.sk",
+                Subject = "old",
+                BodyText = "x",
+                Status = EmailDeliveryStatus.Sent,
+                CreatedAt = DateTimeOffset.UtcNow.AddDays(-200),
+            },
+            new EmailMessageLog
+            {
+                Id = Guid.NewGuid(),
+                ToAddress = "b@spst.sk",
+                Subject = "new",
+                BodyText = "x",
+                Status = EmailDeliveryStatus.Failed,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+        await _db.SaveChangesAsync();
+
+        var deleted = await _sut.PurgeOlderThanAsync(180);
+        deleted.Should().Be(1);
+        var status = await _sut.GetStatusAsync();
+        status.RecentCount.Should().Be(1);
+        status.FailedCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task ListRecentAsync_returns_newest_first_within_take()
     {
         _db.Messages.AddRange(

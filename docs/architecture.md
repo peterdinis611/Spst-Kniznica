@@ -55,15 +55,15 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | Service | Port | Responsibility |
 |---------|------|----------------|
 | GatewayService | 5200 | YARP, CORS, rate limit, `/health` · `/health/ready` · `/metrics` |
-| BookService | 5203 | Knihy, exempláre, import/export, ISBN |
+| BookService | 5203 | Knihy, exempláre, import/export, ISBN, inventúra |
 | CategoryService | 5204 | Kategórie |
 | MessagingService | 5205 | Kafka/Rabbit bridge, book↔category väzby |
 | CacheService | 5206 | Redis admin API |
 | AuthorService | 5207 | Autori (+ enrich) |
-| BookingService | 5208 | Výpožičky, waitlist, favorites, policy, outbox → Email/Book |
+| BookingService | 5208 | Výpožičky, waitlist, favorites, policy, reporty, história, outbox → Email/Book |
 | WorkersService | 5209 | Order queue + loan lifecycle (overdue / due-reminders) |
 | AuthService | 5210 | Entra profil / session pre FE |
-| AdminService | 5211 | Audit log store (InternalApi ingest) |
+| AdminService | 5211 | Audit log store (InternalApi ingest), ops alerty, retencia auditu |
 | EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek |
 | RoleService | 5213 | Lokálne priradenia Reader/Librarian/Admin (union s Entra claims) |
 | LogService | 5214 | Centrálne aplikačné logy (Serilog Warning+ ingest + admin query) |
@@ -123,7 +123,22 @@ Staff mutations: Entra roles / Staff policy on gateway & services
 ### Catalog read
 
 FE → BFF (alebo direct gateway GET) → YARP → Book / Author / Category.  
-Offset + cursor pagination; Redis cache na službách.
+Offset + cursor pagination; Redis cache na službách.  
+`?search=` delí viacslovný dopyt na tokeny (AND); diakritika ide cez `fold()`.
+
+### Inventúra
+
+Staff → `POST /api/books/inventory/sessions` → scan `…/scan` → `…/close` vráti chýbajúce / poškodené / neznáme kódy.
+
+### Reporty a história
+
+Staff → `GET /api/bookings/reports/summary|monthly`.  
+Čitateľ / staff → `GET /api/bookings/history`; učiteľ / staff → `GET /api/bookings/history/class`.
+
+### Retencia a alerty
+
+Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
+Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk).
 
 ### Checkout / return
 

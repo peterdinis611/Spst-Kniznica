@@ -382,20 +382,42 @@ public class BookRepository(BookDbContext db) : IBookRepository
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim();
-            var folded = TextFold.Fold(search);
+            var tokens = SearchTokens.Split(search);
             var normalizedSearchIsbn = NormalizeIsbn(search);
-            query = query.Where(b =>
-                EF.Functions.Like(SpstDbFunctions.Fold(b.Title), $"%{folded}%") ||
-                EF.Functions.Like(SpstDbFunctions.Fold(b.Author), $"%{folded}%") ||
-                (b.Subtitle != null && EF.Functions.Like(SpstDbFunctions.Fold(b.Subtitle), $"%{folded}%")) ||
-                (b.Isbn != null && (
-                    EF.Functions.Like(b.Isbn, $"%{search}%") ||
-                    (normalizedSearchIsbn != null && b.Isbn == normalizedSearchIsbn))) ||
-                (b.CategoryName != null &&
-                    EF.Functions.Like(SpstDbFunctions.Fold(b.CategoryName), $"%{folded}%")) ||
-                b.Copies.Any(c =>
-                    EF.Functions.Like(c.InventoryNumber, $"%{search}%") ||
-                    (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{search}%"))));
+
+            if (tokens.Count <= 1)
+            {
+                var folded = tokens.Count == 1 ? tokens[0] : TextFold.Fold(search);
+                query = query.Where(b =>
+                    EF.Functions.Like(SpstDbFunctions.Fold(b.Title), $"%{folded}%") ||
+                    EF.Functions.Like(SpstDbFunctions.Fold(b.Author), $"%{folded}%") ||
+                    (b.Subtitle != null && EF.Functions.Like(SpstDbFunctions.Fold(b.Subtitle), $"%{folded}%")) ||
+                    (b.Isbn != null && (
+                        EF.Functions.Like(b.Isbn, $"%{search}%") ||
+                        (normalizedSearchIsbn != null && b.Isbn == normalizedSearchIsbn))) ||
+                    (b.CategoryName != null &&
+                        EF.Functions.Like(SpstDbFunctions.Fold(b.CategoryName), $"%{folded}%")) ||
+                    b.Copies.Any(c =>
+                        EF.Functions.Like(c.InventoryNumber, $"%{search}%") ||
+                        (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{search}%"))));
+            }
+            else
+            {
+                foreach (var folded in tokens)
+                {
+                    var token = folded;
+                    query = query.Where(b =>
+                        EF.Functions.Like(SpstDbFunctions.Fold(b.Title), $"%{token}%") ||
+                        EF.Functions.Like(SpstDbFunctions.Fold(b.Author), $"%{token}%") ||
+                        (b.Subtitle != null && EF.Functions.Like(SpstDbFunctions.Fold(b.Subtitle), $"%{token}%")) ||
+                        (b.CategoryName != null &&
+                            EF.Functions.Like(SpstDbFunctions.Fold(b.CategoryName), $"%{token}%")) ||
+                        (b.Isbn != null && EF.Functions.Like(b.Isbn, $"%{token}%")) ||
+                        b.Copies.Any(c =>
+                            EF.Functions.Like(c.InventoryNumber, $"%{token}%") ||
+                            (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{token}%"))));
+                }
+            }
         }
 
         return query;

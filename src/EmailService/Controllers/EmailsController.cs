@@ -27,6 +27,20 @@ public class EmailsController(IEmailDispatchService emails, IAuditLogger audit) 
         CancellationToken cancellationToken = default)
         => Ok(await emails.ListRecentAsync(take, cancellationToken));
 
+    [HttpPost("purge")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(typeof(EmailPurgeResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<EmailPurgeResultDto>> Purge(
+        [FromQuery] int? keepDays,
+        CancellationToken cancellationToken)
+    {
+        var days = Math.Clamp(keepDays ?? 90, 7, 3650);
+        var deleted = await emails.PurgeOlderThanAsync(days, cancellationToken);
+        audit.StaffAction(User, "email.purge", "EmailMessage", "batch", new { deleted, days });
+        return Ok(new EmailPurgeResultDto { Deleted = deleted, KeepDays = days });
+    }
+
     [HttpGet("{id:guid}")]
     [Authorize(Policy = AuthPolicies.Staff)]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]

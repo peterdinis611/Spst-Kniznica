@@ -15,6 +15,19 @@ public sealed class ApplicationLogDto
     public string? PropertiesJson { get; init; }
 }
 
+public sealed class ApplicationLogStatsDto
+{
+    public int Total { get; init; }
+    public int Last24Hours { get; init; }
+    public int ErrorsLast24Hours { get; init; }
+}
+
+public sealed class PurgeResultDto
+{
+    public int Deleted { get; init; }
+    public int KeepDays { get; init; }
+}
+
 public sealed class ApplicationLogQuery : PagedQuery
 {
     public ApplicationLogQuery()

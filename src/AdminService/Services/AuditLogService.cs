@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Export;
+using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Pagination;
 
 namespace AdminService.Services;
@@ -114,6 +115,18 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
             PageSize = query.PageSize,
             TotalCount = total,
         };
+    }
+
+    public Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken = default)
+    {
+        var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Clamp(keepDays, 7, 3650));
+        return OlderThanDelete.ByTimestampAsync(
+            db,
+            db.AuditLogs,
+            (q, cut) => q.Where(x => x.OccurredAt < cut),
+            x => x.OccurredAt,
+            cutoff,
+            cancellationToken);
     }
 
     public async Task<AuditLogDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

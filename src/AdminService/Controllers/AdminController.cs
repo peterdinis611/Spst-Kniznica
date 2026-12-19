@@ -12,7 +12,8 @@ namespace AdminService.Controllers;
 [Authorize(Policy = AuthPolicies.Staff)]
 public class AdminController(
     AdminDashboardService dashboard,
-    AdminOverviewService overview) : ControllerBase
+    AdminOverviewService overview,
+    AdminAlertService alerts) : ControllerBase
 {
     /// <summary>Health overview of sibling services (with latency).</summary>
     [HttpGet("dashboard")]
@@ -52,6 +53,11 @@ public class AdminController(
     public async Task<ActionResult<IReadOnlyList<BookingAttentionDto>>> Attention(
         CancellationToken cancellationToken)
         => Ok(await overview.GetAttentionAsync(cancellationToken));
+
+    [HttpGet("alerts")]
+    [ProducesResponseType(typeof(AdminAlertsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AdminAlertsDto>> Alerts(CancellationToken cancellationToken)
+        => Ok(await alerts.GetAlertsAsync(User, cancellationToken));
 
     [HttpGet("whoami")]
     public ActionResult<object> WhoAmI()

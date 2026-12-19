@@ -10,6 +10,7 @@ public static class BookIntegrationsSchema
         await db.Database.ExecuteSqlRawAsync(
             """CREATE INDEX IF NOT EXISTS "IX_Books_Title" ON "Books" ("Title");""",
             cancellationToken);
+        await EnsureInventoryTablesAsync(db, cancellationToken);
 
         // PostgreSQL schema comes from EF migrations — skip SQLite PRAGMA patches.
         if (SqliteGuidNormalize.IsNpgsql(db))
@@ -42,6 +43,77 @@ public static class BookIntegrationsSchema
                 ("BookCopies", "Id"),
                 ("BookCopies", "BookId"),
             ],
+            cancellationToken);
+    }
+
+    private static async Task EnsureInventoryTablesAsync(
+        BookDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (SqliteGuidNormalize.IsNpgsql(db))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "InventorySessions" (
+                    "Id" uuid NOT NULL,
+                    "StartedAt" timestamp with time zone NOT NULL,
+                    "ClosedAt" timestamp with time zone NULL,
+                    "StartedBy" character varying(200) NOT NULL,
+                    "Notes" character varying(500) NULL,
+                    CONSTRAINT "PK_InventorySessions" PRIMARY KEY ("Id")
+                );
+                """,
+                cancellationToken);
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "InventoryScans" (
+                    "Id" uuid NOT NULL,
+                    "SessionId" uuid NOT NULL,
+                    "CopyId" uuid NULL,
+                    "Code" character varying(64) NOT NULL,
+                    "Result" character varying(20) NOT NULL,
+                    "ScannedAt" timestamp with time zone NOT NULL,
+                    CONSTRAINT "PK_InventoryScans" PRIMARY KEY ("Id"),
+                    CONSTRAINT "FK_InventoryScans_InventorySessions_SessionId"
+                        FOREIGN KEY ("SessionId") REFERENCES "InventorySessions" ("Id") ON DELETE CASCADE
+                );
+                """,
+                cancellationToken);
+        }
+        else
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "InventorySessions" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_InventorySessions" PRIMARY KEY,
+                    "StartedAt" TEXT NOT NULL,
+                    "ClosedAt" TEXT NULL,
+                    "StartedBy" TEXT NOT NULL,
+                    "Notes" TEXT NULL
+                );
+                """,
+                cancellationToken);
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "InventoryScans" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_InventoryScans" PRIMARY KEY,
+                    "SessionId" TEXT NOT NULL,
+                    "CopyId" TEXT NULL,
+                    "Code" TEXT NOT NULL,
+                    "Result" TEXT NOT NULL,
+                    "ScannedAt" TEXT NOT NULL,
+                    CONSTRAINT "FK_InventoryScans_InventorySessions_SessionId"
+                        FOREIGN KEY ("SessionId") REFERENCES "InventorySessions" ("Id") ON DELETE CASCADE
+                );
+                """,
+                cancellationToken);
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_InventorySessions_StartedAt" ON "InventorySessions" ("StartedAt");""",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_InventoryScans_SessionId" ON "InventoryScans" ("SessionId");""",
             cancellationToken);
     }
 
