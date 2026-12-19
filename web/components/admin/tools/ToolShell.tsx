@@ -15,7 +15,7 @@ export function ToolShell({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6 p-4 md:p-8">
       <Title title={title} />
       <header className="border-b border-rule pb-5 dark:border-white/10">
         <p className="font-mono text-[10px] tracking-[0.22em] text-sage uppercase">

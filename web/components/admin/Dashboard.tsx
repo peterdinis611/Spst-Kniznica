@@ -10,6 +10,7 @@ import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { useAdminAlerts, useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
 import { hasAdminRole } from "@/lib/admin/roles";
+import type { AdminAlert } from "@/lib/admin/staff-ops";
 import {
   BOOKING_STATUS_LABEL,
   normalizeBookingStatus,
@@ -394,7 +395,7 @@ export function AdminDashboardPanels({
   isFetching?: boolean;
   error?: string | null;
   onRefresh?: () => void;
-  alerts?: Array<{ severity: string; source: string; code: string; message: string }>;
+  alerts?: AdminAlert[];
   alertCount?: number;
 }) {
   return (
@@ -525,7 +526,7 @@ export function AdminDashboardPanels({
           <ul className="mt-2 space-y-1">
             {alerts.slice(0, 4).map((alert) => (
               <li key={`${alert.code}-${alert.source}`} className="text-sm text-ink">
-                {alert.message}
+                {alert.title?.trim() || alert.message}
               </li>
             ))}
           </ul>

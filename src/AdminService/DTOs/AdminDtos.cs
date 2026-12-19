@@ -111,7 +111,32 @@ public sealed class AdminAlertsDto
     public string GeneratedAt { get; init; } = string.Empty;
     public string Actor { get; init; } = string.Empty;
     public int AlertCount { get; init; }
+    public AdminAlertOverviewDto Overview { get; init; } = new();
     public IReadOnlyList<AdminAlertDto> Alerts { get; init; } = [];
+}
+
+public sealed class AdminAlertOverviewDto
+{
+    public int HealthyCount { get; init; }
+    public int UnhealthyCount { get; init; }
+    public bool? EmailsAvailable { get; init; }
+    public bool? SmtpEnabled { get; init; }
+    public string? EmailHost { get; init; }
+    public int? EmailPort { get; init; }
+    public int? EmailRecentCount { get; init; }
+    public int? FailedEmailCount { get; init; }
+    public bool? LogsAvailable { get; init; }
+    public int? LogTotal { get; init; }
+    public int? LogLast24Hours { get; init; }
+    public int? ErrorsLast24Hours { get; init; }
+    public int LogErrorWarningThreshold { get; init; }
+    public int LogErrorCriticalThreshold { get; init; }
+    public string? DiskName { get; init; }
+    public double? DiskFreeRatio { get; init; }
+    public long? DiskFreeBytes { get; init; }
+    public long? DiskTotalBytes { get; init; }
+    public double MinFreeDiskRatio { get; init; }
+    public double CriticalFreeDiskRatio { get; init; }
 }
 
 public sealed class AdminAlertDto
@@ -119,7 +144,28 @@ public sealed class AdminAlertDto
     public string Severity { get; init; } = "warning";
     public string Source { get; init; } = string.Empty;
     public string Code { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
     public string Message { get; init; } = string.Empty;
+    public string? Href { get; init; }
+    public IReadOnlyList<AdminAlertFactDto> Facts { get; init; } = [];
+    public IReadOnlyList<AdminAlertSampleDto> Samples { get; init; } = [];
+}
+
+public sealed class AdminAlertFactDto
+{
+    public string Label { get; init; } = string.Empty;
+    public string Value { get; init; } = string.Empty;
+}
+
+public sealed class AdminAlertSampleDto
+{
+    public Guid Id { get; init; }
+    public string OccurredAt { get; init; } = string.Empty;
+    public string Level { get; init; } = string.Empty;
+    public string? Source { get; init; }
+    public string Message { get; init; } = string.Empty;
+    public string? TraceId { get; init; }
+    public string? Exception { get; init; }
 }
 
 public sealed class AdminProbeDto

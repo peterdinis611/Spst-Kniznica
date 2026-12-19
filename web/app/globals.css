@@ -846,6 +846,14 @@ html.christmas *::-webkit-scrollbar-corner {
   max-width: 100vw;
 }
 
+.admin-shell .RaLayout-root,
+.admin-shell .RaLayout-appFrame,
+.admin-shell .RaLayout-contentWithSidebar,
+.admin-shell .RaLayout-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 640px) {
   .admin-shell .RaLayout-content,
   .admin-shell .RaLayout-appFrame {

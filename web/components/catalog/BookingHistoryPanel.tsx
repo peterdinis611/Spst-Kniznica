@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Input } from "@/components/ui/input";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import { formatDeskDate } from "@/lib/bookings/format";
 import { BOOKING_STATUS_LABEL } from "@/lib/bookings/status";
@@ -29,8 +30,13 @@ export function BookingHistoryPanel({
   const [mode, setMode] = useState<"mine" | "class">(
     canReadClassLoans && !canManageDesk ? "class" : "mine",
   );
+  const [staffClass, setStaffClass] = useState(className ?? "");
   const [history, setHistory] = useState<BookingHistory | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (className?.trim()) setStaffClass(className);
+  }, [className]);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,16 +46,19 @@ export function BookingHistoryPanel({
           entraEnabled,
           getAccessToken,
         });
-        if (mode === "class" && canManageDesk && !className?.trim()) {
+        const resolvedClass = canManageDesk
+          ? staffClass.trim()
+          : className?.trim() || undefined;
+        if (mode === "class" && canManageDesk && !resolvedClass) {
           setHistory(null);
-          setError("Zadajte triedu vo filtri pultu.");
+          setError("Zadajte triedu, napríklad 3.A.");
           return;
         }
         const result =
           mode === "class"
             ? await klass.executeAsync({
                 accessToken,
-                className: canManageDesk ? className?.trim() || undefined : undefined,
+                className: canManageDesk ? resolvedClass : undefined,
               })
             : await reader.executeAsync({ accessToken });
         if (cancelled) return;
@@ -68,9 +77,9 @@ export function BookingHistoryPanel({
     return () => {
       cancelled = true;
     };
-    // Load when the reader switches mine/class or the staff class filter changes.
+    // Load when the reader switches mine/class or the staff class changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, className, canManageDesk, entraEnabled]);
+  }, [mode, className, staffClass, canManageDesk, entraEnabled]);
 
   return (
     <section
@@ -90,7 +99,16 @@ export function BookingHistoryPanel({
           </h2>
         </div>
         {canReadClassLoans ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "class" && canManageDesk ? (
+              <Input
+                value={staffClass}
+                onChange={(event) => setStaffClass(event.target.value)}
+                placeholder="Trieda (napr. 3.A)"
+                aria-label="Trieda pre históriu"
+                className="h-9 w-[9.5rem] rounded-none border-rule bg-paper-deep px-3 text-sm dark:border-white/15"
+              />
+            ) : null}
             <button
               type="button"
               className={
@@ -151,6 +169,13 @@ export function BookingHistoryPanel({
               </dd>
             </div>
           </dl>
+          {history.items.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {mode === "class"
+                ? "Trieda zatiaľ nemá žiadne výpožičky."
+                : "Zatiaľ nemáte žiadne výpožičky."}
+            </p>
+          ) : (
           <ol className="mt-4 divide-y divide-rule dark:divide-white/10">
             {history.items.slice(0, 8).map((item) => (
               <li key={item.id} className="flex items-baseline justify-between gap-3 py-3">
@@ -169,6 +194,7 @@ export function BookingHistoryPanel({
               </li>
             ))}
           </ol>
+          )}
         </>
       ) : !error ? (
         <p className="mt-4 text-sm text-muted-foreground">Načítavam históriu…</p>

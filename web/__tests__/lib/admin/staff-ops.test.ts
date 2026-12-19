@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clampKeepDays } from "@/lib/admin/staff-ops";
+import {
+  alertCanOpen,
+  alertHeadline,
+  clampKeepDays,
+  formatAlertBytes,
+  formatAlertPercent,
+} from "@/lib/admin/staff-ops";
 import { mapBookingHistory } from "@/lib/bookings/history-map";
 import { isAdminHttpStatus } from "@/lib/admin/http";
 
@@ -36,6 +42,43 @@ describe("mapBookingHistory", () => {
     expect(mapped.className).toBe("3.A");
     expect(mapped.items[0]?.borrowerName).toBe("Eva");
     expect(mapped.items[0]?.status).toBe(1);
+  });
+});
+
+describe("alertHeadline", () => {
+  it("prefers Slovak title over the short message", () => {
+    expect(
+      alertHeadline({
+        title: "Chybové záznamy v logoch",
+        message: "Za posledných 24 hodín pribudlo 30 chybových záznamov.",
+      }),
+    ).toBe("Chybové záznamy v logoch");
+    expect(alertHeadline({ message: "Free disk 1% on /" })).toBe(
+      "Free disk 1% on /",
+    );
+  });
+});
+
+describe("formatAlertBytes", () => {
+  it("formats host disk space in Slovak units", () => {
+    expect(formatAlertBytes(512)).toBe("512 B");
+    expect(formatAlertBytes(8 * 1024 * 1024 * 1024)).toMatch(/8\s?GB|8,0\s?GB/);
+  });
+});
+
+describe("formatAlertPercent", () => {
+  it("rounds disk ratio for the alerts panel", () => {
+    expect(formatAlertPercent(0.01)).toBe("1 %");
+    expect(formatAlertPercent(0.08)).toBe("8 %");
+  });
+});
+
+describe("alertCanOpen", () => {
+  it("keeps application logs behind the admin role", () => {
+    expect(alertCanOpen("/logs", false)).toBe(false);
+    expect(alertCanOpen("/logs", true)).toBe(true);
+    expect(alertCanOpen("/tools/health", false)).toBe(true);
+    expect(alertCanOpen(undefined, true)).toBe(false);
   });
 });
 

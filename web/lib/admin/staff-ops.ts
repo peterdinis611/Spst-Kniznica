@@ -66,19 +66,88 @@ export type BookingMonthlyReport = {
 
 export type { BookingHistory };
 
+export type AdminAlertFact = {
+  label: string;
+  value: string;
+};
+
+export type AdminAlertSample = {
+  id: string;
+  occurredAt: string;
+  level: string;
+  source?: string | null;
+  message: string;
+  traceId?: string | null;
+  exception?: string | null;
+};
+
 export type AdminAlert = {
   severity: string;
   source: string;
   code: string;
+  title?: string;
   message: string;
+  href?: string | null;
+  facts?: AdminAlertFact[];
+  samples?: AdminAlertSample[];
+};
+
+export type AdminAlertOverview = {
+  healthyCount: number;
+  unhealthyCount: number;
+  emailsAvailable?: boolean | null;
+  smtpEnabled?: boolean | null;
+  emailHost?: string | null;
+  emailPort?: number | null;
+  emailRecentCount?: number | null;
+  failedEmailCount?: number | null;
+  logsAvailable?: boolean | null;
+  logTotal?: number | null;
+  logLast24Hours?: number | null;
+  errorsLast24Hours?: number | null;
+  logErrorWarningThreshold: number;
+  logErrorCriticalThreshold: number;
+  diskName?: string | null;
+  diskFreeRatio?: number | null;
+  diskFreeBytes?: number | null;
+  diskTotalBytes?: number | null;
+  minFreeDiskRatio: number;
+  criticalFreeDiskRatio: number;
 };
 
 export type AdminAlerts = {
   generatedAt: string;
   actor: string;
   alertCount: number;
+  overview?: AdminAlertOverview;
   alerts: AdminAlert[];
 };
+
+export function alertHeadline(alert: Pick<AdminAlert, "title" | "message">): string {
+  const title = alert.title?.trim();
+  return title && title.length > 0 ? title : alert.message;
+}
+
+export function alertCanOpen(href: string | null | undefined, isAdmin: boolean): boolean {
+  if (!href) return false;
+  if (href === "/logs" || href.startsWith("/logs/")) return isAdmin;
+  return true;
+}
+
+export function formatAlertBytes(bytes: number): string {
+  const units = ["B", "kB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toLocaleString("sk-SK", { maximumFractionDigits: 1 })} ${units[unit]}`;
+}
+
+export function formatAlertPercent(ratio: number): string {
+  return `${Math.round(ratio * 100).toLocaleString("sk-SK")} %`;
+}
 
 export type ApplicationLogStats = {
   total: number;
@@ -169,8 +238,16 @@ export async function fetchClassBookingHistory(className?: string) {
   return mapBookingHistory(raw);
 }
 
-export function fetchAdminAlerts() {
-  return adminHttp<AdminAlerts>("/api/admin/alerts");
+export async function fetchAdminAlerts(): Promise<AdminAlerts> {
+  const data = await adminHttp<AdminAlerts>("/api/admin/alerts");
+  return {
+    ...data,
+    alerts: (data.alerts ?? []).map((alert) => ({
+      ...alert,
+      facts: alert.facts ?? [],
+      samples: alert.samples ?? [],
+    })),
+  };
 }
 
 export function fetchLogStats() {
