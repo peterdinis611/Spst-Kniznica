@@ -80,6 +80,53 @@ export function bffPost(
   );
 }
 
+/** GET against a direct service origin (no gateway). */
+export function directGet(
+  baseUrl: string,
+  path: string,
+  name?: string,
+  opts: RequestOpts = {},
+): ApiResponse {
+  const url = `${baseUrl.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
+  return http.get(url, {
+    headers: authHeaders(opts.headers),
+    tags: { name: name || path },
+    ...opts,
+  });
+}
+
+export function directPost(
+  baseUrl: string,
+  path: string,
+  body: unknown,
+  name?: string,
+  opts: RequestOpts = {},
+): ApiResponse {
+  const url = `${baseUrl.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
+  return http.post(
+    url,
+    typeof body === "string" ? body : JSON.stringify(body ?? {}),
+    {
+      headers: authHeaders(opts.headers),
+      tags: { name: name || path },
+      ...opts,
+    },
+  );
+}
+
+/** Parallel health probes against many service origins. */
+export function batchHealth(
+  targets: Array<{ url: string; name: string }>,
+): ApiResponse[] {
+  const payloads = targets.map(({ url, name }) => [
+    "GET",
+    `${url.replace(/\/$/, "")}/health`,
+    null,
+    { headers: authHeaders({ Accept: "application/json" }), tags: { name } },
+  ]);
+  return http.batch(payloads as Parameters<typeof http.batch>[0]) as ApiResponse[];
+}
+
 export function expectOk(res: ApiResponse, label = "ok"): boolean {
   return check(res, {
     [`${label} 2xx`]: (r) => r.status >= 200 && r.status < 300,

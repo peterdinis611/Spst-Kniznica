@@ -30,6 +30,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(
         builder.Configuration,
         builder.Environment,
@@ -64,8 +65,11 @@ try
         app.Environment.EnvironmentName,
         app.Configuration.GetValue("Entra:Enabled", false));
 
-    await app.Services.MigrateSpstDatabaseAsync<AdminDbContext>("AdminService");
+    await app.Services.MigrateSpstDatabaseAsync<AdminDbContext>(
+        "AdminService",
+        async (db, ct) => await AdminSchema.EnsureAsync(db, ct));
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();

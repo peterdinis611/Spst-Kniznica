@@ -4,6 +4,7 @@ using BookingService.Exceptions;
 using BookingService.Interfaces;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Pagination;
 
 namespace BookingService.Repositories;
@@ -71,16 +72,18 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
                 (b.Notes != null && EF.Functions.Like(b.Notes, $"%{search}%")));
         }
 
-        // Non-date sorts stay in SQL. DateTimeOffset sorts: filter in SQL, sort/page in memory
-        // (EF SQLite cannot translate DateTimeOffset ORDER BY / UtcTicks).
+        // Non-date sorts stay in SQL. DateTimeOffset sorts: Npgsql ORDER BY in SQL;
+        // SQLite sorts slim keys in memory, then loads only the requested page.
         var sortKey = filter.SortBy.Trim().ToLowerInvariant();
         var dateSort = sortKey is "reservedat" or "borrowedat" or "createdat" or "updatedat" or "duedate"
             or "" or "due";
+        var totalCount = await query.CountAsync(cancellationToken);
 
-        if (!dateSort)
+        if (!dateSort || db.Database.CanOrderByDateTimeOffset())
         {
-            var totalCount = await query.CountAsync(cancellationToken);
-            query = ApplySqlSort(query, sortKey, filter.IsDescending);
+            query = dateSort
+                ? ApplySqlDateSort(query, sortKey, filter.IsDescending)
+                : ApplySqlSort(query, sortKey, filter.IsDescending);
             var items = await query
                 .Skip((filter.Page - 1) * filter.PageSize)
                 .Take(filter.PageSize)
@@ -94,17 +97,38 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             };
         }
 
-        var filtered = await query.ToListAsync(cancellationToken);
-        var sorted = SortDatesInMemory(filtered, sortKey, filter.IsDescending);
+        var keys = await query
+            .Select(b => new
+            {
+                b.Id,
+                b.ReservedAt,
+                b.BorrowedAt,
+                b.CreatedAt,
+                b.UpdatedAt,
+                b.DueDate,
+            })
+            .ToListAsync(cancellationToken);
+        var pageIds = SortDateKeys(
+                keys.Select(b => new BookingDateKey(
+                    b.Id,
+                    b.ReservedAt,
+                    b.BorrowedAt,
+                    b.CreatedAt,
+                    b.UpdatedAt,
+                    b.DueDate)).ToList(),
+                sortKey,
+                filter.IsDescending)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(k => k.Id)
+            .ToList();
+
         return new PagedResult<Booking>
         {
-            Items = sorted
-                .Skip((filter.Page - 1) * filter.PageSize)
-                .Take(filter.PageSize)
-                .ToList(),
+            Items = await LoadByIdsAsync(pageIds, cancellationToken),
             Page = filter.Page,
             PageSize = filter.PageSize,
-            TotalCount = sorted.Count
+            TotalCount = totalCount
         };
     }
 
@@ -126,12 +150,43 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             _ => query.OrderBy(b => b.Id),
         };
 
-    private static List<Booking> SortDatesInMemory(
-        IReadOnlyList<Booking> items,
+    private static IQueryable<Booking> ApplySqlDateSort(
+        IQueryable<Booking> query,
+        string sortBy,
+        bool descending)
+        => sortBy switch
+        {
+            "reservedat" => descending
+                ? query.OrderByDescending(b => b.ReservedAt)
+                : query.OrderBy(b => b.ReservedAt),
+            "borrowedat" => descending
+                ? query.OrderByDescending(b => b.BorrowedAt)
+                : query.OrderBy(b => b.BorrowedAt),
+            "createdat" => descending
+                ? query.OrderByDescending(b => b.CreatedAt)
+                : query.OrderBy(b => b.CreatedAt),
+            "updatedat" => descending
+                ? query.OrderByDescending(b => b.UpdatedAt)
+                : query.OrderBy(b => b.UpdatedAt),
+            _ => descending
+                ? query.OrderByDescending(b => b.DueDate)
+                : query.OrderBy(b => b.DueDate),
+        };
+
+    private readonly record struct BookingDateKey(
+        Guid Id,
+        DateTimeOffset ReservedAt,
+        DateTimeOffset? BorrowedAt,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset UpdatedAt,
+        DateTimeOffset DueDate);
+
+    private static List<BookingDateKey> SortDateKeys(
+        IReadOnlyList<BookingDateKey> items,
         string sortBy,
         bool descending)
     {
-        Func<Booking, long> key = sortBy switch
+        Func<BookingDateKey, long> key = sortBy switch
         {
             "reservedat" => b => b.ReservedAt.UtcTicks,
             "borrowedat" => b => b.BorrowedAt?.UtcTicks ?? long.MinValue,
@@ -143,6 +198,26 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         return descending
             ? items.OrderByDescending(key).ToList()
             : items.OrderBy(key).ToList();
+    }
+
+    private async Task<List<Booking>> LoadByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.Bookings.AsNoTracking()
+            .Where(b => ids.Contains(b.Id))
+            .ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(b => b.Id);
+        return ids
+            .Select(id => byId.TryGetValue(id, out var row) ? row : null)
+            .Where(b => b is not null)
+            .Cast<Booking>()
+            .ToList();
     }
 
     public Task<Booking?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -282,9 +357,15 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         DateTimeOffset asOfUtc,
         CancellationToken cancellationToken = default)
     {
-        var items = await db.Bookings
-            .Where(b => b.Status == BookingStatus.Active)
-            .ToListAsync(cancellationToken);
+        var query = db.Bookings.Where(b => b.Status == BookingStatus.Active);
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            return await query
+                .Where(b => b.DueDate < asOfUtc)
+                .ToListAsync(cancellationToken);
+        }
+
+        var items = await query.ToListAsync(cancellationToken);
         return items.Where(b => b.DueDate < asOfUtc).ToList();
     }
 
@@ -293,9 +374,18 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         DateTimeOffset toUtc,
         CancellationToken cancellationToken = default)
     {
-        var items = await db.Bookings
-            .Where(b => b.Status == BookingStatus.Active || b.Status == BookingStatus.Reserved)
-            .ToListAsync(cancellationToken);
+        var query = db.Bookings
+            .Where(b => b.Status == BookingStatus.Active || b.Status == BookingStatus.Reserved);
+
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            return await query
+                .Where(b => b.DueDate >= fromUtc && b.DueDate <= toUtc)
+                .OrderBy(b => b.DueDate)
+                .ToListAsync(cancellationToken);
+        }
+
+        var items = await query.ToListAsync(cancellationToken);
         return items
             .Where(b => b.DueDate >= fromUtc && b.DueDate <= toUtc)
             .OrderBy(b => b.DueDate)

@@ -130,6 +130,38 @@ public class BookingRepositoryTests : IAsyncLifetime
         page.Items[0].DueDate.Should().Be(DateTimeOffset.Parse("2026-11-02T00:00:00Z"));
     }
 
+    [Fact]
+    public async Task ListActivePastDueAsync_returns_only_overdue_active_loans()
+    {
+        var asOf = DateTimeOffset.Parse("2026-11-10T00:00:00Z");
+        await SeedAsync(
+            Booking(status: BookingStatus.Active, due: asOf.AddDays(-2)),
+            Booking(status: BookingStatus.Active, due: asOf.AddDays(2)),
+            Booking(status: BookingStatus.Reserved, due: asOf.AddDays(-3)));
+
+        var overdue = await _sut.ListActivePastDueAsync(asOf);
+
+        overdue.Should().ContainSingle()
+            .Which.DueDate.Should().Be(asOf.AddDays(-2));
+    }
+
+    [Fact]
+    public async Task ListDueSoonAsync_filters_window_and_orders_by_due_date()
+    {
+        var from = DateTimeOffset.Parse("2026-11-10T00:00:00Z");
+        var to = from.AddDays(3);
+        await SeedAsync(
+            Booking(status: BookingStatus.Active, due: from.AddDays(2)),
+            Booking(status: BookingStatus.Reserved, due: from.AddHours(4)),
+            Booking(status: BookingStatus.Active, due: to.AddDays(2)),
+            Booking(status: BookingStatus.Returned, due: from.AddDays(1)));
+
+        var dueSoon = await _sut.ListDueSoonAsync(from, to);
+
+        dueSoon.Should().HaveCount(2);
+        dueSoon.Select(b => b.DueDate).Should().BeInAscendingOrder();
+    }
+
     private async Task SeedAsync(params Booking[] bookings)
     {
         _db.Bookings.AddRange(bookings);

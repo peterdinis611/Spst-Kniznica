@@ -3,6 +3,7 @@ using AdminService.DTOs;
 using AdminService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Pagination;
 
@@ -56,57 +57,59 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
         CancellationToken cancellationToken = default)
     {
         query.Normalize();
+        var q = Filter(query);
+        var total = await q.CountAsync(cancellationToken);
+        var sortKey = query.SortBy.Trim().ToLowerInvariant();
+        var dateSort = sortKey is "" or "occurredat" or "id";
 
-        var q = db.AuditLogs.AsNoTracking().AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(query.Action))
+        if (!dateSort || db.Database.CanOrderByDateTimeOffset())
         {
-            var action = query.Action.Trim();
-            q = q.Where(x => x.Action == action);
+            var ordered = ApplySqlSort(q, sortKey, query.IsDescending);
+            var pageItems = await ordered
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return new PagedResult<AuditLogDto>
+            {
+                Items = pageItems.Select(Map).ToList(),
+                Page = query.Page,
+                PageSize = query.PageSize,
+                TotalCount = total,
+            };
         }
 
-        if (!string.IsNullOrWhiteSpace(query.EntityType))
-        {
-            var type = query.EntityType.Trim();
-            q = q.Where(x => x.EntityType == type);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.ActorEmail))
-        {
-            var email = query.ActorEmail.Trim().ToLowerInvariant();
-            q = q.Where(x => x.ActorEmail != null && x.ActorEmail.ToLower() == email);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.SourceService))
-        {
-            var source = query.SourceService.Trim();
-            q = q.Where(x => x.SourceService == source);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var search = query.Search;
-            q = q.Where(x =>
-                EF.Functions.Like(x.Action, $"%{search}%") ||
-                EF.Functions.Like(x.EntityType, $"%{search}%") ||
-                EF.Functions.Like(x.EntityId, $"%{search}%") ||
-                (x.ActorEmail != null && EF.Functions.Like(x.ActorEmail, $"%{search}%")) ||
-                (x.ActorName != null && EF.Functions.Like(x.ActorName, $"%{search}%")) ||
-                (x.SourceService != null && EF.Functions.Like(x.SourceService, $"%{search}%")));
-        }
-
-        var items = await q.ToListAsync(cancellationToken);
-        var sorted = Sort(items, query.SortBy, query.IsDescending);
-        var total = sorted.Count;
-        var pageItems = sorted
+        var keys = await q
+            .Select(x => new
+            {
+                x.Id,
+                x.OccurredAt,
+                x.Action,
+                x.EntityType,
+                x.EntityId,
+                x.ActorEmail,
+                x.SourceService,
+            })
+            .ToListAsync(cancellationToken);
+        var pageIds = SortKeys(
+                keys.Select(x => new AuditSortKey(
+                    x.Id,
+                    x.OccurredAt,
+                    x.Action,
+                    x.EntityType,
+                    x.EntityId,
+                    x.ActorEmail,
+                    x.SourceService)).ToList(),
+                query.SortBy,
+                query.IsDescending)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(Map)
+            .Select(x => x.Id)
             .ToList();
 
         return new PagedResult<AuditLogDto>
         {
-            Items = pageItems,
+            Items = await LoadMappedAsync(pageIds, cancellationToken),
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = total,
@@ -126,7 +129,76 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
     {
         query.Normalize();
         take = Math.Clamp(take, 1, ExportLimits.MaxTake);
+        var q = Filter(query);
 
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            var rows = await q
+                .OrderByDescending(x => x.OccurredAt)
+                .Take(take)
+                .ToListAsync(cancellationToken);
+            return rows.Select(Map).ToList();
+        }
+
+        var keys = await q
+            .Select(x => new { x.Id, x.OccurredAt })
+            .ToListAsync(cancellationToken);
+        var pageIds = keys
+            .OrderByDescending(x => x.OccurredAt)
+            .Take(take)
+            .Select(x => x.Id)
+            .ToList();
+        return await LoadMappedAsync(pageIds, cancellationToken);
+    }
+
+    private async Task<List<AuditLogDto>> LoadMappedAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.AuditLogs.AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(x => x.Id);
+        return ids
+            .Select(id => byId.TryGetValue(id, out var row) ? Map(row) : null)
+            .Where(x => x is not null)
+            .Cast<AuditLogDto>()
+            .ToList();
+    }
+
+    private readonly record struct AuditSortKey(
+        Guid Id,
+        DateTimeOffset OccurredAt,
+        string Action,
+        string EntityType,
+        string EntityId,
+        string? ActorEmail,
+        string? SourceService);
+
+    private static List<AuditSortKey> SortKeys(IReadOnlyList<AuditSortKey> items, string sortBy, bool desc)
+    {
+        Func<AuditSortKey, IComparable> key = sortBy.Trim().ToLowerInvariant() switch
+        {
+            "action" => x => x.Action,
+            "entitytype" => x => x.EntityType,
+            "entityid" => x => x.EntityId,
+            "actoremail" => x => x.ActorEmail ?? string.Empty,
+            "sourceservice" => x => x.SourceService ?? string.Empty,
+            _ => x => x.OccurredAt.UtcTicks,
+        };
+
+        return desc
+            ? items.OrderByDescending(key).ToList()
+            : items.OrderBy(key).ToList();
+    }
+
+    private IQueryable<AuditLog> Filter(AuditLogQuery query)
+    {
         var q = db.AuditLogs.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(query.Action))
@@ -165,31 +237,25 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
                 (x.SourceService != null && EF.Functions.Like(x.SourceService, $"%{search}%")));
         }
 
-        // SQLite EF cannot translate DateTimeOffset ORDER BY — sort/take on the client.
-        var items = await q.ToListAsync(cancellationToken);
-        return items
-            .OrderByDescending(x => x.OccurredAt)
-            .Take(take)
-            .Select(Map)
-            .ToList();
+        return q;
     }
 
-    private static List<AuditLog> Sort(IReadOnlyList<AuditLog> items, string sortBy, bool desc)
-    {
-        Func<AuditLog, IComparable> key = sortBy.Trim().ToLowerInvariant() switch
+    private static IQueryable<AuditLog> ApplySqlSort(IQueryable<AuditLog> query, string sortBy, bool desc)
+        => sortBy switch
         {
-            "action" => x => x.Action,
-            "entitytype" => x => x.EntityType,
-            "entityid" => x => x.EntityId,
-            "actoremail" => x => x.ActorEmail ?? string.Empty,
-            "sourceservice" => x => x.SourceService ?? string.Empty,
-            _ => x => x.OccurredAt.UtcTicks,
+            "action" => desc ? query.OrderByDescending(x => x.Action) : query.OrderBy(x => x.Action),
+            "entitytype" => desc ? query.OrderByDescending(x => x.EntityType) : query.OrderBy(x => x.EntityType),
+            "entityid" => desc ? query.OrderByDescending(x => x.EntityId) : query.OrderBy(x => x.EntityId),
+            "actoremail" => desc
+                ? query.OrderByDescending(x => x.ActorEmail)
+                : query.OrderBy(x => x.ActorEmail),
+            "sourceservice" => desc
+                ? query.OrderByDescending(x => x.SourceService)
+                : query.OrderBy(x => x.SourceService),
+            _ => desc
+                ? query.OrderByDescending(x => x.OccurredAt)
+                : query.OrderBy(x => x.OccurredAt),
         };
-
-        return desc
-            ? items.OrderByDescending(key).ToList()
-            : items.OrderBy(key).ToList();
-    }
 
     private static AuditLogDto Map(AuditLog x) => new()
     {

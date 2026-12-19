@@ -169,15 +169,20 @@ Ak `dotnet build` hlási `FAILED` s **0 chýbami**, ide typicky o zamknuté DLL 
 
 ## Záťažové testy
 
-k6 scenáre proti gateway (`load/`, vyžaduje `brew install k6` + bežiaci stack):
+k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install k6` + bežiaci stack):
 
 ```bash
 ./start.sh --detach
-./scripts/load-test.sh try      # Next + BFF (~45 s)
-./scripts/load-test.sh catalog  # browse load
+./scripts/load-test.sh try              # Next + BFF (~45 s)
+./scripts/load-test.sh catalog          # browse load cez gateway
+./scripts/load-test.sh backend          # priamy load na Book/Author/Category
+./scripts/load-test.sh backend-health   # /health všetkých služieb
+./scripts/load-test.sh backend-search   # search priamo na služby
+./scripts/load-test.sh backend-ops      # bookings / audit / logs / emails
 # Prod-like Redis limity (429):
 ./start.sh --detach --loadtest
 ./scripts/load-test.sh stress
+./scripts/load-test.sh backend-stress
 ```
 
 Padnutá služba na jednom stroji: `./scripts/restart-unhealthy.sh`  

@@ -76,6 +76,32 @@ public class ApplicationLogServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SearchAsync_pages_and_keeps_total()
+    {
+        await _sut.IngestBatchAsync(new IngestLogBatchRequest
+        {
+            Entries =
+            [
+                new() { Level = "Warning", Message = "a", SourceService = "BookService" },
+                new() { Level = "Warning", Message = "b", SourceService = "BookService" },
+                new() { Level = "Warning", Message = "c", SourceService = "BookService" },
+            ],
+        });
+
+        var page = await _sut.SearchAsync(new ApplicationLogQuery
+        {
+            Level = "Warning",
+            Page = 2,
+            PageSize = 1,
+            SortBy = "occurredAt",
+            SortDir = "desc",
+        });
+
+        page.TotalCount.Should().Be(3);
+        page.Items.Should().HaveCount(1);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_returns_null_when_missing()
     {
         var item = await _sut.GetByIdAsync(Guid.NewGuid());

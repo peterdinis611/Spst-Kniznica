@@ -36,6 +36,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(
         builder.Configuration,
         builder.Environment,
@@ -96,6 +97,7 @@ try
         "EmailService",
         async (db, ct) => await EmailSchema.EnsureAsync(db, ct));
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();

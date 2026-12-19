@@ -13,6 +13,7 @@ import {
   warmCatalogBatch,
   getBooksCursor,
   getRelationsSummary,
+  searchBooks,
 } from "./lib/catalog.ts";
 
 export const options: Options = {
@@ -26,6 +27,7 @@ export default function (): void {
   getReady();
   getAuthConfig();
   getBooksCursor(10);
+  searchBooks("python", 1, 10);
   getRelationsSummary();
   sleep(think(0.5, 1));
 }

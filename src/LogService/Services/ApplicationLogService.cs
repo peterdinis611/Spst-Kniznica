@@ -2,6 +2,7 @@ using LogService.Data;
 using LogService.DTOs;
 using LogService.Models;
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Pagination;
 
@@ -46,18 +47,56 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
         CancellationToken cancellationToken = default)
     {
         query.Normalize();
-        var items = await Filter(query).ToListAsync(cancellationToken);
-        var sorted = Sort(items, query.SortBy, query.IsDescending);
-        var total = sorted.Count;
-        var pageItems = sorted
+        var q = Filter(query);
+        var total = await q.CountAsync(cancellationToken);
+        var sortKey = query.SortBy.Trim().ToLowerInvariant();
+        var dateSort = sortKey is "" or "occurredat" or "id";
+
+        if (!dateSort || db.Database.CanOrderByDateTimeOffset())
+        {
+            var rows = await ApplySqlSort(q, sortKey, query.IsDescending)
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return new PagedResult<ApplicationLogDto>
+            {
+                Items = rows.Select(Map).ToList(),
+                Page = query.Page,
+                PageSize = query.PageSize,
+                TotalCount = total,
+            };
+        }
+
+        var keys = await q
+            .Select(x => new
+            {
+                x.Id,
+                x.OccurredAt,
+                x.Level,
+                x.Message,
+                x.SourceService,
+                x.Category,
+            })
+            .ToListAsync(cancellationToken);
+        var pageIds = SortKeys(
+                keys.Select(x => new LogSortKey(
+                    x.Id,
+                    x.OccurredAt,
+                    x.Level,
+                    x.Message,
+                    x.SourceService,
+                    x.Category)).ToList(),
+                query.SortBy,
+                query.IsDescending)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(Map)
+            .Select(x => x.Id)
             .ToList();
 
         return new PagedResult<ApplicationLogDto>
         {
-            Items = pageItems,
+            Items = await LoadMappedAsync(pageIds, cancellationToken),
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = total,
@@ -77,12 +116,26 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
     {
         query.Normalize();
         take = Math.Clamp(take, 1, ExportLimits.MaxTake);
-        var items = await Filter(query).ToListAsync(cancellationToken);
-        return items
+        var q = Filter(query);
+
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            var rows = await q
+                .OrderByDescending(x => x.OccurredAt)
+                .Take(take)
+                .ToListAsync(cancellationToken);
+            return rows.Select(Map).ToList();
+        }
+
+        var keys = await q
+            .Select(x => new { x.Id, x.OccurredAt })
+            .ToListAsync(cancellationToken);
+        var pageIds = keys
             .OrderByDescending(x => x.OccurredAt)
             .Take(take)
-            .Select(Map)
+            .Select(x => x.Id)
             .ToList();
+        return await LoadMappedAsync(pageIds, cancellationToken);
     }
 
     private IQueryable<ApplicationLog> Filter(ApplicationLogQuery query)
@@ -120,9 +173,56 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
         return q;
     }
 
-    private static List<ApplicationLog> Sort(IReadOnlyList<ApplicationLog> items, string sortBy, bool desc)
+    private async Task<List<ApplicationLogDto>> LoadMappedAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken)
     {
-        Func<ApplicationLog, IComparable> key = sortBy.Trim().ToLowerInvariant() switch
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.Logs.AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(x => x.Id);
+        return ids
+            .Select(id => byId.TryGetValue(id, out var row) ? Map(row) : null)
+            .Where(x => x is not null)
+            .Cast<ApplicationLogDto>()
+            .ToList();
+    }
+
+    private static IQueryable<ApplicationLog> ApplySqlSort(
+        IQueryable<ApplicationLog> query,
+        string sortBy,
+        bool desc)
+        => sortBy switch
+        {
+            "level" => desc ? query.OrderByDescending(x => x.Level) : query.OrderBy(x => x.Level),
+            "message" => desc ? query.OrderByDescending(x => x.Message) : query.OrderBy(x => x.Message),
+            "sourceservice" => desc
+                ? query.OrderByDescending(x => x.SourceService)
+                : query.OrderBy(x => x.SourceService),
+            "category" => desc
+                ? query.OrderByDescending(x => x.Category)
+                : query.OrderBy(x => x.Category),
+            _ => desc
+                ? query.OrderByDescending(x => x.OccurredAt)
+                : query.OrderBy(x => x.OccurredAt),
+        };
+
+    private readonly record struct LogSortKey(
+        Guid Id,
+        DateTimeOffset OccurredAt,
+        string Level,
+        string Message,
+        string? SourceService,
+        string? Category);
+
+    private static List<LogSortKey> SortKeys(IReadOnlyList<LogSortKey> items, string sortBy, bool desc)
+    {
+        Func<LogSortKey, IComparable> key = sortBy.Trim().ToLowerInvariant() switch
         {
             "level" => x => x.Level,
             "message" => x => x.Message,

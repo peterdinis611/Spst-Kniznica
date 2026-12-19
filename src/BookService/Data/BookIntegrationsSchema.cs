@@ -7,6 +7,10 @@ public static class BookIntegrationsSchema
 {
     public static async Task EnsureAsync(BookDbContext db, CancellationToken cancellationToken = default)
     {
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_Books_Title" ON "Books" ("Title");""",
+            cancellationToken);
+
         // PostgreSQL schema comes from EF migrations — skip SQLite PRAGMA patches.
         if (SqliteGuidNormalize.IsNpgsql(db))
         {

@@ -41,6 +41,50 @@ export const PROFILE = (
   __ENV.PROFILE || "load"
 ).toLowerCase() as Profile;
 
+/** Direct microservice origins (loopback) — bypass YARP. Override via env. */
+function origin(envKey: string, fallback: string): string {
+  return (__ENV[envKey] || fallback).replace(/\/$/, "");
+}
+
+export const SERVICES = {
+  gateway: BASE_URL,
+  books: origin("BOOK_URL", "http://127.0.0.1:5203"),
+  categories: origin("CATEGORY_URL", "http://127.0.0.1:5204"),
+  messaging: origin("MESSAGING_URL", "http://127.0.0.1:5205"),
+  cache: origin("CACHE_URL", "http://127.0.0.1:5206"),
+  authors: origin("AUTHOR_URL", "http://127.0.0.1:5207"),
+  bookings: origin("BOOKING_URL", "http://127.0.0.1:5208"),
+  workers: origin("WORKERS_URL", "http://127.0.0.1:5209"),
+  auth: origin("AUTH_URL", "http://127.0.0.1:5210"),
+  admin: origin("ADMIN_URL", "http://127.0.0.1:5211"),
+  emails: origin("EMAIL_URL", "http://127.0.0.1:5212"),
+  roles: origin("ROLE_URL", "http://127.0.0.1:5213"),
+  logs: origin("LOG_URL", "http://127.0.0.1:5214"),
+} as const;
+
+export type ServiceName = keyof typeof SERVICES;
+
+export const BACKEND_SERVICES: Array<{
+  name: ServiceName;
+  url: string;
+}> = (
+  [
+    "gateway",
+    "books",
+    "categories",
+    "messaging",
+    "cache",
+    "authors",
+    "bookings",
+    "workers",
+    "auth",
+    "admin",
+    "emails",
+    "roles",
+    "logs",
+  ] as ServiceName[]
+).map((name) => ({ name, url: SERVICES[name] }));
+
 export function authHeaders(
   extra: Record<string, string> = {},
 ): Record<string, string> {

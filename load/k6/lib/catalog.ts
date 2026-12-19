@@ -235,6 +235,7 @@ export function browseCatalog(): ApiResponse {
   if (roll < 0.78) return getAuthorsPage(1, 40);
   if (roll < 0.88) return getCategoriesPage(1, 40);
   if (roll < 0.95) return getRelationsSummary();
+  if (roll < 0.98) return searchBooks(randomSearchTerm(), 1, 20);
   return getAuthConfig();
 }
 

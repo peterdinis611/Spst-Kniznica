@@ -37,6 +37,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "MessagingService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "MessagingService");
@@ -80,6 +81,7 @@ try
 
     await app.Services.MigrateSpstDatabaseAsync<MessagingDbContext>("MessagingService");
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();

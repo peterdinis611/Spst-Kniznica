@@ -38,6 +38,7 @@ export const options: Options = {
   thresholds: {
     ...webThresholds,
     "http_req_duration{name:bff_books}": ["p(95)<1500"],
+    "http_req_duration{name:bff_books_cursor}": ["p(95)<1500"],
     "http_req_failed{name:bff_denied_internal}": ["rate<0.01"],
   },
 };
@@ -45,9 +46,13 @@ export const options: Options = {
 export function bffRead(): void {
   const paths: Array<[string, string]> = [
     ["/api/books?page=1&pageSize=10", "bff_books"],
+    ["/api/books/cursor?limit=10&sortBy=title", "bff_books_cursor"],
+    ["/api/books?page=1&pageSize=10&search=python", "bff_books_search"],
     ["/api/authors?page=1&pageSize=10", "bff_authors"],
+    ["/api/authors/cursor?limit=10&sortBy=name", "bff_authors_cursor"],
     ["/api/categories?page=1&pageSize=10", "bff_categories"],
     ["/api/auth/config", "bff_auth_config"],
+    ["/api/relations/summary", "bff_relations"],
   ];
   const [path, name] = paths[Math.floor(Math.random() * paths.length)];
   const res = bffGet(path, name);
@@ -65,6 +70,16 @@ export function bffGuard(): void {
     "bff blocks books internal": (r) =>
       r.status === 403 || r.status === 404 || r.status === 400,
   });
+  const denied3 = bffGet("/api/internal/logs", "bff_denied_logs_internal");
+  check(denied3, {
+    "bff blocks logs internal": (r) =>
+      r.status === 403 || r.status === 404 || r.status === 400,
+  });
+  const denied4 = bffGet("/api/internal/audit", "bff_denied_audit_internal");
+  check(denied4, {
+    "bff blocks audit internal": (r) =>
+      r.status === 403 || r.status === 404 || r.status === 400,
+  });
   sleep(think(0.8, 1.5));
 }
 
@@ -73,6 +88,10 @@ export function bffVsGateway(): void {
   const b = bffGet("/api/books?page=1&pageSize=5", "bff_books_cmp");
   check(g, { "gateway books 200": (r) => r.status === 200 });
   check(b, { "bff books 200": (r) => r.status === 200 });
+  const gc = apiGet("/api/books/cursor?limit=5&sortBy=title", "gw_cursor_cmp");
+  const bc = bffGet("/api/books/cursor?limit=5&sortBy=title", "bff_cursor_cmp");
+  check(gc, { "gateway cursor 200": (r) => r.status === 200 });
+  check(bc, { "bff cursor 200": (r) => r.status === 200 });
   sleep(think(0.5, 1));
 }
 

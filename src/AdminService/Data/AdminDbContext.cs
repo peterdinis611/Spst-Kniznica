@@ -25,6 +25,7 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             entity.HasIndex(x => x.Action);
             entity.HasIndex(x => x.EntityType);
             entity.HasIndex(x => x.ActorEmail);
+            entity.HasIndex(x => x.SourceService);
         });
     }
 }

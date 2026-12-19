@@ -38,6 +38,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(
         builder.Configuration,
         builder.Environment,
@@ -118,6 +119,7 @@ try
             await BookingSeed.EnsureSeededAsync(db);
         });
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();

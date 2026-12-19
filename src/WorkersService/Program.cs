@@ -29,6 +29,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(
         builder.Configuration,
         builder.Environment,
@@ -54,6 +55,7 @@ try
 
     Log.Information("Starting WorkersService in {Environment} environment", app.Environment.EnvironmentName);
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();

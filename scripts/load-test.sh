@@ -23,13 +23,22 @@
 #   ./scripts/load-test.sh desk
 #   ./scripts/load-test.sh web
 #   ./scripts/load-test.sh smoke http://127.0.0.1:5200
+#   ./scripts/load-test.sh backend         # direct microservice load
+#   ./scripts/load-test.sh backend-health
+#   ./scripts/load-test.sh backend-stress
+#   ./scripts/load-test.sh backend-search
+#   ./scripts/load-test.sh backend-summaries
+#   ./scripts/load-test.sh backend-compare
+#   ./scripts/load-test.sh backend-ops
+#   ./scripts/load-test.sh admin
 #
 # Env:
 #   BASE_URL      gateway (default http://127.0.0.1:5200)
 #   WEB_URL       Next.js (default http://127.0.0.1:3000)
-#   TOKEN         Bearer JWT for authenticated / desk / favorites
+#   TOKEN         Bearer JWT for authenticated / desk / favorites / admin
 #   PROFILE       smoke | load | stress (thresholds)
 #   SOAK_MINUTES  soak duration (default 10)
+#   BOOK_URL / AUTHOR_URL / …  override direct service origins
 #
 # Prod-like limits (Redis 429): start stack with ./start.sh --detach --loadtest
 # then run this script. Plain Development keeps rate limits practically off.
@@ -44,6 +53,7 @@ SCRIPT=""
 DEFAULT_PROFILE="load"
 NEED_GATEWAY=1
 NEED_WEB=0
+NEED_BACKEND=0
 case "$SCENARIO" in
   smoke) SCRIPT="$ROOT/load/k6/smoke.ts"; DEFAULT_PROFILE=smoke ;;
   try) SCRIPT="$ROOT/load/k6/try.ts"; NEED_WEB=1 ;;
@@ -66,11 +76,21 @@ case "$SCENARIO" in
   desk) SCRIPT="$ROOT/load/k6/desk.ts" ;;
   web) SCRIPT="$ROOT/load/k6/web.ts"; NEED_GATEWAY=0; NEED_WEB=1 ;;
   mixed) SCRIPT="$ROOT/load/k6/mixed.ts" ;;
+  admin) SCRIPT="$ROOT/load/k6/admin.ts" ;;
+  backend|be) SCRIPT="$ROOT/load/k6/backend.ts"; NEED_BACKEND=1 ;;
+  backend-health|be-health) SCRIPT="$ROOT/load/k6/backend-health.ts"; NEED_BACKEND=1 ;;
+  backend-stress|be-stress) SCRIPT="$ROOT/load/k6/backend-stress.ts"; DEFAULT_PROFILE=stress; NEED_BACKEND=1 ;;
+  backend-search|be-search) SCRIPT="$ROOT/load/k6/backend-search.ts"; NEED_BACKEND=1 ;;
+  backend-summaries|be-summaries) SCRIPT="$ROOT/load/k6/backend-summaries.ts"; NEED_BACKEND=1 ;;
+  backend-compare|be-compare) SCRIPT="$ROOT/load/k6/backend-compare.ts"; NEED_BACKEND=1 ;;
+  backend-ops|be-ops) SCRIPT="$ROOT/load/k6/backend-ops.ts"; NEED_BACKEND=1 ;;
   *)
     echo "Unknown scenario: $SCENARIO"
     echo "Use: try | smoke | catalog | authors | categories | search | health |"
     echo "     rate-limit | bff | seo | favorites | breakpoint | chaos-read |"
-    echo "     stress | spike | soak | summaries | authenticated | desk | web | mixed"
+    echo "     stress | spike | soak | summaries | authenticated | desk | web | mixed |"
+    echo "     admin | backend | backend-health | backend-stress | backend-search |"
+    echo "     backend-summaries | backend-compare | backend-ops"
     exit 1
     ;;
 esac
@@ -99,6 +119,16 @@ if [[ "$NEED_WEB" == "1" ]]; then
   fi
   echo "  ✓ live"
 fi
+if [[ "$NEED_BACKEND" == "1" ]]; then
+  BOOK_URL="${BOOK_URL:-http://127.0.0.1:5203}"
+  echo "==> Probe backend ${BOOK_URL}/health"
+  if ! curl -fsS --max-time 3 "${BOOK_URL}/health" >/dev/null; then
+    echo "BookService not reachable at ${BOOK_URL}."
+    echo "Start stack: ./start.sh --detach"
+    exit 1
+  fi
+  echo "  ✓ live"
+fi
 
 echo "==> k6 ${SCENARIO} (PROFILE=${PROFILE}) → ${SCRIPT}"
 export BASE_URL WEB_URL PROFILE
@@ -109,4 +139,16 @@ exec k6 run \
   -e "TOKEN=${TOKEN:-}" \
   -e "PROFILE=${PROFILE}" \
   -e "SOAK_MINUTES=${SOAK_MINUTES:-10}" \
+  -e "BOOK_URL=${BOOK_URL:-http://127.0.0.1:5203}" \
+  -e "CATEGORY_URL=${CATEGORY_URL:-http://127.0.0.1:5204}" \
+  -e "MESSAGING_URL=${MESSAGING_URL:-http://127.0.0.1:5205}" \
+  -e "CACHE_URL=${CACHE_URL:-http://127.0.0.1:5206}" \
+  -e "AUTHOR_URL=${AUTHOR_URL:-http://127.0.0.1:5207}" \
+  -e "BOOKING_URL=${BOOKING_URL:-http://127.0.0.1:5208}" \
+  -e "WORKERS_URL=${WORKERS_URL:-http://127.0.0.1:5209}" \
+  -e "AUTH_URL=${AUTH_URL:-http://127.0.0.1:5210}" \
+  -e "ADMIN_URL=${ADMIN_URL:-http://127.0.0.1:5211}" \
+  -e "EMAIL_URL=${EMAIL_URL:-http://127.0.0.1:5212}" \
+  -e "ROLE_URL=${ROLE_URL:-http://127.0.0.1:5213}" \
+  -e "LOG_URL=${LOG_URL:-http://127.0.0.1:5214}" \
   "$SCRIPT"

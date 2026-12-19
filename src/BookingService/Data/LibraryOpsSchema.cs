@@ -13,6 +13,9 @@ public static class LibraryOpsSchema
     {
         // Outbox lives in the EF model but has no migration yet — ensure on every provider.
         await EnsureOutboxAsync(db, cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_Bookings_Status_DueDate" ON "Bookings" ("Status", "DueDate");""",
+            cancellationToken);
 
         if (SqliteGuidNormalize.IsNpgsql(db))
         {

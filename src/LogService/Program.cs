@@ -29,6 +29,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(
         builder.Configuration,
         builder.Environment,
@@ -53,8 +54,11 @@ try
         app.Environment.EnvironmentName,
         app.Configuration.GetValue("Entra:Enabled", false));
 
-    await app.Services.MigrateSpstDatabaseAsync<LogDbContext>("LogService");
+    await app.Services.MigrateSpstDatabaseAsync<LogDbContext>(
+        "LogService",
+        async (db, ct) => await LogSchema.EnsureAsync(db, ct));
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();

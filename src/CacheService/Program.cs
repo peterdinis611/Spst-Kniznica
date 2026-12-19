@@ -26,6 +26,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "CacheService");
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "CacheService");
@@ -47,6 +48,7 @@ try
         cacheEnabled,
         redisConnection);
 
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstSecurityHeaders();

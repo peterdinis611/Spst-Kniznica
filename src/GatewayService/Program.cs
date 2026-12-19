@@ -31,6 +31,7 @@ try
         });
     });
     builder.Services.AddSpstCors(builder.Configuration, builder.Environment);
+    builder.Services.AddSpstResponseCompression();
     builder.Services.AddSpstEntraAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddSpstApiRateLimiting(builder.Configuration, "GatewayService");
     builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "GatewayService");
@@ -122,6 +123,7 @@ try
     app.UseSpstForwardedHeaders();
     app.UseSpstHstsWhenPublic(app.Environment);
     app.UseSpstSecurityHeaders();
+    app.UseSpstResponseCompression();
     app.UseSpstExceptionHandling();
     app.UseSpstRequestLogging();
     app.UseSpstRequestMetrics();

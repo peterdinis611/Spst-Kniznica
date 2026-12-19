@@ -1,8 +1,8 @@
 # Záťažové testy (k6)
 
 Scenáre sú v **TypeScript** (`load/k6/*.ts`) — k6 ≥ 0.57 ich spúšťa natívne (esbuild type-strip).  
-Cez **Gateway** `http://127.0.0.1:5200` (rovnaká cesta ako frontend).  
-Spoločná logika: `load/k6/lib/` (`config`, `http`, `catalog`, `ops`).  
+Cez **Gateway** `http://127.0.0.1:5200` (rovnaká cesta ako frontend) **alebo priamo** na loopback služieb (`backend*`).  
+Spoločná logika: `load/k6/lib/` (`config`, `http`, `catalog`, `ops`, `backend`).  
 Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 
 ## Predpoklady
@@ -36,15 +36,31 @@ Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 | `./scripts/load-test.sh bff` | BFF allowlist vs gateway + deny internal |
 | `./scripts/load-test.sh seo` | sitemap / robots / llms / overview / seo-discovery |
 | `./scripts/load-test.sh mixed` | Katalóg + health (+ auth ak je TOKEN) |
+| `./scripts/load-test.sh admin` | Audit, logs, roles, cache (TOKEN / DevAuth) |
+| `./scripts/load-test.sh backend` | Priamy load na Book/Author/Category/… bez YARP |
+| `./scripts/load-test.sh backend-health` | `/health` storm na všetkých 13 službách + gateway ready |
+| `./scripts/load-test.sh backend-stress` | Arrival-rate priamo na katalógové služby |
+| `./scripts/load-test.sh backend-search` | Priamy `?search=` books/authors/categories |
+| `./scripts/load-test.sh backend-summaries` | Priamy `POST /api/books/summaries` |
+| `./scripts/load-test.sh backend-compare` | Gateway vs priamy Book/Author/Category hop |
+| `./scripts/load-test.sh backend-ops` | Bookings date-sort, audit, logs, emails (TOKEN / DevAuth) |
 
 ```bash
 ./scripts/load-test.sh catalog
 ./scripts/load-test.sh search
 ./scripts/load-test.sh authors
+./scripts/load-test.sh backend
+./scripts/load-test.sh backend-health
+./scripts/load-test.sh backend-search
+./scripts/load-test.sh backend-summaries
+./scripts/load-test.sh backend-compare
+TOKEN=… ./scripts/load-test.sh backend-ops
+PROFILE=stress ./scripts/load-test.sh backend-stress
 PROFILE=stress ./scripts/load-test.sh stress
 SOAK_MINUTES=30 ./scripts/load-test.sh soak
 TOKEN=… ./scripts/load-test.sh desk
 TOKEN=… ./scripts/load-test.sh favorites
+TOKEN=… ./scripts/load-test.sh admin
 ./start.sh --detach --loadtest && ./scripts/load-test.sh rate-limit
 ```
 
@@ -69,8 +85,12 @@ Named thresholds (príklady): `books_summaries` p95 `< 400–500 ms`, `desk_dail
 - vážený `browseCatalog` / `browseSearch` / `browseAuthors` / `browseCategories`
 - spoločné `authHeaders` + tagged requests (lepšie grafy v k6)
 - `think()` podľa PROFILE (kratší sleep pri stress/smoke)
-- BFF scenár overí deny na `api/internal/*`
+- BFF scenár overí deny na `api/internal/*` (vrátane logs/audit)
 - chaos-read zámerné 404 / bad GUID / edge pageSize
+- `backend*` meria služby bez YARP hopu — lepšie izoluje Book/Author/Category latenciu
+- `backend-compare` strieda gateway a priamy hop, aby bolo vidieť cenu YARP
+- `backend-ops` meria date-sort výpožičiek a stránkovanie auditu/logov/e-mailov
+- `probeAllHealth` batchuje `/health` na gateway + všetky mikroslužby (5214 LogService vrátane)
 
 ## Rate limiting
 

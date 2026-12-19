@@ -72,6 +72,44 @@ public class AuditLogServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SearchAsync_pages_without_changing_total()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            await SeedAsync("book.create", $"p{i}@spst.sk");
+        }
+
+        var page = await _sut.SearchAsync(new AuditLogQuery
+        {
+            Page = 2,
+            PageSize = 2,
+            SortBy = "occurredAt",
+            SortDir = "desc",
+        });
+
+        page.TotalCount.Should().Be(5);
+        page.Items.Should().HaveCount(2);
+        page.Page.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task SearchAsync_sorts_by_action_in_sql()
+    {
+        await SeedAsync("book.zeta", "z@spst.sk");
+        await SeedAsync("book.alpha", "a@spst.sk");
+
+        var page = await _sut.SearchAsync(new AuditLogQuery
+        {
+            Page = 1,
+            PageSize = 10,
+            SortBy = "action",
+            SortDir = "asc",
+        });
+
+        page.Items.Select(x => x.Action).Should().Equal("book.alpha", "book.zeta");
+    }
+
+    [Fact]
     public async Task ListForExportAsync_respects_take_cap()
     {
         for (var i = 0; i < 5; i++)

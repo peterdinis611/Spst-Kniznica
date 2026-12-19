@@ -6,6 +6,7 @@ using EmailService.Templating;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Errors;
 using SpstKniznica.Common.Text;
 
@@ -335,14 +336,32 @@ public sealed class EmailDispatchService(
         CancellationToken cancellationToken = default)
     {
         var limit = Math.Clamp(take, 1, 100);
-        // Cap client materialization — EF SQLite cannot ORDER BY DateTimeOffset.
-        var items = await db.Messages.AsNoTracking()
-            .Take(Math.Max(limit * 20, 500))
-            .ToListAsync(cancellationToken);
+        var projected = db.Messages.AsNoTracking().Select(log => new EmailMessageDto
+        {
+            Id = log.Id,
+            ToAddress = log.ToAddress,
+            ToName = log.ToName,
+            Subject = log.Subject,
+            TemplateKey = log.TemplateKey,
+            CorrelationId = log.CorrelationId,
+            Status = log.Status,
+            Error = log.Error,
+            CreatedAt = log.CreatedAt,
+            SentAt = log.SentAt,
+        });
+
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            return await projected
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(limit)
+                .ToListAsync(cancellationToken);
+        }
+
+        var items = await projected.ToListAsync(cancellationToken);
         return items
             .OrderByDescending(x => x.CreatedAt)
             .Take(limit)
-            .Select(ToDto)
             .ToList();
     }
 
@@ -522,9 +541,20 @@ public sealed class EmailDispatchService(
     {
         var limit = Math.Max(1, policy.MaxSendsPerMinute);
         var since = DateTimeOffset.UtcNow.AddMinutes(-1);
-        // SQLite EF cannot translate DateTimeOffset comparisons — evaluate on the client.
-        var recent = (await db.Messages.AsNoTracking().ToListAsync(cancellationToken))
-            .Count(m => m.CreatedAt >= since);
+        int recent;
+        if (db.Database.CanOrderByDateTimeOffset())
+        {
+            recent = await db.Messages.CountAsync(m => m.CreatedAt >= since, cancellationToken);
+        }
+        else
+        {
+            // SQLite EF cannot translate DateTimeOffset comparisons — count timestamps only.
+            recent = (await db.Messages.AsNoTracking()
+                    .Select(m => m.CreatedAt)
+                    .ToListAsync(cancellationToken))
+                .Count(createdAt => createdAt >= since);
+        }
+
         if (recent >= limit)
         {
             throw new RateLimitedException(
