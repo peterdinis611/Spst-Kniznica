@@ -68,6 +68,15 @@ export function adminQuery(path: string, query?: ApiQuery) {
   return withQuery(path, query);
 }
 
+export function isAdminHttpStatus(error: unknown, status: number): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    Number((error as { status: unknown }).status) === status
+  );
+}
+
 /** Parse Content-Disposition filename for export downloads. */
 export function parseContentDispositionFileName(
   disposition: string | null | undefined,

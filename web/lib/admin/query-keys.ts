@@ -5,4 +5,5 @@ export const adminQueryKeys = {
   probe: () => [...adminQueryKeys.all, "probe"] as const,
   deskDaily: () => [...adminQueryKeys.all, "desk-daily"] as const,
   services: () => [...adminQueryKeys.all, "services"] as const,
+  alerts: () => [...adminQueryKeys.all, "alerts"] as const,
 } as const;

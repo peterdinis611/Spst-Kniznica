@@ -12,6 +12,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import { CatalogBreadcrumb } from "@/components/catalog/CatalogBreadcrumb";
 import { DeskScanPanel } from "@/components/catalog/DeskScanPanel";
+import { BookingHistoryPanel } from "@/components/catalog/BookingHistoryPanel";
 import { CatalogEmpty } from "@/components/catalog/CatalogEmpty";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { useWindowScrollMargin } from "@/hooks/use-window-scroll-margin";
@@ -743,6 +744,12 @@ export function BookingsDesk({
           </Button>
         </nav>
       ) : null}
+
+      <BookingHistoryPanel
+        canReadClassLoans={canReadClassLoans}
+        canManageDesk={canManageDesk}
+        className={className}
+      />
     </>
   );
 }

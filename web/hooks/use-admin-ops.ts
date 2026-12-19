@@ -10,6 +10,7 @@ import {
   fetchAdminProbe,
   fetchAdminServices,
 } from "@/lib/admin/ops";
+import { fetchAdminAlerts } from "@/lib/admin/staff-ops";
 import { notifyAdminOpsChanged } from "@/lib/admin/ops-events";
 import { adminQueryKeys } from "@/lib/admin/query-keys";
 import {
@@ -50,6 +51,15 @@ export function useAdminDeskDaily(options?: { refetchIntervalMs?: number }) {
       const raw = await adminHttp<DeskDailyDto>("/api/bookings/desk/daily");
       return mapDeskDaily(raw);
     },
+    ...LIVE,
+    refetchInterval: options?.refetchIntervalMs ?? 30_000,
+  });
+}
+
+export function useAdminAlerts(options?: { refetchIntervalMs?: number }) {
+  return useQuery({
+    queryKey: adminQueryKeys.alerts(),
+    queryFn: fetchAdminAlerts,
     ...LIVE,
     refetchInterval: options?.refetchIntervalMs ?? 30_000,
   });

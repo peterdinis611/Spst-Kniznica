@@ -7,7 +7,7 @@ import Button from "@mui/material/Button";
 import Link from "next/link";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
-import { useAdminOverview } from "@/hooks/use-admin-ops";
+import { useAdminAlerts, useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
 import { hasAdminRole } from "@/lib/admin/roles";
 import {
@@ -33,6 +33,11 @@ const TOOL_LINKS = [
   { to: "/logs", label: "Aplikačné logy", adminOnly: true },
   { to: "/tools/desk", label: "Denný pult" },
   { to: "/tools/barcode", label: "Skener" },
+  { to: "/tools/inventory", label: "Inventúra" },
+  { to: "/tools/reports", label: "Reporty" },
+  { to: "/tools/class-history", label: "História triedy" },
+  { to: "/tools/alerts", label: "Alerty" },
+  { to: "/tools/retention", label: "Retencia", adminOnly: true },
   { to: "/tools/export", label: "Exportovať" },
   { to: "/tools/import", label: "Importovať" },
   { to: "/tools/gateway", label: "API brána" },
@@ -379,6 +384,8 @@ export function AdminDashboardPanels({
   isFetching = false,
   error = null,
   onRefresh,
+  alerts = [],
+  alertCount = 0,
 }: {
   data: AdminOverview | null;
   isAdmin?: boolean;
@@ -387,6 +394,8 @@ export function AdminDashboardPanels({
   isFetching?: boolean;
   error?: string | null;
   onRefresh?: () => void;
+  alerts?: Array<{ severity: string; source: string; code: string; message: string }>;
+  alertCount?: number;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
@@ -491,6 +500,38 @@ export function AdminDashboardPanels({
 
       {error ? <AdminErrorBanner message={error} /> : null}
 
+      {alertCount > 0 ? (
+        <section
+          className="border border-stair-2/40 bg-stair-2/10 px-4 py-3"
+          aria-labelledby="admin-alerts-heading"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p
+              id="admin-alerts-heading"
+              className="font-mono text-[10px] tracking-[0.2em] text-stair-2 uppercase"
+            >
+              Alerty · {alertCount}
+            </p>
+            <Button
+              component={RaLink}
+              to="/tools/alerts"
+              size="small"
+              variant="outlined"
+              sx={{ borderRadius: 0 }}
+            >
+              Otvoriť panel
+            </Button>
+          </div>
+          <ul className="mt-2 space-y-1">
+            {alerts.slice(0, 4).map((alert) => (
+              <li key={`${alert.code}-${alert.source}`} className="text-sm text-ink">
+                {alert.message}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {data ? (
         <>
           <CatalogWidgets data={data} />
@@ -572,6 +613,7 @@ export function AdminRaDashboard() {
     dataUpdatedAt,
     refetch,
   } = useAdminOverview();
+  const alertsQuery = useAdminAlerts();
 
   const error =
     queryError instanceof Error
@@ -588,7 +630,12 @@ export function AdminRaDashboard() {
       dataUpdatedAt={dataUpdatedAt || undefined}
       isFetching={isFetching || isPending}
       error={error}
-      onRefresh={() => void refetch()}
+      onRefresh={() => {
+        void refetch();
+        void alertsQuery.refetch();
+      }}
+      alerts={alertsQuery.data?.alerts ?? []}
+      alertCount={alertsQuery.data?.alertCount ?? 0}
     />
   );
 }

@@ -26,6 +26,15 @@ export {
   writeReader,
   type ReaderCard,
 } from "./reader";
+export {
+  mapBookingHistory,
+  type BookingHistory,
+  type BookingHistoryDto,
+} from "./history-map";
+export {
+  getClassHistoryAction,
+  getReaderHistoryAction,
+} from "./history";
 export { explainBookingError } from "./errors";
 export {
   createBookingAction,

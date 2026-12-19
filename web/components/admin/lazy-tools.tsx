@@ -115,3 +115,28 @@ export const LazyLoanPolicyPage = lazy(() =>
     default: m.LoanPolicyPage,
   })),
 );
+export const LazyInventoryToolsPage = lazy(() =>
+  import("@/components/admin/tools/InventoryToolsPage").then((m) => ({
+    default: m.InventoryToolsPage,
+  })),
+);
+export const LazyReportsToolsPage = lazy(() =>
+  import("@/components/admin/tools/ReportsToolsPage").then((m) => ({
+    default: m.ReportsToolsPage,
+  })),
+);
+export const LazyClassHistoryToolsPage = lazy(() =>
+  import("@/components/admin/tools/ClassHistoryToolsPage").then((m) => ({
+    default: m.ClassHistoryToolsPage,
+  })),
+);
+export const LazyAlertsToolsPage = lazy(() =>
+  import("@/components/admin/tools/AlertsToolsPage").then((m) => ({
+    default: m.AlertsToolsPage,
+  })),
+);
+export const LazyRetentionToolsPage = lazy(() =>
+  import("@/components/admin/tools/RetentionToolsPage").then((m) => ({
+    default: m.RetentionToolsPage,
+  })),
+);

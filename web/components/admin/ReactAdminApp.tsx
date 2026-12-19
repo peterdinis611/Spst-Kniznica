@@ -48,21 +48,26 @@ import {
 } from "@/components/admin/resources/categories";
 import {
   LazyAccountPage,
+  LazyAlertsToolsPage,
   LazyAuthSettingsPage,
   LazyBarcodeToolsPage,
   LazyBookImportPage,
   LazyCacheToolsPage,
+  LazyClassHistoryToolsPage,
   LazyDataExportPage,
   LazyDeskToolsPage,
   LazyEmailsToolsPage,
   LazyGatewayToolsPage,
   LazyHealthToolsPage,
+  LazyInventoryToolsPage,
   LazyLifecycleToolsPage,
   LazyLinksToolsPage,
   LazyLoanPolicyPage,
   LazyMessagingToolsPage,
   LazyOrdersToolsPage,
   LazyRelationsPage,
+  LazyReportsToolsPage,
+  LazyRetentionToolsPage,
   LazyRolesToolsPage,
   LazySeoDiscoveryPage,
   LazyServicesRegistryPage,
@@ -159,6 +164,22 @@ export default function ReactAdminApp() {
               element={tool(<LazyBarcodeToolsPage />)}
             />
             <Route
+              path="/tools/inventory"
+              element={tool(<LazyInventoryToolsPage />)}
+            />
+            <Route
+              path="/tools/reports"
+              element={tool(<LazyReportsToolsPage />)}
+            />
+            <Route
+              path="/tools/class-history"
+              element={tool(<LazyClassHistoryToolsPage />)}
+            />
+            <Route
+              path="/tools/alerts"
+              element={tool(<LazyAlertsToolsPage />)}
+            />
+            <Route
               path="/tools/gateway"
               element={tool(<LazyGatewayToolsPage />)}
             />
@@ -190,6 +211,12 @@ export default function ReactAdminApp() {
               <Route
                 path="/tools/roles"
                 element={tool(<LazyRolesToolsPage />)}
+              />
+            ) : null}
+            {hasAdminRole(permissions) ? (
+              <Route
+                path="/tools/retention"
+                element={tool(<LazyRetentionToolsPage />)}
               />
             ) : null}
             <Route

@@ -83,7 +83,8 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** `spst_at` HttpOnly; BFF pridá `Authorization: Bearer`  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
-- **Admin:** react-admin + tool stránky (emails, cache, messaging)  
+- **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, retencia)  
+- **Pult `/bookings`:** história čitateľa (`/api/bookings/history`) a triedy (`/history/class`)  
 - **Emails:** `web/emails/` → `npm run emails:build` → `src/EmailService/Templates/`
 
 ---
@@ -138,7 +139,8 @@ Staff → `GET /api/bookings/reports/summary|monthly`.
 ### Retencia a alerty
 
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
-Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk).
+Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk).  
+Admin UI: `/admin#/tools/alerts`, inventúra `/tools/inventory`, reporty `/tools/reports`, purge `/tools/retention`.
 
 ### Checkout / return
 

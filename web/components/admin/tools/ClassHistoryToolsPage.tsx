@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { Link as RaLink } from "react-router-dom";
+import { useNotify } from "react-admin";
+import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import {
+  BOOKING_STATUS_LABEL,
+} from "@/lib/bookings/status";
+import { formatDeskDate } from "@/lib/bookings/format";
+import {
+  fetchClassBookingHistory,
+  type BookingHistory,
+} from "@/lib/admin/staff-ops";
+
+export function ClassHistoryToolsPage() {
+  const notify = useNotify();
+  const [className, setClassName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<BookingHistory | null>(null);
+
+  async function load() {
+    const trimmed = className.trim();
+    if (!trimmed) return;
+    setBusy(true);
+    try {
+      setHistory(await fetchClassBookingHistory(trimmed));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Históriu triedy sa nepodarilo načítať", {
+        type: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ToolShell
+      title="História triedy"
+      eyebrow="BookingService · /api/bookings/history/class"
+      lead="Výpožičky žiakov podľa triedy z RoleService. Učiteľ na webe vidí len svoju priradenú triedu."
+    >
+      <form
+        className="flex flex-col gap-2 sm:flex-row"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void load();
+        }}
+      >
+        <TextField
+          size="small"
+          label="Trieda"
+          placeholder="3.A"
+          value={className}
+          onChange={(event) => setClassName(event.target.value)}
+          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
+        />
+        <Button
+          type="submit"
+          variant="contained"
+          color="secondary"
+          disabled={busy || !className.trim()}
+          sx={{ borderRadius: 0 }}
+        >
+          {busy ? "Načítavam…" : "Zobraziť"}
+        </Button>
+      </form>
+
+      {history ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <ToolCard title="Spolu">
+              <p className="font-display text-3xl tabular-nums text-ink">{history.total}</p>
+            </ToolCard>
+            <ToolCard title="Otvorené">
+              <p className="font-display text-3xl tabular-nums text-ink">{history.open}</p>
+            </ToolCard>
+            <ToolCard title="Po termíne">
+              <p className="font-display text-3xl tabular-nums text-stair-2">
+                {history.overdue}
+              </p>
+            </ToolCard>
+          </div>
+          <ToolCard title={`Lístky · ${history.className ?? className}`}>
+            {history.items.length === 0 ? (
+              <AdminEmptyState title="Trieda bez výpožičiek" />
+            ) : (
+              <ul className="divide-y divide-rule dark:divide-white/10">
+                {history.items.map((item) => (
+                  <li key={item.id} className="py-3">
+                    <Button
+                      component={RaLink}
+                      to={`/bookings/${item.id}/show`}
+                      fullWidth
+                      sx={{
+                        borderRadius: 0,
+                        justifyContent: "space-between",
+                        px: 0,
+                        textAlign: "left",
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-display text-base text-ink">
+                          {item.bookTitle?.trim() || item.bookId}
+                        </span>
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                          {item.borrowerName} · {item.borrowerEmail}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+                        {BOOKING_STATUS_LABEL[item.status]}
+                        <span className="mt-1 block">{formatDeskDate(item.dueDate)}</span>
+                      </span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ToolCard>
+        </>
+      ) : null}
+    </ToolShell>
+  );
+}

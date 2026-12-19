@@ -15,6 +15,13 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/logs/export")).toBe(true);
     expect(isBffAllowedPath("/api/orders/queue")).toBe(true);
     expect(isBffAllowedPath("api/books/summaries")).toBe(true);
+    expect(isBffAllowedPath("api/books/inventory/sessions/open")).toBe(true);
+    expect(isBffAllowedPath("api/bookings/reports/summary")).toBe(true);
+    expect(isBffAllowedPath("api/bookings/history/class")).toBe(true);
+    expect(isBffAllowedPath("api/admin/alerts")).toBe(true);
+    expect(isBffAllowedPath("api/logs/purge")).toBe(true);
+    expect(isBffAllowedPath("api/emails/purge")).toBe(true);
+    expect(isBffAllowedPath("api/admin/audit-logs/purge")).toBe(true);
     expect(isBffAllowedPath("health")).toBe(true);
   });
 

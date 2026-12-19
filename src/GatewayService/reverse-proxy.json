@@ -454,6 +454,69 @@
           }
         ]
       },
+      "admin-staff-overview": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/overview",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-probe": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/probe",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-dashboard": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/dashboard",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-services": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/services",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-attention": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/attention",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-alerts": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/alerts",
+          "Methods": [ "GET" ]
+        }
+      },
+      "admin-staff-whoami": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/whoami",
+          "Methods": [ "GET" ]
+        }
+      },
       "admin-api": {
         "ClusterId": "admin",
         "AuthorizationPolicy": "AdminOnly",

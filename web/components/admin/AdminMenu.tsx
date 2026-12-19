@@ -21,6 +21,11 @@ import ReplayIcon from "@mui/icons-material/Replay";
 import DeskIcon from "@mui/icons-material/DesktopWindows";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
 import GroupIcon from "@mui/icons-material/Group";
+import InventoryIcon from "@mui/icons-material/Inventory2";
+import AssessmentIcon from "@mui/icons-material/Assessment";
+import GroupsIcon from "@mui/icons-material/Groups";
+import NotificationImportantIcon from "@mui/icons-material/NotificationImportant";
+import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import { hasAdminRole } from "@/lib/admin/roles";
 
 export function AdminMenu() {
@@ -40,6 +45,26 @@ export function AdminMenu() {
         to="/tools/barcode"
         primaryText="Skener / kód"
         leftIcon={<QrCodeScannerIcon />}
+      />
+      <Menu.Item
+        to="/tools/inventory"
+        primaryText="Inventúra"
+        leftIcon={<InventoryIcon />}
+      />
+      <Menu.Item
+        to="/tools/reports"
+        primaryText="Reporty"
+        leftIcon={<AssessmentIcon />}
+      />
+      <Menu.Item
+        to="/tools/class-history"
+        primaryText="História triedy"
+        leftIcon={<GroupsIcon />}
+      />
+      <Menu.Item
+        to="/tools/alerts"
+        primaryText="Alerty"
+        leftIcon={<NotificationImportantIcon />}
       />
       <Menu.Item
         to="/tools/import"
@@ -90,6 +115,13 @@ export function AdminMenu() {
           to="/tools/roles"
           primaryText="Lokálne role"
           leftIcon={<GroupIcon />}
+        />
+      ) : null}
+      {isAdmin ? (
+        <Menu.Item
+          to="/tools/retention"
+          primaryText="Retencia"
+          leftIcon={<DeleteSweepIcon />}
         />
       ) : null}
       <Menu.Item
