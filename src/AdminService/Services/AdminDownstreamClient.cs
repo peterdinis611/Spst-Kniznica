@@ -1,4 +1,7 @@
+using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
+using SpstKniznica.Common.Auth;
 
 namespace AdminService.Services;
 
@@ -9,6 +12,7 @@ public sealed class AdminDownstreamClient(
     IHttpClientFactory httpClientFactory,
     IHttpContextAccessor httpContextAccessor,
     IConfiguration configuration,
+    IOptions<InternalApiOptions> internalApi,
     ILogger<AdminDownstreamClient> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -54,7 +58,8 @@ public sealed class AdminDownstreamClient(
         string fallback,
         string relativePath,
         CancellationToken cancellationToken,
-        bool forwardAuth = false)
+        bool forwardAuth = false,
+        bool internalAuth = false)
     {
         var baseUrl = ResolveBaseUrl(configKey, fallback);
         var url = $"{baseUrl}{relativePath}";
@@ -62,14 +67,7 @@ public sealed class AdminDownstreamClient(
         {
             var client = httpClientFactory.CreateClient("admin-downstream");
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            if (forwardAuth)
-            {
-                var auth = httpContextAccessor.HttpContext?.Request.Headers.Authorization.ToString();
-                if (!string.IsNullOrWhiteSpace(auth))
-                {
-                    request.Headers.TryAddWithoutValidation("Authorization", auth);
-                }
-            }
+            ApplyAuth(request, forwardAuth, internalAuth);
 
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -88,6 +86,68 @@ public sealed class AdminDownstreamClient(
         {
             logger.LogDebug(ex, "Downstream GET failed for {Url}", url);
             return default;
+        }
+    }
+
+    public async Task<TResponse?> PostJsonAsync<TRequest, TResponse>(
+        string configKey,
+        string fallback,
+        string relativePath,
+        TRequest body,
+        CancellationToken cancellationToken,
+        bool internalAuth = true)
+    {
+        var baseUrl = ResolveBaseUrl(configKey, fallback);
+        var url = $"{baseUrl}{relativePath}";
+        try
+        {
+            var client = httpClientFactory.CreateClient("admin-downstream");
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(body),
+            };
+            ApplyAuth(request, forwardAuth: false, internalAuth);
+
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = await response.Content.ReadAsStringAsync(cancellationToken);
+                logger.LogWarning(
+                    "Downstream POST {Url} returned {Status}: {Detail}",
+                    url,
+                    (int)response.StatusCode,
+                    detail.Length > 400 ? detail[..400] : detail);
+                return default;
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync<TResponse>(stream, JsonOptions, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Downstream POST failed for {Url}", url);
+            return default;
+        }
+    }
+
+    private void ApplyAuth(HttpRequestMessage request, bool forwardAuth, bool internalAuth)
+    {
+        if (forwardAuth)
+        {
+            var auth = httpContextAccessor.HttpContext?.Request.Headers.Authorization.ToString();
+            if (!string.IsNullOrWhiteSpace(auth))
+            {
+                request.Headers.TryAddWithoutValidation("Authorization", auth);
+            }
+        }
+
+        if (internalAuth)
+        {
+            var key = internalApi.Value.SharedKey?.Trim();
+            if (!string.IsNullOrEmpty(key))
+            {
+                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
+            }
         }
     }
 }

@@ -13,7 +13,8 @@ namespace AdminService.Controllers;
 public class AdminController(
     AdminDashboardService dashboard,
     AdminOverviewService overview,
-    AdminAlertService alerts) : ControllerBase
+    AdminAlertService alerts,
+    AdminAlertNotifyService alertNotify) : ControllerBase
 {
     /// <summary>Health overview of sibling services (with latency).</summary>
     [HttpGet("dashboard")]
@@ -57,7 +58,18 @@ public class AdminController(
     [HttpGet("alerts")]
     [ProducesResponseType(typeof(AdminAlertsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<AdminAlertsDto>> Alerts(CancellationToken cancellationToken)
-        => Ok(await alerts.GetAlertsAsync(User, cancellationToken));
+    {
+        var snapshot = await alerts.GetAlertsAsync(User, cancellationToken);
+        return Ok(new AdminAlertsDto
+        {
+            GeneratedAt = snapshot.GeneratedAt,
+            Actor = snapshot.Actor,
+            AlertCount = snapshot.AlertCount,
+            Overview = snapshot.Overview,
+            Notify = await alertNotify.GetStatusAsync(cancellationToken),
+            Alerts = snapshot.Alerts,
+        });
+    }
 
     [HttpGet("whoami")]
     public ActionResult<object> WhoAmI()

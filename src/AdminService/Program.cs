@@ -58,6 +58,10 @@ try
     builder.Services.AddSingleton<AdminService.Services.AdminDashboardService>();
     builder.Services.AddSingleton<AdminService.Services.AdminOverviewService>();
     builder.Services.AddSingleton<AdminService.Services.AdminAlertService>();
+    builder.Services.Configure<AdminService.Options.AlertNotifyOptions>(
+        builder.Configuration.GetSection(AdminService.Options.AlertNotifyOptions.SectionName));
+    builder.Services.AddSingleton<AdminService.Services.AdminAlertNotifyService>();
+    builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AdminDbContext>("database");
 

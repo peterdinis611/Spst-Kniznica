@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Button, Link as RaLink, useNotify, usePermissions } from "react-admin";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
+import { AlertsCharts } from "@/components/admin/tools/AlertsCharts";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { useAdminAlerts } from "@/hooks/use-admin-ops";
 import { hasAdminRole } from "@/lib/admin/roles";
@@ -12,6 +13,8 @@ import {
   formatAlertBytes,
   formatAlertPercent,
   type AdminAlert,
+  type AdminAlertIncident,
+  type AdminAlertNotify,
   type AdminAlertOverview,
 } from "@/lib/admin/staff-ops";
 
@@ -47,12 +50,13 @@ export function AlertsToolsPage() {
     : dataUpdatedAt
       ? new Date(dataUpdatedAt).toLocaleTimeString("sk-SK")
       : null;
+  const diskAlert = data?.alerts.some((alert) => alert.code === "disk.low") ?? false;
 
   return (
     <ToolShell
       eyebrow="AdminService · /api/admin/alerts"
       title="Prevádzkové alerty"
-      lead="Súhrn prevádzky so stavom služieb, e-mailov, chybových logov a voľného disku. Health probe ostáva na samostatnej stránke."
+      lead="Najprv grafy a zoskupené incidenty, potom technický detail. Health probe ostáva na samostatnej stránke."
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3 dark:border-white/10">
         <p className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
@@ -77,6 +81,12 @@ export function AlertsToolsPage() {
               : "Alerty sa nepodarilo načítať"
           }
         />
+      ) : null}
+
+      {data?.notify ? <NotifyStatus notify={data.notify} /> : null}
+
+      {data?.overview ? (
+        <AlertsCharts overview={data.overview} diskAlert={diskAlert} />
       ) : null}
 
       {data?.overview ? (
@@ -110,6 +120,41 @@ export function AlertsToolsPage() {
   );
 }
 
+function NotifyStatus({ notify }: { notify: AdminAlertNotify }) {
+  const sentAt = notify.lastSentAt
+    ? new Date(notify.lastSentAt).toLocaleString("sk-SK")
+    : null;
+  const recipients = notify.recipients.join(", ") || "bez adresy";
+  const status =
+    notify.lastStatus === "sent"
+      ? `Odoslané ${sentAt ?? ""}`.trim()
+      : notify.lastStatus === "failed"
+        ? "Odoslanie zlyhalo"
+        : notify.lastStatus === "cleared"
+          ? "Alerty sú vyriešené"
+          : notify.enabled
+            ? "Čaká na prvý odoslaný alert"
+            : "Odosielanie je vypnuté";
+
+  return (
+    <ToolCard title="Upozornenie adminovi">
+      <p className="text-sm text-ink">
+        {notify.enabled
+          ? `Pri novom alebo rozvinutom probléme ide e-mail na ${recipients}.`
+          : "Automatický e-mail adminovi je vypnutý."}
+      </p>
+      <p className="mt-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+        {status}
+        {notify.lastReason ? ` · ${notify.lastReason}` : ""}
+        {notify.lastRecipient ? ` · ${notify.lastRecipient}` : ""}
+      </p>
+      {notify.lastError ? (
+        <p className="mt-2 text-sm break-words text-stair-2">{notify.lastError}</p>
+      ) : null}
+    </ToolCard>
+  );
+}
+
 function OverviewGrid({
   overview,
   alerts,
@@ -125,96 +170,61 @@ function OverviewGrid({
 
   return (
     <ToolCard title="Prevádzkový prehľad">
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <div className="grid min-w-0 gap-px bg-rule dark:bg-white/10 sm:grid-cols-2">
-          <OverviewTile
-            label="Služby"
-            value={`${overview.healthyCount} zdravých`}
-            detail={
-              overview.unhealthyCount === 0
-                ? "Žiadna služba nie je dole."
-                : `${overview.unhealthyCount} mimo prevádzky`
-            }
-            tone={serviceAlert ? "critical" : "ok"}
-          />
-          <OverviewTile
-            label="E-maily"
-            value={
-              overview.emailsAvailable === false
-                ? "nedostupné"
-                : `${overview.failedEmailCount ?? 0} zlyhaných`
-            }
-            detail={
-              overview.emailsAvailable === false
-                ? "Stav EmailService sa nepodarilo načítať."
-                : `SMTP ${overview.smtpEnabled ? "zapnuté" : "vypnuté"} · ${overview.emailHost ?? "—"}:${overview.emailPort ?? "—"} · ${overview.emailRecentCount ?? 0} nedávnych správ`
-            }
-            tone={emailAlert ? "warning" : "ok"}
-          />
-          <OverviewTile
-            label="Logy za 24 h"
-            value={
-              overview.logsAvailable === false
-                ? "iba admin"
-                : `${overview.errorsLast24Hours ?? 0} chýb`
-            }
-            detail={
-              overview.logsAvailable === false
-                ? "Zoznam aplikačných logov je len pre administrátora."
-                : `${overview.logLast24Hours ?? 0} záznamov · celkom ${overview.logTotal ?? 0} · kritické od ${overview.logErrorCriticalThreshold}`
-            }
-            tone={logAlert ? "critical" : "ok"}
-          />
-          <OverviewTile
-            label="Disk"
-            value={
-              freeRatio == null
-                ? "neznáme"
-                : formatAlertPercent(freeRatio)
-            }
-            detail={
-              freeRatio == null
-                ? "Hostiteľské úložisko sa nepodarilo zmerať."
+      <div className="grid min-w-0 gap-px bg-rule dark:bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+        <OverviewTile
+          label="Služby"
+          value={`${overview.healthyCount} zdravých`}
+          detail={
+            overview.unhealthyCount === 0
+              ? "Žiadna služba nie je dole."
+              : `${overview.unhealthyCount} mimo prevádzky`
+          }
+          tone={serviceAlert ? "critical" : "ok"}
+        />
+        <OverviewTile
+          label="E-maily"
+          value={
+            overview.emailsAvailable === false
+              ? "nedostupné"
+              : `${overview.failedEmailCount ?? 0} zlyhaných`
+          }
+          detail={
+            overview.emailsAvailable === false
+              ? "Stav EmailService sa nepodarilo načítať."
+              : `SMTP ${overview.smtpEnabled ? "zapnuté" : "vypnuté"} · ${overview.emailHost ?? "—"}:${overview.emailPort ?? "—"}`
+          }
+          tone={emailAlert ? "warning" : "ok"}
+        />
+        <OverviewTile
+          label="Logy za 24 h"
+          value={
+            overview.logsAvailable === false
+              ? "iba admin"
+              : `${overview.errorsLast24Hours ?? 0} chýb`
+          }
+          detail={
+            overview.logsAvailable === false
+              ? "Zoznam aplikačných logov je len pre administrátora."
+              : `${overview.logLast24Hours ?? 0} záznamov · kritické od ${overview.logErrorCriticalThreshold}`
+          }
+          tone={logAlert ? "critical" : "ok"}
+        />
+        <OverviewTile
+          label="Disk"
+          value={
+            freeRatio == null
+              ? "neznáme"
+              : `${formatAlertPercent(freeRatio)} voľných`
+          }
+          detail={
+            freeRatio == null
+              ? "Hostiteľské úložisko sa nepodarilo zmerať."
+              : overview.diskFreeBytes != null && overview.diskTotalBytes != null
+                ? `${formatAlertBytes(overview.diskFreeBytes)} z ${formatAlertBytes(overview.diskTotalBytes)}`
                 : `${overview.diskName ?? "—"} · prah ${formatAlertPercent(overview.minFreeDiskRatio)}`
-            }
-            tone={diskAlert ? "critical" : "ok"}
-          />
-        </div>
-
-        <div className="min-w-0 border border-rule bg-paper px-4 py-3 dark:border-white/10 dark:bg-paper-deep">
-          <p className="font-mono text-[10px] tracking-[0.18em] text-sage uppercase">
-            Voľné miesto {overview.diskName ?? "host"}
-          </p>
-          <p className="mt-2 font-display text-[clamp(2.4rem,6vw,3.6rem)] leading-none tracking-tight text-ink">
-            {freeRatio == null ? "—" : formatAlertPercent(freeRatio)}
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {overview.diskFreeBytes != null && overview.diskTotalBytes != null
-              ? `${formatAlertBytes(overview.diskFreeBytes)} z ${formatAlertBytes(overview.diskTotalBytes)}`
-              : "Kapacita zväzku nie je k dispozícii."}
-          </p>
-          {freeRatio != null ? (
-            <div
-              className="mt-4 h-2 w-full bg-rule dark:bg-white/10"
-              role="meter"
-              aria-label="Podiel voľného miesta na disku"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(freeRatio * 100)}
-            >
-              <div
-                className={
-                  diskAlert ? "h-full bg-stair-2" : "h-full bg-sage"
-                }
-                style={{ width: `${Math.max(2, Math.round(freeRatio * 100))}%` }}
-              />
-            </div>
-          ) : null}
-          <p className="mt-3 font-mono text-[11px] text-muted-foreground">
-            Varovanie pod {formatAlertPercent(overview.minFreeDiskRatio)} ·
-            kritické pod {formatAlertPercent(overview.criticalFreeDiskRatio)}
-          </p>
-        </div>
+          }
+          tone={diskAlert ? "critical" : "ok"}
+        />
       </div>
     </ToolCard>
   );
@@ -263,6 +273,7 @@ function AlertRecord({
   const href =
     alert.href && alertCanOpen(alert.href, isAdmin) ? alert.href : undefined;
   const facts = alert.facts ?? [];
+  const incidents = alert.incidents ?? [];
   const samples = alert.samples ?? [];
 
   return (
@@ -306,39 +317,29 @@ function AlertRecord({
         </dl>
       ) : null}
 
-      {samples.length > 0 ? (
+      {incidents.length > 0 ? (
+        <div className="mt-4">
+          <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            Zoskupené incidenty
+          </p>
+          <ol className="mt-2 space-y-2">
+            {incidents.map((incident) => (
+              <IncidentRow
+                key={incident.key}
+                incident={incident}
+                isAdmin={isAdmin}
+              />
+            ))}
+          </ol>
+        </div>
+      ) : samples.length > 0 ? (
         <div className="mt-4">
           <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
             Posledné chybové záznamy
           </p>
           <ol className="mt-2 space-y-3">
             {samples.map((sample) => (
-              <li key={sample.id} className="min-w-0 border-l-2 border-stair-2/70 pl-3">
-                <p className="font-mono text-[11px] break-words text-muted-foreground">
-                  {new Date(sample.occurredAt).toLocaleString("sk-SK")}
-                  {sample.source ? ` · ${sample.source}` : ""}
-                  {` · ${sample.level}`}
-                </p>
-                <p className="mt-1 text-sm break-words text-ink">{sample.message}</p>
-                {sample.exception ? (
-                  <p className="mt-1 font-mono text-[11px] leading-5 break-all text-muted-foreground">
-                    {sample.exception}
-                  </p>
-                ) : null}
-                {sample.traceId ? (
-                  <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                    Trace {sample.traceId}
-                  </p>
-                ) : null}
-                {isAdmin ? (
-                  <RaLink
-                    to={`/logs/${sample.id}/show`}
-                    className="mt-1 inline-block font-mono text-[11px] tracking-[0.08em] text-sage uppercase"
-                  >
-                    Otvoriť záznam
-                  </RaLink>
-                ) : null}
-              </li>
+              <SampleLine key={sample.id} sample={sample} isAdmin={isAdmin} />
             ))}
           </ol>
         </div>
@@ -354,6 +355,80 @@ function AlertRecord({
             sx={{ borderRadius: 0 }}
           />
         </div>
+      ) : null}
+    </li>
+  );
+}
+
+function IncidentRow({
+  incident,
+  isAdmin,
+}: {
+  incident: AdminAlertIncident;
+  isAdmin: boolean;
+}) {
+  const samples = incident.samples ?? [];
+  return (
+    <li className="min-w-0 border border-rule bg-paper/60 dark:border-white/10 dark:bg-paper-deep/50">
+      <details className="group">
+        <summary className="cursor-pointer list-none px-3 py-3 marker:content-none">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-display text-lg leading-tight tracking-tight text-ink">
+              {incident.title}
+            </p>
+            <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+              {incident.count} {incident.count === 1 ? "záznam" : incident.count >= 2 && incident.count <= 4 ? "záznamy" : "záznamov"}
+              {" · "}
+              {new Date(incident.lastOccurredAt).toLocaleString("sk-SK")}
+            </p>
+          </div>
+          <p className="mt-1 text-sm break-words text-ink">{incident.summary}</p>
+          {incident.source ? (
+            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+              {incident.source}
+            </p>
+          ) : null}
+          <p className="mt-2 font-mono text-[10px] tracking-[0.14em] text-sage uppercase group-open:hidden">
+            Rozbaliť technický detail
+          </p>
+        </summary>
+        <ol className="space-y-3 border-t border-rule px-3 py-3 dark:border-white/10">
+          {samples.map((sample) => (
+            <SampleLine key={sample.id} sample={sample} isAdmin={isAdmin} />
+          ))}
+        </ol>
+      </details>
+    </li>
+  );
+}
+
+function SampleLine({
+  sample,
+  isAdmin,
+}: {
+  sample: NonNullable<AdminAlert["samples"]>[number];
+  isAdmin: boolean;
+}) {
+  return (
+    <li className="min-w-0 border-l-2 border-stair-2/70 pl-3">
+      <p className="font-mono text-[11px] break-words text-muted-foreground">
+        {new Date(sample.occurredAt).toLocaleString("sk-SK")}
+        {sample.source ? ` · ${sample.source}` : ""}
+        {` · ${sample.level}`}
+      </p>
+      <p className="mt-1 text-sm break-words text-ink">{sample.message}</p>
+      {sample.exception ? (
+        <p className="mt-1 font-mono text-[11px] leading-5 break-all text-muted-foreground">
+          {sample.exception}
+        </p>
+      ) : null}
+      {isAdmin ? (
+        <RaLink
+          to={`/logs/${sample.id}/show`}
+          className="mt-1 inline-block font-mono text-[11px] tracking-[0.08em] text-sage uppercase"
+        >
+          Otvoriť záznam
+        </RaLink>
       ) : null}
     </li>
   );

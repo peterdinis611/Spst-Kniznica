@@ -13,6 +13,18 @@ namespace LogService.Controllers;
 [Authorize(Policy = AuthPolicies.InternalService)]
 public class InternalLogsController(ApplicationLogService logs) : ControllerBase
 {
+    [HttpGet("stats")]
+    [ProducesResponseType(typeof(ApplicationLogStatsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApplicationLogStatsDto>> Stats(CancellationToken cancellationToken)
+        => Ok(await logs.GetStatsAsync(cancellationToken));
+
+    [HttpGet]
+    [ProducesResponseType(typeof(SpstKniznica.Common.Pagination.PagedResult<ApplicationLogDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SpstKniznica.Common.Pagination.PagedResult<ApplicationLogDto>>> List(
+        [FromQuery] ApplicationLogQuery query,
+        CancellationToken cancellationToken)
+        => Ok(await logs.SearchAsync(query, cancellationToken));
+
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

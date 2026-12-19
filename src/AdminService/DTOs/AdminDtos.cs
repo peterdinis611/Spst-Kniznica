@@ -112,7 +112,20 @@ public sealed class AdminAlertsDto
     public string Actor { get; init; } = string.Empty;
     public int AlertCount { get; init; }
     public AdminAlertOverviewDto Overview { get; init; } = new();
+    public AdminAlertNotifyDto Notify { get; init; } = new();
     public IReadOnlyList<AdminAlertDto> Alerts { get; init; } = [];
+}
+
+public sealed class AdminAlertNotifyDto
+{
+    public bool Enabled { get; init; }
+    public IReadOnlyList<string> Recipients { get; init; } = [];
+    public string LastStatus { get; init; } = "idle";
+    public string? LastReason { get; init; }
+    public string? LastRecipient { get; init; }
+    public string? LastError { get; init; }
+    public string? LastSentAt { get; init; }
+    public int IntervalSeconds { get; init; } = 60;
 }
 
 public sealed class AdminAlertOverviewDto
@@ -137,6 +150,15 @@ public sealed class AdminAlertOverviewDto
     public long? DiskTotalBytes { get; init; }
     public double MinFreeDiskRatio { get; init; }
     public double CriticalFreeDiskRatio { get; init; }
+    public IReadOnlyList<AdminAlertSeriesPointDto> ErrorsBySource { get; init; } = [];
+    public IReadOnlyList<AdminAlertSeriesPointDto> ErrorsByHour { get; init; } = [];
+}
+
+public sealed class AdminAlertSeriesPointDto
+{
+    public string Label { get; init; } = string.Empty;
+    public string? At { get; init; }
+    public int Count { get; init; }
 }
 
 public sealed class AdminAlertDto
@@ -148,6 +170,19 @@ public sealed class AdminAlertDto
     public string Message { get; init; } = string.Empty;
     public string? Href { get; init; }
     public IReadOnlyList<AdminAlertFactDto> Facts { get; init; } = [];
+    public IReadOnlyList<AdminAlertSampleDto> Samples { get; init; } = [];
+    public IReadOnlyList<AdminAlertIncidentDto> Incidents { get; init; } = [];
+}
+
+public sealed class AdminAlertIncidentDto
+{
+    public string Key { get; init; } = string.Empty;
+    public string Kind { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Summary { get; init; } = string.Empty;
+    public string? Source { get; init; }
+    public int Count { get; init; }
+    public string LastOccurredAt { get; init; } = string.Empty;
     public IReadOnlyList<AdminAlertSampleDto> Samples { get; init; } = [];
 }
 

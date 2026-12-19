@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using AdminService.DTOs;
 
 namespace AdminService.Services;
@@ -14,8 +15,13 @@ public sealed class AdminAlertService(
     private const int ErrorSampleLimit = 8;
     private static readonly CultureInfo Slovak = CultureInfo.GetCultureInfo("sk-SK");
 
-    public async Task<AdminAlertsDto> GetAlertsAsync(
+    public Task<AdminAlertsDto> GetAlertsAsync(
         System.Security.Claims.ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+        => GetAlertsAsync(user.Identity?.Name ?? "staff", cancellationToken);
+
+    public async Task<AdminAlertsDto> GetAlertsAsync(
+        string actor,
         CancellationToken cancellationToken)
     {
         var probe = await dashboard.ProbeAsync(cancellationToken);
@@ -44,9 +50,9 @@ public sealed class AdminAlertService(
         var email = await downstream.GetJsonAsync<EmailStatusSnapshot>(
             "Services:EmailService",
             "http://127.0.0.1:5212",
-            "/api/emails/status",
+            "/api/internal/emails/status",
             cancellationToken,
-            forwardAuth: true);
+            internalAuth: true);
         if (email is { FailedCount: > 0 })
         {
             alerts.Add(new AdminAlertDto
@@ -73,25 +79,21 @@ public sealed class AdminAlertService(
         var logs = await downstream.GetJsonAsync<LogStatsSnapshot>(
             "Services:LogService",
             "http://127.0.0.1:5214",
-            "/api/logs/stats",
+            "/api/internal/logs/stats",
             cancellationToken,
-            forwardAuth: true);
+            internalAuth: true);
 
         IReadOnlyList<AdminAlertSampleDto> errorSamples = [];
+        IReadOnlyList<AdminAlertIncidentDto> incidents = [];
+        IReadOnlyList<AdminAlertSeriesPointDto> errorsBySource = [];
+        IReadOnlyList<AdminAlertSeriesPointDto> errorsByHour = [];
         if (logs is { ErrorsLast24Hours: > 0 })
         {
-            var (samples, sourceFacts) = await LoadErrorLogDetailsAsync(cancellationToken);
-            errorSamples = samples;
-
-            var facts = new List<AdminAlertFactDto>
-            {
-                Fact("Chyby za 24 h", logs.ErrorsLast24Hours.ToString(Slovak)),
-                Fact("Záznamy za 24 h", logs.Last24Hours.ToString(Slovak)),
-                Fact("Celkom v úložisku", logs.Total.ToString(Slovak)),
-                Fact("Prah varovania", $"{LogErrorWarningThreshold} a viac"),
-                Fact("Prah kritický", $"{LogErrorCriticalThreshold} a viac"),
-            };
-            facts.AddRange(sourceFacts);
+            var details = await LoadErrorLogDetailsAsync(cancellationToken);
+            errorSamples = details.Samples;
+            incidents = details.Incidents;
+            errorsBySource = details.ErrorsBySource;
+            errorsByHour = details.ErrorsByHour;
 
             alerts.Add(new AdminAlertDto
             {
@@ -103,8 +105,17 @@ public sealed class AdminAlertService(
                     ? "Za posledných 24 hodín pribudol 1 chybový záznam (Error alebo Fatal)."
                     : $"Za posledných 24 hodín pribudlo {logs.ErrorsLast24Hours} chybových záznamov (Error alebo Fatal).",
                 Href = "/logs",
-                Facts = facts,
+                Facts =
+                [
+                    Fact("Chyby za 24 h", logs.ErrorsLast24Hours.ToString(Slovak)),
+                    Fact("Incidenty", incidents.Count.ToString(Slovak)),
+                    Fact("Záznamy za 24 h", logs.Last24Hours.ToString(Slovak)),
+                    Fact("Celkom v úložisku", logs.Total.ToString(Slovak)),
+                    Fact("Prah varovania", $"{LogErrorWarningThreshold} a viac"),
+                    Fact("Prah kritický", $"{LogErrorCriticalThreshold} a viac"),
+                ],
                 Samples = errorSamples,
+                Incidents = incidents,
             });
         }
 
@@ -135,7 +146,7 @@ public sealed class AdminAlertService(
         return new AdminAlertsDto
         {
             GeneratedAt = DateTimeOffset.UtcNow.ToString("O"),
-            Actor = user.Identity?.Name ?? "staff",
+            Actor = string.IsNullOrWhiteSpace(actor) ? "staff" : actor,
             AlertCount = alerts.Count,
             Overview = new AdminAlertOverviewDto
             {
@@ -159,13 +170,14 @@ public sealed class AdminAlertService(
                 DiskTotalBytes = disk?.TotalBytes,
                 MinFreeDiskRatio = disk?.MinFreeRatio ?? minFree,
                 CriticalFreeDiskRatio = disk?.CriticalRatio ?? minFree / 2,
+                ErrorsBySource = errorsBySource,
+                ErrorsByHour = errorsByHour,
             },
             Alerts = alerts,
         };
     }
 
-    private async Task<(IReadOnlyList<AdminAlertSampleDto> Samples, IReadOnlyList<AdminAlertFactDto> SourceFacts)>
-        LoadErrorLogDetailsAsync(CancellationToken cancellationToken)
+    private async Task<ErrorLogDetails> LoadErrorLogDetailsAsync(CancellationToken cancellationToken)
     {
         var errors = await QueryLogsAsync("Error", cancellationToken);
         var fatals = await QueryLogsAsync("Fatal", cancellationToken);
@@ -175,42 +187,223 @@ public sealed class AdminAlertService(
 
         var samples = combined
             .Take(ErrorSampleLimit)
-            .Select(x => new AdminAlertSampleDto
+            .Select(MapSample)
+            .ToList();
+
+        var incidents = combined
+            .GroupBy(x => Classify(x).Key)
+            .Select(group =>
             {
-                Id = x.Id,
-                OccurredAt = x.OccurredAt.ToString("O"),
-                Level = x.Level,
-                Source = x.SourceService,
-                Message = Truncate(x.Message, 280),
-                TraceId = x.TraceId,
-                Exception = string.IsNullOrWhiteSpace(x.Exception)
-                    ? null
-                    : Truncate(x.Exception, 400),
+                var latest = group.OrderByDescending(x => x.OccurredAt).First();
+                var classified = Classify(latest);
+                var sources = group
+                    .Select(x => x.SourceService)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+                return new AdminAlertIncidentDto
+                {
+                    Key = classified.Key,
+                    Kind = classified.Kind,
+                    Title = classified.Title,
+                    Summary = classified.Summary,
+                    Source = sources.Count == 1 ? sources[0] : string.Join(" · ", sources),
+                    Count = group.Count(),
+                    LastOccurredAt = latest.OccurredAt.ToString("O"),
+                    Samples = group
+                        .OrderByDescending(x => x.OccurredAt)
+                        .Take(6)
+                        .Select(MapSample)
+                        .ToList(),
+                };
+            })
+            .OrderByDescending(x => x.LastOccurredAt)
+            .ToList();
+
+        var errorsBySource = combined
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.SourceService) ? "neznámy zdroj" : ShortService(x.SourceService!))
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new AdminAlertSeriesPointDto
+            {
+                Label = g.Key,
+                Count = g.Count(),
             })
             .ToList();
 
-        var sourceFacts = combined
-            .GroupBy(x => string.IsNullOrWhiteSpace(x.SourceService) ? "neznámy zdroj" : x.SourceService!)
-            .OrderByDescending(g => g.Count())
-            .ThenBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => Fact($"Zdroj · {g.Key}", g.Count().ToString(Slovak)))
-            .ToList();
-
-        return (samples, sourceFacts);
+        return new ErrorLogDetails(samples, incidents, errorsBySource, BuildHourlySeries(combined));
     }
 
     private async Task<IReadOnlyList<LogEntrySnapshot>> QueryLogsAsync(
         string level,
         CancellationToken cancellationToken)
     {
-        var page = await downstream.GetJsonAsync<LogPageSnapshot>(
+        var first = await QueryLogPageAsync(level, 1, cancellationToken);
+        if (first.Count == 0)
+        {
+            return first;
+        }
+
+        if (first.Count < 100)
+        {
+            return first;
+        }
+
+        var second = await QueryLogPageAsync(level, 2, cancellationToken);
+        return first.Concat(second).ToList();
+    }
+
+    private async Task<IReadOnlyList<LogEntrySnapshot>> QueryLogPageAsync(
+        string level,
+        int page,
+        CancellationToken cancellationToken)
+    {
+        var result = await downstream.GetJsonAsync<LogPageSnapshot>(
             "Services:LogService",
             "http://127.0.0.1:5214",
-            $"/api/logs?level={Uri.EscapeDataString(level)}&page=1&pageSize=50&sortBy=occurredAt&sortDir=desc",
+            $"/api/internal/logs?level={Uri.EscapeDataString(level)}&page={page}&pageSize=100&sortBy=occurredAt&sortDir=desc",
             cancellationToken,
-            forwardAuth: true);
-        return page?.Items ?? [];
+            internalAuth: true);
+        return result?.Items ?? [];
     }
+
+    private static IReadOnlyList<AdminAlertSeriesPointDto> BuildHourlySeries(
+        IReadOnlyList<LogEntrySnapshot> rows)
+    {
+        var end = DateTimeOffset.UtcNow;
+        var start = new DateTimeOffset(end.Year, end.Month, end.Day, end.Hour, 0, 0, TimeSpan.Zero)
+            .AddHours(-23);
+        var buckets = new int[24];
+        foreach (var row in rows)
+        {
+            var hours = (int)Math.Floor((row.OccurredAt.ToUniversalTime() - start).TotalHours);
+            if (hours is >= 0 and < 24)
+            {
+                buckets[hours]++;
+            }
+        }
+
+        return buckets
+            .Select((count, index) =>
+            {
+                var at = start.AddHours(index);
+                return new AdminAlertSeriesPointDto
+                {
+                    Label = at.ToString("HH:mm", CultureInfo.InvariantCulture),
+                    At = at.ToString("O"),
+                    Count = count,
+                };
+            })
+            .ToList();
+    }
+
+    private static AdminAlertSampleDto MapSample(LogEntrySnapshot x) =>
+        new()
+        {
+            Id = x.Id,
+            OccurredAt = x.OccurredAt.ToString("O"),
+            Level = x.Level,
+            Source = x.SourceService,
+            Message = Truncate(x.Message, 280),
+            TraceId = x.TraceId,
+            Exception = string.IsNullOrWhiteSpace(x.Exception)
+                ? null
+                : Truncate(FirstLine(x.Exception), 220),
+        };
+
+    private static ClassifiedIncident Classify(LogEntrySnapshot entry)
+    {
+        var haystack = $"{entry.Message}\n{entry.Exception}";
+        if (Contains(haystack, "waitlist/mine") ||
+            (Contains(haystack, "DateTimeOffset") && Contains(haystack, "ORDER BY")))
+        {
+            return new ClassifiedIncident(
+                "waitlist",
+                "waitlist-mine",
+                "Waitlist čitateľa padá",
+                "GET /api/bookings/waitlist/mine končí chybou 500. SQLite nevie radiť stĺpce DateTimeOffset.");
+        }
+
+        var column = Regex.Match(
+            haystack,
+            @"ADD COLUMN\s+\\*""?(?<name>[A-Za-z0-9_]+)",
+            RegexOptions.IgnoreCase);
+        if (Contains(haystack, "ALTER TABLE") && column.Success)
+        {
+            var name = column.Groups["name"].Value;
+            return new ClassifiedIncident(
+                "schema",
+                $"schema-{name}",
+                $"Schéma: stĺpec {name}",
+                "Štart služby skúšal pridať stĺpec, ktorý v SQLite už existuje.");
+        }
+
+        if (Contains(haystack, "address already in use") || Contains(haystack, "Failed to bind"))
+        {
+            return new ClassifiedIncident(
+                "bind",
+                "bind-in-use",
+                "Port služby bol obsadený",
+                "Druhý štart tej istej služby nenašiel voľný port.");
+        }
+
+        if (Contains(haystack, "127.0.0.1:5214") ||
+            (Contains(haystack, "CentralLogHttpClient") && Contains(haystack, "Connection refused")))
+        {
+            return new ClassifiedIncident(
+                "log-sink",
+                "log-sink-down",
+                "Centrálny log bol nedostupný",
+                "Služby sa počas štartu nevedeli pripojiť na LogService :5214.");
+        }
+
+        if (Contains(haystack, "OnTimeout") && Contains(haystack, "CentralLogHttpClient"))
+        {
+            return new ClassifiedIncident(
+                "log-sink",
+                "log-sink-timeout",
+                "Centrálny log neodpovedal včas",
+                "Odoslanie záznamu do LogService vypršalo.");
+        }
+
+        var http = Regex.Match(
+            entry.Message,
+            @"HTTP\s+""(?<method>[A-Z]+)""\s+""(?<path>[^""]+)""\s+responded\s+(?<status>\d+)",
+            RegexOptions.IgnoreCase);
+        if (http.Success)
+        {
+            var method = http.Groups["method"].Value;
+            var path = http.Groups["path"].Value;
+            var status = http.Groups["status"].Value;
+            return new ClassifiedIncident(
+                "http",
+                $"http-{method}-{path}-{status}",
+                $"{method} {path} → {status}",
+                $"{ShortService(entry.SourceService ?? "služba")} vrátila HTTP {status}.");
+        }
+
+        var first = FirstLine(entry.Message);
+        return new ClassifiedIncident(
+            "other",
+            $"other-{first}",
+            Truncate(first, 72),
+            "Pozri technický detail záznamu.");
+    }
+
+    private static bool Contains(string haystack, string needle) =>
+        haystack.Contains(needle, StringComparison.OrdinalIgnoreCase);
+
+    private static string FirstLine(string value)
+    {
+        var trimmed = value.Trim();
+        var breakAt = trimmed.IndexOfAny(['\r', '\n']);
+        return breakAt < 0 ? trimmed : trimmed[..breakAt];
+    }
+
+    private static string ShortService(string name) =>
+        name.EndsWith("Service", StringComparison.OrdinalIgnoreCase)
+            ? name[..^"Service".Length]
+            : name;
 
     private DiskSnapshot? ProbeDisk()
     {
@@ -312,4 +505,16 @@ public sealed class AdminAlertService(
         long TotalBytes,
         double MinFreeRatio,
         double CriticalRatio);
+
+    private sealed record ErrorLogDetails(
+        IReadOnlyList<AdminAlertSampleDto> Samples,
+        IReadOnlyList<AdminAlertIncidentDto> Incidents,
+        IReadOnlyList<AdminAlertSeriesPointDto> ErrorsBySource,
+        IReadOnlyList<AdminAlertSeriesPointDto> ErrorsByHour);
+
+    private sealed record ClassifiedIncident(
+        string Kind,
+        string Key,
+        string Title,
+        string Summary);
 }

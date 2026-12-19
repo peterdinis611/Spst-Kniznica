@@ -6,9 +6,21 @@ namespace AdminService.Data;
 public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : DbContext(options)
 {
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<AlertNotifyState> AlertNotifyStates => Set<AlertNotifyState>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AlertNotifyState>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Fingerprint).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.SnapshotJson).IsRequired();
+            entity.Property(x => x.LastReason).HasMaxLength(400);
+            entity.Property(x => x.LastRecipient).HasMaxLength(640);
+            entity.Property(x => x.LastError).HasMaxLength(500);
+            entity.Property(x => x.LastStatus).HasMaxLength(32).IsRequired();
+        });
+
         modelBuilder.Entity<AuditLog>(entity =>
         {
             entity.HasKey(x => x.Id);

@@ -139,8 +139,9 @@ Staff → `GET /api/bookings/reports/summary|monthly`.
 ### Retencia a alerty
 
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
-Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov a ukážok posledných chýb.  
-Admin UI: `/admin#/tools/alerts` (slovenské hlásenia, prahy, kapacita disku, posledné chybové záznamy), inventúra `/tools/inventory`, reporty `/tools/reports`, purge `/tools/retention`.
+Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
+AdminService každú minútu porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami, incidentmi, trace a výnimkou (`Alerts:NotifyEmails`).  
+Admin UI: `/admin#/tools/alerts` (grafy chýb a disku, zoskupené incidenty, stav posledného e-mailu), inventúra `/tools/inventory`, reporty `/tools/reports`, purge `/tools/retention`.
 
 ### Checkout / return
 

@@ -81,6 +81,23 @@ export type AdminAlertSample = {
   exception?: string | null;
 };
 
+export type AdminAlertIncident = {
+  key: string;
+  kind: string;
+  title: string;
+  summary: string;
+  source?: string | null;
+  count: number;
+  lastOccurredAt: string;
+  samples?: AdminAlertSample[];
+};
+
+export type AdminAlertSeriesPoint = {
+  label: string;
+  at?: string | null;
+  count: number;
+};
+
 export type AdminAlert = {
   severity: string;
   source: string;
@@ -90,6 +107,7 @@ export type AdminAlert = {
   href?: string | null;
   facts?: AdminAlertFact[];
   samples?: AdminAlertSample[];
+  incidents?: AdminAlertIncident[];
 };
 
 export type AdminAlertOverview = {
@@ -113,6 +131,19 @@ export type AdminAlertOverview = {
   diskTotalBytes?: number | null;
   minFreeDiskRatio: number;
   criticalFreeDiskRatio: number;
+  errorsBySource?: AdminAlertSeriesPoint[];
+  errorsByHour?: AdminAlertSeriesPoint[];
+};
+
+export type AdminAlertNotify = {
+  enabled: boolean;
+  recipients: string[];
+  lastStatus: string;
+  lastReason?: string | null;
+  lastRecipient?: string | null;
+  lastError?: string | null;
+  lastSentAt?: string | null;
+  intervalSeconds: number;
 };
 
 export type AdminAlerts = {
@@ -120,6 +151,7 @@ export type AdminAlerts = {
   actor: string;
   alertCount: number;
   overview?: AdminAlertOverview;
+  notify?: AdminAlertNotify;
   alerts: AdminAlert[];
 };
 
@@ -242,10 +274,27 @@ export async function fetchAdminAlerts(): Promise<AdminAlerts> {
   const data = await adminHttp<AdminAlerts>("/api/admin/alerts");
   return {
     ...data,
+    overview: data.overview
+      ? {
+          ...data.overview,
+          errorsBySource: data.overview.errorsBySource ?? [],
+          errorsByHour: data.overview.errorsByHour ?? [],
+        }
+      : data.overview,
+    notify: data.notify
+      ? {
+          ...data.notify,
+          recipients: data.notify.recipients ?? [],
+        }
+      : data.notify,
     alerts: (data.alerts ?? []).map((alert) => ({
       ...alert,
       facts: alert.facts ?? [],
       samples: alert.samples ?? [],
+      incidents: (alert.incidents ?? []).map((incident) => ({
+        ...incident,
+        samples: incident.samples ?? [],
+      })),
     })),
   };
 }

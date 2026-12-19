@@ -16,6 +16,11 @@ namespace EmailService.Controllers;
 [Authorize(Policy = AuthPolicies.InternalService)]
 public class InternalEmailsController(IEmailDispatchService emails) : ControllerBase
 {
+    [HttpGet("status")]
+    [ProducesResponseType(typeof(EmailServiceStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<EmailServiceStatusDto>> Status(CancellationToken cancellationToken)
+        => Ok(await emails.GetStatusAsync(cancellationToken));
+
     [HttpPost("send")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
