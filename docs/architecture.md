@@ -58,7 +58,7 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | BookService | 5203 | Knihy, exempláre, import/export, ISBN, inventúra |
 | CategoryService | 5204 | Kategórie |
 | MessagingService | 5205 | Kafka/Rabbit bridge, book↔category väzby |
-| CacheService | 5206 | Redis admin API |
+| CacheService | 5206 | Redis/memory admin API: status, stats, orezaný výpis kľúčov, TTL inspect, invalidácia prefixov |
 | AuthorService | 5207 | Autori (+ enrich) |
 | BookingService | 5208 | Výpožičky, waitlist, favorites, policy, reporty, história, outbox → Email/Book |
 | WorkersService | 5209 | Order queue + loan lifecycle (overdue / due-reminders) |
@@ -71,7 +71,7 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 Shared:
 
 - `SpstKniznica.Common` — Entra, InternalApi, audit outbox, central logging, rate limiting, metrics, messaging HMAC, DB helpers  
-- `SpstKniznica.Caching` — Redis  
+- `SpstKniznica.Caching` — Redis/memory, single-flight fill, SCAN listing, prefix invalidácia  
 
 Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated).
 

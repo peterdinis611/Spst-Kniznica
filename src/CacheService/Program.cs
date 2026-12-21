@@ -70,6 +70,7 @@ try
     app.UseAuthorization();
     app.MapControllers();
     app.MapHealthChecks("/health").AllowAnonymous();
+    app.MapHealthChecks("/health/ready").AllowAnonymous();
 
     await app.RunAsync();
 }

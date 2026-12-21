@@ -26,7 +26,9 @@ public static class CachingServiceCollectionExtensions
         if (!useRedis)
         {
             services.AddMemoryCache();
-            services.AddSingleton<IAppCache, MemoryAppCache>();
+            services.AddSingleton<MemoryAppCache>();
+            services.AddSingleton<IAppCache>(sp => sp.GetRequiredService<MemoryAppCache>());
+            services.AddSingleton<ICacheAdmin>(sp => sp.GetRequiredService<MemoryAppCache>());
             return services;
         }
 
@@ -67,7 +69,7 @@ public static class CachingServiceCollectionExtensions
             }
 
             services.AddMemoryCache();
-            services.AddSingleton<IAppCache>(sp =>
+            services.AddSingleton(sp =>
             {
                 sp.GetRequiredService<ILoggerFactory>()
                     .CreateLogger("SpstKniznica.Caching")
@@ -76,11 +78,15 @@ public static class CachingServiceCollectionExtensions
                         "Redis unavailable at startup — using in-process MemoryAppCache (split-brain risk with multiple instances)");
                 return ActivatorUtilities.CreateInstance<MemoryAppCache>(sp);
             });
+            services.AddSingleton<IAppCache>(sp => sp.GetRequiredService<MemoryAppCache>());
+            services.AddSingleton<ICacheAdmin>(sp => sp.GetRequiredService<MemoryAppCache>());
             return services;
         }
 
         services.AddSingleton<IConnectionMultiplexer>(multiplexer);
-        services.AddSingleton<IAppCache, RedisAppCache>();
+        services.AddSingleton<RedisAppCache>();
+        services.AddSingleton<IAppCache>(sp => sp.GetRequiredService<RedisAppCache>());
+        services.AddSingleton<ICacheAdmin>(sp => sp.GetRequiredService<RedisAppCache>());
 
         return services;
     }

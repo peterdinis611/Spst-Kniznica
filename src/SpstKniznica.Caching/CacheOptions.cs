@@ -21,4 +21,19 @@ public class CacheOptions
     /// Single-host emergency only.
     /// </summary>
     public bool AllowMemoryFallback { get; set; }
+
+    /// <summary>Default SCAN/list page size for admin key listing.</summary>
+    public int ListKeysLimit { get; set; } = 250;
+
+    /// <summary>Hard cap for a single admin key listing.</summary>
+    public int MaxListKeysLimit { get; set; } = 1000;
+
+    /// <summary>SCAN page size used while listing or deleting keys.</summary>
+    public int ScanPageSize { get; set; } = 250;
+
+    /// <summary>Keys deleted per Redis pipeline batch.</summary>
+    public int DeleteBatchSize { get; set; } = 250;
+
+    /// <summary>Maximum keys counted for admin stats before marking the total truncated.</summary>
+    public int StatsScanLimit { get; set; } = 4000;
 }

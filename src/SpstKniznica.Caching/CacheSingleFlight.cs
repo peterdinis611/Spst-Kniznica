@@ -4,6 +4,7 @@ namespace SpstKniznica.Caching;
 
 /// <summary>
 /// Coalesce concurrent cache fills for the same key inside one process.
+/// Factory work is detached from the first caller's cancellation so waiters are not aborted together.
 /// </summary>
 internal static class CacheSingleFlight
 {
@@ -18,18 +19,24 @@ internal static class CacheSingleFlight
         var lazy = Inflight.GetOrAdd(
             key,
             static (_, state) => new Lazy<Task<object?>>(
-                () => InvokeAsync(state.Factory, state.Token),
+                () => InvokeAsync(state, CancellationToken.None),
                 LazyThreadSafetyMode.ExecutionAndPublication),
-            (Factory: factory, Token: cancellationToken));
+            factory);
+
+        _ = lazy.Value.ContinueWith(
+            _ => Inflight.TryRemove(new KeyValuePair<string, Lazy<Task<object?>>>(key, lazy)),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
 
         try
         {
             var result = await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
             return (T)result!;
         }
-        finally
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Inflight.TryRemove(new KeyValuePair<string, Lazy<Task<object?>>>(key, lazy));
+            throw;
         }
     }
 

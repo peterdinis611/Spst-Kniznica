@@ -5,7 +5,12 @@ Accept: application/json
 
 ###
 
-GET {{CacheService_HostAddress}}/api/cache/keys
+GET {{CacheService_HostAddress}}/api/cache/stats
+Accept: application/json
+
+###
+
+GET {{CacheService_HostAddress}}/api/cache/keys?take=250
 Accept: application/json
 
 ###
@@ -39,4 +44,17 @@ Accept: application/json
 
 ###
 
+POST {{CacheService_HostAddress}}/api/cache/invalidate
+Content-Type: application/json
+
+{
+  "scopes": [ "books" ]
+}
+
+###
+
 GET {{CacheService_HostAddress}}/health
+
+###
+
+GET {{CacheService_HostAddress}}/health/ready
