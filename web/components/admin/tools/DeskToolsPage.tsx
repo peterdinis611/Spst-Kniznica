@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
 import { useAdminDeskDaily } from "@/hooks/use-admin-ops";
+import { adminHttp } from "@/lib/admin/http";
 import {
   BOOKING_STATUS_LABEL,
   type DeskBooking,
@@ -17,10 +19,14 @@ function DeskList({
   title,
   items,
   tone,
+  selected,
+  onToggle,
 }: {
   title: string;
   items: DeskBooking[];
   tone?: "warn" | "sage";
+  selected: Set<string>;
+  onToggle: (id: string) => void;
 }) {
   return (
     <ToolCard title={`${title} · ${items.length}`}>
@@ -29,7 +35,16 @@ function DeskList({
           <li className="py-2 text-sm text-muted-foreground">Prázdne</li>
         ) : (
           items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="flex items-start gap-1">
+              <Checkbox
+                size="small"
+                checked={selected.has(item.id)}
+                onChange={() => onToggle(item.id)}
+                slotProps={{
+                  input: { "aria-label": `Vybrať ${item.bookTitle || item.id}` },
+                }}
+                sx={{ mt: 0.5 }}
+              />
               <Button
                 component={RaLink}
                 to={`/bookings/${item.id}/show`}
@@ -86,6 +101,8 @@ export function DeskToolsPage() {
     error,
   } = useAdminDeskDaily();
   const lastError = useRef<unknown>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!error || error === lastError.current) return;
@@ -94,6 +111,39 @@ export function DeskToolsPage() {
       type: "error",
     });
   }, [error, notify]);
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulk(action: "checkout" | "return") {
+    if (selected.size === 0) return;
+    setBusy(true);
+    try {
+      const result = await adminHttp<{ succeeded: number; failed: number }>(
+        "/api/bookings/desk/bulk",
+        { method: "POST" },
+        { action, ids: [...selected] },
+      );
+      notify(
+        `${action === "checkout" ? "Vydané" : "Vrátené"}: ${result.succeeded}, chyby: ${result.failed}`,
+        { type: result.failed ? "warning" : "success" },
+      );
+      setSelected(new Set());
+      await refetch();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Hromadná akcia zlyhala", {
+        type: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const counts = board
     ? [
@@ -112,9 +162,9 @@ export function DeskToolsPage() {
     <ToolShell
       title="Denný pult"
       eyebrow="BookingService · desk/daily"
-      lead="Dnešný prehľad: po termíne, blízke termíny a rezervácie na vyzdvihnutie. Obnovuje sa každých ~30 s a pri návrate na tab."
+      lead="Dnešný prehľad: po termíne, blízke termíny a rezervácie na vyzdvihnutie. Označ riadky a vydaj alebo vráť naraz."
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
         <Button
           variant="outlined"
           disabled={isFetching}
@@ -140,12 +190,37 @@ export function DeskToolsPage() {
         >
           Všetky rezervácie
         </Button>
+        <Button
+          variant="outlined"
+          disabled={busy || selected.size === 0}
+          onClick={() => void bulk("checkout")}
+          sx={{ borderRadius: 0 }}
+        >
+          Vydať vybrané
+        </Button>
+        <Button
+          variant="outlined"
+          disabled={busy || selected.size === 0}
+          onClick={() => void bulk("return")}
+          sx={{ borderRadius: 0 }}
+        >
+          Vrátiť vybrané
+        </Button>
+        <Button
+          variant="outlined"
+          onClick={() => window.print()}
+          sx={{ borderRadius: 0 }}
+        >
+          Tlačiť pult
+        </Button>
       </div>
 
       {board ? (
         <>
           <p className="font-mono text-[11px] text-muted-foreground">
             generované {new Date(board.generatedAt).toLocaleString("sk-SK")}
+            {board.openingHours ? ` · výdaj ${board.openingHours}` : ""}
+            {board.pickupDays ? ` · rezervácia ${board.pickupDays} dni` : ""}
             {dataUpdatedAt ? (
               <span className="tabular-nums">
                 {" "}
@@ -171,12 +246,25 @@ export function DeskToolsPage() {
               </ToolCard>
             ))}
           </div>
-          <DeskList title="Po termíne" items={board.overdue} tone="warn" />
-          <DeskList title="Blíži sa termín" items={board.dueSoon} />
+          <DeskList
+            title="Po termíne"
+            items={board.overdue}
+            tone="warn"
+            selected={selected}
+            onToggle={toggle}
+          />
+          <DeskList
+            title="Blíži sa termín"
+            items={board.dueSoon}
+            selected={selected}
+            onToggle={toggle}
+          />
           <DeskList
             title="Na vyzdvihnutie"
             items={board.pickupReady}
             tone="sage"
+            selected={selected}
+            onToggle={toggle}
           />
         </>
       ) : isPending || isFetching ? (

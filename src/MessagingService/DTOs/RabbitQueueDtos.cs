@@ -23,4 +23,5 @@ public sealed record RabbitQueueDto
     public uint Consumers { get; init; }
     public bool Durable { get; init; }
     public bool Expected { get; init; }
+    public string Kind { get; init; } = "work";
 }

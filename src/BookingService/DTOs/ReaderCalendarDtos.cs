@@ -21,4 +21,36 @@ public sealed class ReaderCalendarItemDto
     public DateTimeOffset DueDate { get; init; }
     public DateTimeOffset ReservedAt { get; init; }
     public DateTimeOffset? BorrowedAt { get; init; }
+    public DateTimeOffset? PickupBy { get; init; }
+    public int RenewalCount { get; init; }
+    public bool CanRenew { get; init; }
+}
+
+public sealed class ReaderPrivacyExportDto
+{
+    public string Email { get; init; } = string.Empty;
+    public DateTimeOffset ExportedAt { get; init; }
+    public IReadOnlyList<BookingDto> Bookings { get; init; } = [];
+    public IReadOnlyList<WaitlistEntryDto> Waitlist { get; init; } = [];
+    public IReadOnlyList<FavoriteBookDto> Favorites { get; init; } = [];
+    public IReadOnlyList<FineDto> Fines { get; init; } = [];
+    public IReadOnlyList<ReaderNotificationExportDto> Notifications { get; init; } = [];
+}
+
+public sealed class ReaderNotificationExportDto
+{
+    public Guid Id { get; init; }
+    public string Kind { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Body { get; init; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; init; }
+}
+
+public sealed class ReaderPrivacyEraseResultDto
+{
+    public int CancelledReservations { get; init; }
+    public int AnonymizedBookings { get; init; }
+    public int RemovedWaitlist { get; init; }
+    public int RemovedFavorites { get; init; }
+    public int RemovedNotifications { get; init; }
 }

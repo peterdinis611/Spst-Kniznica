@@ -102,4 +102,18 @@ public class MessagingController(
         [FromServices] RabbitQueueInspector inspector,
         CancellationToken cancellationToken)
         => Ok(await inspector.GetBoardAsync(cancellationToken));
+
+    [HttpPost("queues/requeue-dead-letters")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    public async Task<ActionResult<object>> RequeueDeadLetters(
+        [FromServices] RabbitDeadLetterTopology topology,
+        [FromQuery] string? queue,
+        CancellationToken cancellationToken)
+    {
+        await topology.EnsureAsync(cancellationToken);
+        var moved = await topology.RequeueAsync(queue, cancellationToken);
+        audit.StaffAction(User, "messaging.dlq.requeue", "RabbitQueue", queue ?? "all", new { moved });
+        return Ok(new { moved });
+    }
 }

@@ -40,6 +40,7 @@ public class BookDbContext(DbContextOptions<BookDbContext> options) : DbContext(
             entity.HasIndex(b => b.CategoryId);
             entity.HasIndex(b => b.CategoryName);
             entity.HasIndex(b => b.ShelfLocation);
+            entity.HasIndex(b => b.IsTextbook);
 
             entity.HasMany(b => b.Copies)
                 .WithOne(c => c.Book)

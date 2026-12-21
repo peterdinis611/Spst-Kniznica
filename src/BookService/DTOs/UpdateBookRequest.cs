@@ -18,6 +18,7 @@ public class UpdateBookRequest : IBookRequest
     public int? PageCount { get; set; }
     public BookFormat Format { get; set; } = BookFormat.Paperback;
     public string? ShelfLocation { get; set; }
+    public bool IsTextbook { get; set; }
     public int TotalCopies { get; set; } = 1;
     public int AvailableCopies { get; set; } = 1;
 }

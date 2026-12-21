@@ -39,4 +39,10 @@ public sealed class LoanPolicyOptions
 
     /// <summary>When true, unpaid fines block new reservations.</summary>
     public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
+
+    /// <summary>Days a reserved copy waits at the desk before the hold expires.</summary>
+    public int PickupDays { get; set; } = 3;
+
+    /// <summary>Public opening-hours note shown to readers.</summary>
+    public string OpeningHours { get; set; } = "Po–Pi 8:00–15:30";
 }

@@ -53,6 +53,7 @@ try
         client.Timeout = TimeSpan.FromSeconds(4);
     });
     builder.Services.AddScoped<RabbitQueueInspector>();
+    builder.Services.AddSingleton<RabbitDeadLetterTopology>();
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
     var kafkaEnabled = builder.Configuration.GetValue("Kafka:Enabled", true);
@@ -72,6 +73,7 @@ try
         builder.Services.AddSingleton<RabbitMqEventPublisher>();
         builder.Services.AddSingleton<IEventPublisher>(sp => sp.GetRequiredService<RabbitMqEventPublisher>());
         builder.Services.AddHostedService<RabbitMqConsumerHostedService>();
+        builder.Services.AddHostedService<RabbitDeadLetterSetupHostedService>();
     }
 
     builder.Services.AddHealthChecks()

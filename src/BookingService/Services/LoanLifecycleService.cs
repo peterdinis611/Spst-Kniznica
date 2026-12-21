@@ -72,6 +72,65 @@ public sealed class LoanLifecycleService(
         };
     }
 
+    public async Task<LifecycleBatchResult> ExpireUncollectedReservationsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
+        var pickupDays = policy.PickupDays > 0 ? policy.PickupDays : 3;
+        var now = DateTimeOffset.UtcNow;
+        var reserved = await unitOfWork.Bookings.ListReservedAsync(cancellationToken);
+        var ids = new List<Guid>();
+
+        foreach (var booking in reserved)
+        {
+            if (booking.ReservedAt.AddDays(pickupDays) > now)
+            {
+                continue;
+            }
+
+            var tracked = await unitOfWork.Bookings.GetTrackedByIdAsync(booking.Id, cancellationToken);
+            if (tracked is null || tracked.Status != BookingStatus.Reserved) continue;
+
+            tracked.Status = BookingStatus.Cancelled;
+            tracked.UpdatedAt = now;
+            tracked.Notes = string.IsNullOrWhiteSpace(tracked.Notes)
+                ? "Rezervácia vypršala — nevyzdvihnuté v termíne."
+                : tracked.Notes;
+            unitOfWork.Bookings.Update(tracked);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await eventPublisher.PublishAsync(
+                new BookingUpdatedEvent(
+                    tracked.Id,
+                    tracked.BookId,
+                    tracked.BookCopyId,
+                    tracked.BorrowerName,
+                    tracked.BorrowerEmail,
+                    tracked.Status.ToString(),
+                    tracked.DueDate),
+                cancellationToken);
+
+            await cache.RemoveAsync(CacheKeys.Booking(tracked.Id), cancellationToken);
+            await readerNotifications.AddAsync(
+                tracked.BorrowerEmail,
+                "pickup-expired",
+                "Rezervácia vypršala",
+                "Rezerváciu si nevyzdvihol v termíne, preto bola zrušená.",
+                tracked.Id,
+                tracked.BookId,
+                cancellationToken);
+            await TryPromoteWaitlistAsync(tracked.BookId, cancellationToken);
+            ids.Add(tracked.Id);
+            logger.LogInformation("Expired uncollected reservation {BookingId}", tracked.Id);
+        }
+
+        return new LifecycleBatchResult
+        {
+            ExpiredReservations = ids.Count,
+            ExpiredReservationIds = ids,
+        };
+    }
+
     public async Task<LifecycleBatchResult> QueueDueRemindersAsync(CancellationToken cancellationToken = default)
     {
         var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
@@ -273,6 +332,8 @@ public sealed class LoanLifecycleService(
                 .Select(h => $"{h.Date:yyyy-MM-dd} · {h.LocalName}")
                 .Take(8)
                 .ToList(),
+            OpeningHours = policy.OpeningHours,
+            PickupDays = policy.PickupDays > 0 ? policy.PickupDays : 3,
             Overdue = overdueDtos,
             DueSoon = dueSoonDtos,
             PickupReady = pickupDtos,

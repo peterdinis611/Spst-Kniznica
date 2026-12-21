@@ -119,6 +119,72 @@ public class LibraryOpsController(
         return Ok(result);
     }
 
+    [HttpPost("lifecycle/expire-reservations")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(typeof(LifecycleBatchResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LifecycleBatchResult>> ExpireReservations(CancellationToken cancellationToken)
+    {
+        var result = await lifecycle.ExpireUncollectedReservationsAsync(cancellationToken);
+        audit.StaffAction(User, "booking.lifecycle.expire-reservations", "Booking", "batch", new
+        {
+            result.ExpiredReservations,
+            Count = result.ExpiredReservationIds.Count,
+        });
+        return Ok(result);
+    }
+
+    [HttpPost("desk/bulk")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(typeof(DeskBulkResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DeskBulkResult>> DeskBulk(
+        [FromBody] DeskBulkRequest request,
+        CancellationToken cancellationToken)
+    {
+        var action = (request.Action ?? string.Empty).Trim().ToLowerInvariant();
+        var ids = (request.Ids ?? []).Where(id => id != Guid.Empty).Distinct().Take(40).ToList();
+        var errors = new List<string>();
+        var ok = 0;
+
+        foreach (var id in ids)
+        {
+            try
+            {
+                if (action is "checkout")
+                {
+                    await bookings.CheckoutAsync(id, null, cancellationToken);
+                }
+                else if (action is "return")
+                {
+                    await bookings.ReturnAsync(id, cancellationToken);
+                }
+                else
+                {
+                    return BadRequest(new { title = "Neznáma akcia", detail = "Použi checkout alebo return." });
+                }
+
+                ok++;
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{id}: {ex.Message}");
+            }
+        }
+
+        audit.StaffAction(User, "booking.desk.bulk", "Booking", action, new
+        {
+            Succeeded = ok,
+            Failed = errors.Count,
+        });
+        return Ok(new DeskBulkResult
+        {
+            Succeeded = ok,
+            Failed = errors.Count,
+            Errors = errors,
+        });
+    }
+
     [HttpPost("lifecycle/due-reminders")]
     [Authorize(Policy = AuthPolicies.Staff)]
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]

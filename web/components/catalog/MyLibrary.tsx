@@ -26,6 +26,8 @@ import {
   formatDeskDate,
   addFavoriteAction,
   getLoanPolicyAction,
+  eraseMyPrivacyAction,
+  exportMyPrivacyAction,
   getMyCalendarAction,
   listFavoritesAction,
   listMyFinesAction,
@@ -143,7 +145,7 @@ function SectionShell({
 }: {
   id: string;
   title: string;
-  count: number;
+  count?: number;
   accent?: boolean;
   children: ReactNode;
   className?: string;
@@ -171,14 +173,16 @@ function SectionShell({
         >
           {title}
         </h2>
-        <span
-          className={cn(
-            "font-display text-3xl leading-none tabular-nums",
-            accent ? "text-accent" : "text-ink",
-          )}
-        >
-          {padCount(count)}
-        </span>
+        {typeof count === "number" ? (
+          <span
+            className={cn(
+              "font-display text-3xl leading-none tabular-nums",
+              accent ? "text-accent" : "text-ink",
+            )}
+          >
+            {padCount(count)}
+          </span>
+        ) : null}
       </div>
       <div className="px-5 py-4 pl-6">{children}</div>
     </motion.section>
@@ -192,6 +196,7 @@ export function MyLibrary({
 }: MyLibraryProps) {
   const { user, getAccessToken, ready, entraEnabled } = useAuth();
   const reduceMotion = useReducedMotion();
+  const [motionReady, setMotionReady] = useState(false);
   const seededFavorites = initialFavorites !== undefined;
   const [bookings, setBookings] = useState(initialBookings);
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
@@ -221,6 +226,8 @@ export function MyLibrary({
   const loadFavorites = useAction(listFavoritesAction);
   const loadPolicy = useAction(getLoanPolicyAction);
   const loadCalendar = useAction(getMyCalendarAction);
+  const exportPrivacy = useAction(exportMyPrivacyAction);
+  const erasePrivacy = useAction(eraseMyPrivacyAction);
   const addFavorite = useAction(addFavoriteAction);
 
   // Recommended / reading lists: ListName chips derived from existing favorites.
@@ -272,6 +279,10 @@ export function MyLibrary({
       setPickBookId("");
     }
   }
+
+  useEffect(() => {
+    setMotionReady(true);
+  }, []);
 
   useEffect(() => {
     if (!user?.isAuthenticated) return;
@@ -381,9 +392,9 @@ export function MyLibrary({
 
   return (
     <motion.div
-      variants={reduceMotion ? undefined : pageShow}
-      initial={reduceMotion ? false : "hidden"}
-      animate={reduceMotion ? undefined : "show"}
+      variants={!motionReady || reduceMotion ? undefined : pageShow}
+      initial={!motionReady || reduceMotion ? false : "hidden"}
+      animate={!motionReady || reduceMotion ? undefined : "show"}
     >
       <CatalogBreadcrumb
         items={[{ label: "Katalóg", href: "/books" }, { label: "Moja knižnica" }]}
@@ -457,7 +468,17 @@ export function MyLibrary({
 
       <motion.div variants={rise} className="mt-8">
         {calendar ? (
-          <LoanCalendar calendar={calendar} compact />
+          <LoanCalendar
+            calendar={calendar}
+            compact
+            openingHours={policy?.openingHours}
+            onChanged={() => {
+              void (async () => {
+                const accessToken = await withToken();
+                loadCalendar.execute({ accessToken });
+              })();
+            }}
+          />
         ) : loadCalendar.isPending ? (
           <Skeleton className="h-72 w-full" />
         ) : null}
@@ -488,9 +509,9 @@ export function MyLibrary({
             />
           ) : (
             <motion.ul
-              variants={reduceMotion ? undefined : listStagger}
-              initial={reduceMotion ? false : "hidden"}
-              animate={reduceMotion ? undefined : "show"}
+              variants={!motionReady || reduceMotion ? undefined : listStagger}
+              initial={!motionReady || reduceMotion ? false : "hidden"}
+              animate={!motionReady || reduceMotion ? undefined : "show"}
               className="divide-y divide-rule dark:divide-white/10"
               aria-label="Otvorené výpožičky"
             >
@@ -666,9 +687,9 @@ export function MyLibrary({
             />
           ) : (
             <motion.ul
-              variants={reduceMotion ? undefined : listStagger}
-              initial={reduceMotion ? false : "hidden"}
-              animate={reduceMotion ? undefined : "show"}
+              variants={!motionReady || reduceMotion ? undefined : listStagger}
+              initial={!motionReady || reduceMotion ? false : "hidden"}
+              animate={!motionReady || reduceMotion ? undefined : "show"}
               className="space-y-3"
               aria-label="Čakací zoznam"
             >
@@ -822,9 +843,9 @@ export function MyLibrary({
             />
           ) : (
             <motion.ul
-              variants={reduceMotion ? undefined : listStagger}
-              initial={reduceMotion ? false : "hidden"}
-              animate={reduceMotion ? undefined : "show"}
+              variants={!motionReady || reduceMotion ? undefined : listStagger}
+              initial={!motionReady || reduceMotion ? false : "hidden"}
+              animate={!motionReady || reduceMotion ? undefined : "show"}
               className="grid gap-2 sm:grid-cols-2"
               aria-label="Obľúbené knihy"
             >
@@ -875,9 +896,9 @@ export function MyLibrary({
             />
           ) : (
             <motion.ul
-              variants={reduceMotion ? undefined : listStagger}
-              initial={reduceMotion ? false : "hidden"}
-              animate={reduceMotion ? undefined : "show"}
+              variants={!motionReady || reduceMotion ? undefined : listStagger}
+              initial={!motionReady || reduceMotion ? false : "hidden"}
+              animate={!motionReady || reduceMotion ? undefined : "show"}
               className="divide-y divide-rule dark:divide-white/10"
               aria-label="História výpožičiek"
             >
@@ -917,6 +938,81 @@ export function MyLibrary({
               })}
             </motion.ul>
           )}
+        </SectionShell>
+
+        <SectionShell
+          id="library-privacy-heading"
+          title="Osobné údaje"
+          className="lg:col-span-2"
+        >
+          <p className="text-sm text-muted-foreground">
+            Stiahni si výpožičky, pokuty, čakací zoznam a obľúbené. Výmaz zruší
+            rezervácie a anonymizuje históriu; otvorené výpožičky treba najprv
+            vrátiť.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-none"
+              disabled={exportPrivacy.isPending}
+              onClick={() => {
+                void (async () => {
+                  const accessToken = await withToken();
+                  const result = await exportPrivacy.executeAsync({ accessToken });
+                  if (!result?.data) {
+                    setError(
+                      typeof result?.serverError === "string"
+                        ? result.serverError
+                        : "Export zlyhal.",
+                    );
+                    return;
+                  }
+                  const blob = new Blob([JSON.stringify(result.data, null, 2)], {
+                    type: "application/json",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = "spst-kniznica-udaje.json";
+                  link.click();
+                  URL.revokeObjectURL(url);
+                })();
+              }}
+            >
+              Stiahnuť moje údaje
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-none"
+              disabled={erasePrivacy.isPending}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "Naozaj vymazať knižničné údaje? Rezervácie sa zrušia a história sa anonymizuje.",
+                  )
+                ) {
+                  return;
+                }
+                void (async () => {
+                  const accessToken = await withToken();
+                  const result = await erasePrivacy.executeAsync({ accessToken });
+                  if (!result?.data) {
+                    setError(
+                      typeof result?.serverError === "string"
+                        ? result.serverError
+                        : "Výmaz zlyhal.",
+                    );
+                    return;
+                  }
+                  window.location.reload();
+                })();
+              }}
+            >
+              Vymazať knižničné údaje
+            </Button>
+          </div>
         </SectionShell>
       </div>
     </motion.div>

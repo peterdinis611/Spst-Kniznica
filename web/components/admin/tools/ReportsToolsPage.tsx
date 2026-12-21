@@ -10,10 +10,12 @@ import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import {
   fetchBookingReportMonthly,
   fetchBookingReportSummary,
+  fetchCatalogOpsReport,
   fetchInventorySummary,
   MONTH_LABEL_SK,
   type BookingMonthlyReport,
   type BookingReportSummary,
+  type CatalogOpsReport,
   type InventorySummary,
 } from "@/lib/admin/staff-ops";
 
@@ -34,6 +36,7 @@ export function ReportsToolsPage() {
   const [summary, setSummary] = useState<BookingReportSummary | null>(null);
   const [monthly, setMonthly] = useState<BookingMonthlyReport | null>(null);
   const [inventory, setInventory] = useState<InventorySummary | null>(null);
+  const [catalog, setCatalog] = useState<CatalogOpsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,17 +44,19 @@ export function ReportsToolsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [nextSummary, nextMonthly, nextInventory] = await Promise.all([
+      const [nextSummary, nextMonthly, nextInventory, nextCatalog] = await Promise.all([
         fetchBookingReportSummary(
           from ? `${from}T00:00:00.000Z` : undefined,
           to ? `${to}T23:59:59.000Z` : undefined,
         ),
         fetchBookingReportMonthly(year),
         fetchInventorySummary(),
+        fetchCatalogOpsReport(),
       ]);
       setSummary(nextSummary);
       setMonthly(nextMonthly);
       setInventory(nextInventory);
+      setCatalog(nextCatalog);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Reporty sa nepodarilo načítať";
@@ -217,6 +222,51 @@ export function ReportsToolsPage() {
             ))}
           </div>
         </ToolCard>
+      ) : null}
+
+      {catalog ? (
+        <>
+          <ToolCard title={`Duplicitné tituly · ${catalog.duplicateGroupCount}`}>
+            {catalog.duplicates.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Žiadne zhody názvu a autora.</p>
+            ) : (
+              <ul className="divide-y divide-rule dark:divide-white/10">
+                {catalog.duplicates.map((group) => (
+                  <li key={`${group.title}-${group.author}`} className="py-3">
+                    <p className="font-display text-lg text-ink">{group.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {group.author} · {group.count} záznamov
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ToolCard>
+          <ToolCard title={`Učebnicový fond · ${catalog.textbookCount}`}>
+            <p className="mb-3 font-mono text-[11px] text-muted-foreground">
+              {catalog.textbookCopies} kusov spolu
+            </p>
+            {catalog.textbooks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Označ učebnice v karte knihy.
+              </p>
+            ) : (
+              <ul className="divide-y divide-rule dark:divide-white/10">
+                {catalog.textbooks.map((book) => (
+                  <li key={book.id} className="flex justify-between gap-3 py-2 text-sm">
+                    <span>
+                      {book.title}
+                      <span className="block text-xs text-muted-foreground">{book.author}</span>
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {book.availableCopies}/{book.totalCopies}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ToolCard>
+        </>
       ) : null}
     </ToolShell>
   );

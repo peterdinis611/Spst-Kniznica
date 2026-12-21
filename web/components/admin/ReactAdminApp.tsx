@@ -67,6 +67,7 @@ import {
   LazyLoanPolicyPage,
   LazyMessagingToolsPage,
   LazyOrdersToolsPage,
+  LazyOutboxToolsPage,
   LazyRelationsPage,
   LazyReportsToolsPage,
   LazyRetentionToolsPage,
@@ -244,6 +245,10 @@ export default function ReactAdminApp() {
             <Route
               path="/tools/lifecycle"
               element={tool(<LazyLifecycleToolsPage />)}
+            />
+            <Route
+              path="/tools/outbox"
+              element={tool(<LazyOutboxToolsPage />)}
             />
             <Route path="/tools/links" element={tool(<LazyLinksToolsPage />)} />
             <Route path="/tools/account" element={tool(<LazyAccountPage />)} />

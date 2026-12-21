@@ -9,6 +9,9 @@ export type ReaderCalendarItem = {
   dueDate: string;
   reservedAt: string;
   borrowedAt: string | null;
+  pickupBy: string | null;
+  renewalCount: number;
+  canRenew: boolean;
 };
 
 export type ReaderCalendar = {
@@ -51,7 +54,9 @@ export function groupLoansByDueDay(
 ): Map<string, ReaderCalendarItem[]> {
   const groups = new Map<string, ReaderCalendarItem[]>();
   for (const item of items) {
-    const key = localDateKey(item.dueDate);
+    const key = localDateKey(
+      item.status === 0 && item.pickupBy ? item.pickupBy : item.dueDate,
+    );
     if (!key) continue;
     const bucket = groups.get(key);
     if (bucket) bucket.push(item);

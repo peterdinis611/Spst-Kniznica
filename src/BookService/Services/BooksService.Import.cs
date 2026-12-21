@@ -426,6 +426,7 @@ public partial class BooksService
             Format = book.Format,
             FormatLabel = FormatLabel(book.Format),
             ShelfLocation = book.ShelfLocation,
+            IsTextbook = book.IsTextbook,
             TotalCopies = book.TotalCopies,
             AvailableCopies = book.AvailableCopies,
             CopySummary = new BookCopyStatusSummaryDto

@@ -125,6 +125,7 @@ public static class BookValidationRules
             PageCount = request.PageCount,
             Format = request.Format,
             ShelfLocation = NormalizeOptional(request.ShelfLocation),
+            IsTextbook = request.IsTextbook,
             TotalCopies = request.TotalCopies,
             AvailableCopies = request.AvailableCopies,
             CreatedAt = createdAt ?? now,

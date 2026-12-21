@@ -18,5 +18,7 @@ public sealed class LoanPolicyStore
     public decimal FinePerDay { get; set; } = 0.20m;
     public decimal MaxFine { get; set; } = 10.00m;
     public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
+    public int PickupDays { get; set; } = 3;
+    public string OpeningHours { get; set; } = "Po–Pi 8:00–15:30";
     public DateTimeOffset UpdatedAt { get; set; }
 }

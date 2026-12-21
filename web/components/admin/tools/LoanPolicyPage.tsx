@@ -45,6 +45,8 @@ export function LoanPolicyPage() {
       finePerDay: form.finePerDay ?? 0.2,
       maxFine: form.maxFine ?? 10,
       blockLoansWhenFinesUnpaid: form.blockLoansWhenFinesUnpaid ?? true,
+      pickupDays: form.pickupDays ?? 3,
+      openingHours: form.openingHours ?? "Po–Pi 8:00–15:30",
     });
     if (result?.data) {
       setForm(result.data);
@@ -113,6 +115,23 @@ export function LoanPolicyPage() {
               onChange={(e) =>
                 patch("maxRenewals", Number.parseInt(e.target.value, 10) || 0)
               }
+              fullWidth
+              size="small"
+            />
+            <TextField
+              label="Rezervácia na vyzdvihnutie (dni)"
+              type="number"
+              value={form.pickupDays ?? 3}
+              onChange={(e) =>
+                patch("pickupDays", Number.parseInt(e.target.value, 10) || 1)
+              }
+              fullWidth
+              size="small"
+            />
+            <TextField
+              label="Otváracie hodiny"
+              value={form.openingHours ?? "Po–Pi 8:00–15:30"}
+              onChange={(e) => patch("openingHours", e.target.value)}
               fullWidth
               size="small"
             />

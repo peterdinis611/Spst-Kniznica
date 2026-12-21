@@ -17,6 +17,7 @@ public interface IBookRequest
     int? PageCount { get; }
     BookFormat Format { get; }
     string? ShelfLocation { get; }
+    bool IsTextbook { get; }
     int TotalCopies { get; }
     int AvailableCopies { get; }
 }

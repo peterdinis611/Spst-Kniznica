@@ -351,6 +351,31 @@ export function fetchBookingReportMonthly(year: number) {
   );
 }
 
+export type CatalogOpsReport = {
+  duplicateGroupCount: number;
+  textbookCount: number;
+  textbookCopies: number;
+  duplicates: Array<{
+    title: string;
+    author: string;
+    count: number;
+    books: Array<{ id: string; isbn?: string | null; totalCopies: number; isTextbook: boolean }>;
+  }>;
+  textbooks: Array<{
+    id: string;
+    title: string;
+    author: string;
+    isbn?: string | null;
+    totalCopies: number;
+    availableCopies: number;
+    shelfLocation?: string | null;
+  }>;
+};
+
+export function fetchCatalogOpsReport() {
+  return adminHttp<CatalogOpsReport>("/api/books/reports");
+}
+
 export async function fetchClassBookingHistory(className?: string) {
   const raw = await adminHttp<BookingHistoryDto>(
     adminQuery("/api/bookings/history/class", { className }),

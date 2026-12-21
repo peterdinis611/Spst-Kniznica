@@ -22,11 +22,14 @@ public sealed class RabbitQueueInspector(
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly (string Name, string Role)[] ExpectedQueues =
+    private static readonly (string Name, string Role, string Kind)[] ExpectedQueues =
     [
-        ("spst.library.messaging", "MessagingService · väzby kniha↔kategória"),
-        ("spst.library.book-copy-sync", "BookService · dostupnosť exemplárov"),
-        ("spst.library.book-catalog-sync", "BookService · katalóg, kategórie, autori")
+        ("spst.library.messaging", "MessagingService · väzby kniha↔kategória", "work"),
+        ("spst.library.book-copy-sync", "BookService · dostupnosť exemplárov", "work"),
+        ("spst.library.book-catalog-sync", "BookService · katalóg, kategórie, autori", "work"),
+        ("spst.library.messaging.dlq", "Dead-letter · MessagingService", "dead-letter"),
+        ("spst.library.book-copy-sync.dlq", "Dead-letter · dostupnosť exemplárov", "dead-letter"),
+        ("spst.library.book-catalog-sync.dlq", "Dead-letter · katalóg", "dead-letter")
     ];
 
     public async Task<RabbitQueueBoardDto> GetBoardAsync(CancellationToken cancellationToken)
@@ -44,7 +47,7 @@ public sealed class RabbitQueueInspector(
             var queues = await ReadManagementAsync(rabbit, cancellationToken)
                          ?? await ReadPassiveAsync(rabbit, cancellationToken);
             var merged = MergeExpected(queues);
-            var running = merged.Count(IsRunning);
+            var running = merged.Count(queue => queue.Kind == "work" && IsRunning(queue));
             return new RabbitQueueBoardDto
             {
                 Enabled = true,
@@ -55,7 +58,7 @@ public sealed class RabbitQueueInspector(
                     ? "Broker odpovedá, konzumenti ešte nebežia."
                     : null,
                 RunningCount = running,
-                QueueCount = merged.Count,
+                QueueCount = merged.Count(queue => queue.Kind == "work"),
                 Queues = merged
             };
         }
@@ -148,12 +151,13 @@ public sealed class RabbitQueueInspector(
                     Unacked = 0,
                     Consumers = declared.ConsumerCount,
                     Durable = true,
-                    Expected = true
+                    Expected = true,
+                    Kind = expected.Kind
                 });
             }
             catch (OperationInterruptedException)
             {
-                found.Add(Missing(expected.Name, expected.Role));
+                found.Add(Missing(expected.Name, expected.Role, expected.Kind));
             }
             finally
             {
@@ -176,18 +180,23 @@ public sealed class RabbitQueueInspector(
         {
             if (byName.TryGetValue(expected.Name, out var existing))
             {
-                merged.Add(existing with { Role = expected.Role, Expected = true });
+                merged.Add(existing with { Role = expected.Role, Expected = true, Kind = expected.Kind });
                 byName.Remove(expected.Name);
             }
             else
             {
-                merged.Add(Missing(expected.Name, expected.Role));
+                merged.Add(Missing(expected.Name, expected.Role, expected.Kind));
             }
         }
 
         foreach (var extra in byName.Values.OrderBy(queue => queue.Name, StringComparer.Ordinal))
         {
-            merged.Add(extra with { Expected = false, Role = extra.Role.Length == 0 ? "Ďalšia fronta" : extra.Role });
+            merged.Add(extra with
+            {
+                Expected = false,
+                Role = extra.Role.Length == 0 ? "Ďalšia fronta" : extra.Role,
+                Kind = extra.Name.EndsWith(".dlq", StringComparison.Ordinal) ? "dead-letter" : "work"
+            });
         }
 
         return merged;
@@ -202,8 +211,8 @@ public sealed class RabbitQueueInspector(
             Exchange = rabbit.Exchange,
             Detail = detail,
             RunningCount = 0,
-            QueueCount = ExpectedQueues.Length,
-            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role)).ToList()
+            QueueCount = ExpectedQueues.Count(item => item.Kind == "work"),
+            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role, item.Kind)).ToList()
         };
 
     private RabbitQueueBoardDto UnreachableBoard(RabbitMqOptions rabbit, string host, string detail) =>
@@ -215,8 +224,8 @@ public sealed class RabbitQueueInspector(
             Exchange = rabbit.Exchange,
             Detail = detail,
             RunningCount = 0,
-            QueueCount = ExpectedQueues.Length,
-            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role)).ToList()
+            QueueCount = ExpectedQueues.Count(item => item.Kind == "work"),
+            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role, item.Kind)).ToList()
         };
 
     private static RabbitQueueDto ToDto(ManagementQueue item)
@@ -239,14 +248,15 @@ public sealed class RabbitQueueInspector(
         };
     }
 
-    private static RabbitQueueDto Missing(string name, string role) =>
+    private static RabbitQueueDto Missing(string name, string role, string kind) =>
         new()
         {
             Name = name,
             Role = role,
             State = "missing",
             Durable = true,
-            Expected = true
+            Expected = true,
+            Kind = kind
         };
 
     private static bool IsRunning(RabbitQueueDto queue) =>

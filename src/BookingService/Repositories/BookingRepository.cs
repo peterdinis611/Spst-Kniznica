@@ -392,6 +392,12 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<Booking>> ListReservedAsync(
+        CancellationToken cancellationToken = default)
+        => await db.Bookings
+            .Where(b => b.Status == BookingStatus.Reserved)
+            .ToListAsync(cancellationToken);
+
     private static void EnsureValidId(Guid id, string field = "Id")
     {
         if (id == Guid.Empty)

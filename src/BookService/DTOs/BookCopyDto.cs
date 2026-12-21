@@ -42,6 +42,7 @@ public class BookDetailDto
     public BookFormat Format { get; set; }
     public string FormatLabel { get; set; } = string.Empty;
     public string? ShelfLocation { get; set; }
+    public bool IsTextbook { get; set; }
     public int TotalCopies { get; set; }
     public int AvailableCopies { get; set; }
     public BookCopyStatusSummaryDto CopySummary { get; set; } = new();

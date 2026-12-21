@@ -91,6 +91,7 @@ public sealed class LoanLifecycleHostedService(
     private async Task RunCycleAsync(LoanLifecycleOptions opts, CancellationToken cancellationToken)
     {
         var overdue = await PostAsync(opts, "/api/internal/bookings/mark-overdue", cancellationToken);
+        var expired = await PostAsync(opts, "/api/internal/bookings/expire-reservations", cancellationToken);
         var reminders = await PostAsync(opts, "/api/internal/bookings/due-reminders", cancellationToken);
 
         var digests = 0;
@@ -109,8 +110,9 @@ public sealed class LoanLifecycleHostedService(
         }
 
         logger.LogInformation(
-            "Loan lifecycle cycle: overdue={Overdue}, reminders={Reminders}, digests={Digests}",
+            "Loan lifecycle cycle: overdue={Overdue}, expired={Expired}, reminders={Reminders}, digests={Digests}",
             overdue?.MarkedOverdue ?? 0,
+            expired?.ExpiredReservations ?? 0,
             reminders?.RemindersQueued ?? 0,
             digests);
     }
@@ -171,5 +173,6 @@ public sealed class LoanLifecycleHostedService(
         public int MarkedOverdue { get; set; }
         public int RemindersQueued { get; set; }
         public int DigestsQueued { get; set; }
+        public int ExpiredReservations { get; set; }
     }
 }

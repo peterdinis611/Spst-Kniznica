@@ -73,6 +73,7 @@
     "@storybook/addon-a11y": "^10.6.8",
     "@storybook/addon-docs": "^10.6.8",
     "@storybook/nextjs-vite": "^10.6.8",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "^4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/dompurify": "^3.0.5",

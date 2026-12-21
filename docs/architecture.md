@@ -96,8 +96,8 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 | SQLite | Default Development; `*.db` per service |
 | PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging`, `spst_roles`, `spst_logs` |
 | Redis | Cache, rate limits (prod), audit outbox list, Workers queue |
-| Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing. Fronty: `spst.library.messaging`, `spst.library.book-copy-sync`, `spst.library.book-catalog-sync`. Admin: `GET /api/messaging/queues` · UI `/admin#/tools/messaging` |
-| Integration outbox | Booking `OutboxMessages` + dispatcher → brokers |
+| Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing. Fronty: `spst.library.messaging`, `spst.library.book-copy-sync`, `spst.library.book-catalog-sync` + DLQ `*.dlq` cez `spst.library.dlx`. Admin: `GET /api/messaging/queues` · UI `/admin#/tools/messaging` |
+| Integration outbox | Booking `OutboxMessages` + dispatcher → brokers. Staff: `GET /api/bookings/outbox` · UI `/admin#/tools/outbox` |
 | Audit outbox | Redis preferred; file JSONL fallback → AdminService |
 | Central logs | Serilog sink → buffered HTTP batch → LogService (`/api/internal/logs`) |
 | Prod posture | Fail-closed Redis/Postgres/SslMode; `Metrics:RequireKey`; template-key for raw email |
@@ -136,7 +136,7 @@ Staff → `POST /api/books/inventory/sessions` → scan `…/scan` → `…/clos
 Staff → `GET /api/bookings/reports/summary|monthly`.  
 Čitateľ / staff → `GET /api/bookings/history`; učiteľ / staff → `GET /api/bookings/history/class` a `GET /api/bookings/reports/class`.  
 Pokuty: `GET /api/bookings/fines/mine`, staff `GET /api/bookings/fines`, `POST …/fine/pay|waive`.  
-In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/bookings/calendar/mine` (len vlastné otvorené lístky, aj pre staff). Štítky: `GET /api/books/labels`. Inventúrna správa: `GET /api/books/inventory/reports/summary`. UI: `/library/calendar`.
+In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/bookings/calendar/mine` (len vlastné otvorené lístky, aj pre staff; predĺženie a termín vyzdvihnutia). GDPR: `GET /api/bookings/privacy/export`, `POST /api/bookings/privacy/erase`. Štítky: `GET /api/books/labels`. Inventúrna správa: `GET /api/books/inventory/reports/summary`. Katalóg: `GET /api/books/reports` (duplicitné tituly, učebnicový fond). UI: `/library/calendar`.
 
 ### Retencia a alerty
 
@@ -156,7 +156,7 @@ Booking overí exemplár cez Book internal API; return môže promote-núť wait
 
 ### Due reminders
 
-Workers (~300s) → `POST /api/internal/bookings/mark-overdue` + `due-reminders` → Email `loan-due-reminder` + event.
+Workers (~300s) → `POST /api/internal/bookings/mark-overdue` + `expire-reservations` + `due-reminders` → Email `loan-due-reminder` + event. Nevyzdvihnuté rezervácie padnú po `PickupDays`.
 
 ### Email dispatch
 

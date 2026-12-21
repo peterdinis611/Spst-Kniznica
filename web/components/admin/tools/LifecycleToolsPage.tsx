@@ -10,8 +10,10 @@ type LifecycleBatchResult = {
   markedOverdue: number;
   remindersQueued: number;
   digestsQueued?: number;
+  expiredReservations?: number;
   overdueIds?: string[];
   reminderBookingIds?: string[];
+  expiredReservationIds?: string[];
 };
 
 export function LifecycleToolsPage() {
@@ -40,7 +42,7 @@ export function LifecycleToolsPage() {
     <ToolShell
       title="Životný cyklus výpožičiek"
       eyebrow="BookingService · dávky"
-      lead="Manuálne spustenie označenia oneskorení, fronty pripomienok a týždenného digestu pre personál (rovnaké akcie ako workers)."
+      lead="Manuálne spustenie označenia oneskorení, expirácie nevyzdvihnutých rezervácií, fronty pripomienok a týždenného digestu (rovnaké akcie ako workers)."
     >
       <ToolCard title="Dávkové akcie">
         <div className="flex flex-wrap gap-2">
@@ -57,6 +59,19 @@ export function LifecycleToolsPage() {
             sx={{ borderRadius: 0 }}
           >
             Označiť po termíne
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                "/api/bookings/lifecycle/expire-reservations",
+                "Expire reservations",
+              )
+            }
+            sx={{ borderRadius: 0 }}
+          >
+            Expirovať rezervácie
           </Button>
           <Button
             variant="outlined"
@@ -90,6 +105,7 @@ export function LifecycleToolsPage() {
             <div>markedOverdue: {last.markedOverdue}</div>
             <div>remindersQueued: {last.remindersQueued}</div>
             <div>digestsQueued: {last.digestsQueued ?? 0}</div>
+            <div>expiredReservations: {last.expiredReservations ?? 0}</div>
             <div>overdueIds: {last.overdueIds?.length ?? 0}</div>
             <div>
               reminderBookingIds: {last.reminderBookingIds?.length ?? 0}

@@ -167,6 +167,16 @@ public static class LibraryOpsSchema
             """ALTER TABLE "LoanPolicyStore" ADD COLUMN "BlockLoansWhenFinesUnpaid" INTEGER NOT NULL DEFAULT 1;""",
             """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "BlockLoansWhenFinesUnpaid" INTEGER NOT NULL DEFAULT 1;""",
             cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "LoanPolicyStore", "PickupDays",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN "PickupDays" INTEGER NOT NULL DEFAULT 3;""",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "PickupDays" INTEGER NOT NULL DEFAULT 3;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "LoanPolicyStore", "OpeningHours",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN "OpeningHours" TEXT NOT NULL DEFAULT 'Po–Pi 8:00–15:30';""",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "OpeningHours" character varying(200) NOT NULL DEFAULT 'Po–Pi 8:00–15:30';""",
+            cancellationToken);
 
         if (SqliteGuidNormalize.IsNpgsql(db))
         {

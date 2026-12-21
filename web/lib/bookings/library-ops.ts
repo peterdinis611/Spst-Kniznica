@@ -47,6 +47,8 @@ export type LoanPolicy = {
   finePerDay?: number;
   maxFine?: number;
   blockLoansWhenFinesUnpaid?: boolean;
+  pickupDays?: number;
+  openingHours?: string;
 };
 
 export type UpdateLoanPolicyInput = {
@@ -61,6 +63,8 @@ export type UpdateLoanPolicyInput = {
   finePerDay: number;
   maxFine: number;
   blockLoansWhenFinesUnpaid: boolean;
+  pickupDays: number;
+  openingHours: string;
 };
 
 export type WaitlistEntry = {
@@ -104,6 +108,8 @@ const loanPolicyUpdateSchema = tokenSchema.extend({
   finePerDay: z.number().min(0).max(50).optional(),
   maxFine: z.number().min(0).max(500).optional(),
   blockLoansWhenFinesUnpaid: z.boolean().optional(),
+  pickupDays: z.number().int().min(1).max(30).optional(),
+  openingHours: z.string().trim().max(200).optional(),
 });
 
 export const updateLoanPolicyAction = actionClient
@@ -129,6 +135,8 @@ export const updateLoanPolicyAction = actionClient
           finePerDay: parsedInput.finePerDay ?? 0.2,
           maxFine: parsedInput.maxFine ?? 10,
           blockLoansWhenFinesUnpaid: parsedInput.blockLoansWhenFinesUnpaid ?? true,
+          pickupDays: parsedInput.pickupDays ?? 3,
+          openingHours: parsedInput.openingHours ?? "Po–Pi 8:00–15:30",
         },
         undefined,
         token,
@@ -372,6 +380,9 @@ type ReaderCalendarDto = {
     dueDate: string;
     reservedAt: string;
     borrowedAt?: string | null;
+    pickupBy?: string | null;
+    renewalCount?: number;
+    canRenew?: boolean;
   }>;
 };
 
@@ -385,6 +396,9 @@ function mapReaderCalendar(dto: ReaderCalendarDto): ReaderCalendar {
     dueDate: item.dueDate,
     reservedAt: item.reservedAt,
     borrowedAt: item.borrowedAt ?? null,
+    pickupBy: item.pickupBy ?? null,
+    renewalCount: item.renewalCount ?? 0,
+    canRenew: Boolean(item.canRenew),
   }));
   return {
     openCount: dto.openCount ?? items.length,
@@ -523,4 +537,35 @@ export const getDeskDailyAction = actionClient
       apiGet<DeskDailyDto>("/api/bookings/desk/daily", undefined, token),
     );
     return mapDeskDaily(board);
+  });
+
+export type ReaderPrivacyExport = {
+  email: string;
+  exportedAt: string;
+  bookings: unknown[];
+  waitlist: unknown[];
+  favorites: unknown[];
+  fines: unknown[];
+  notifications: unknown[];
+};
+
+export const exportMyPrivacyAction = actionClient
+  .inputSchema(tokenSchema)
+  .action(async ({ parsedInput }): Promise<ReaderPrivacyExport> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    return runOps(() =>
+      apiGet<ReaderPrivacyExport>("/api/bookings/privacy/export", undefined, token),
+    );
+  });
+
+export const eraseMyPrivacyAction = actionClient
+  .inputSchema(tokenSchema)
+  .action(async ({ parsedInput }): Promise<{
+    cancelledReservations: number;
+    anonymizedBookings: number;
+  }> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    return runOps(() =>
+      apiPost("/api/bookings/privacy/erase", {}, undefined, token),
+    );
   });

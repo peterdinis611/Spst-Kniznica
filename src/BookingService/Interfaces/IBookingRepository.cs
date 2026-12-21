@@ -38,4 +38,6 @@ public interface IBookingRepository
         DateTimeOffset fromUtc,
         DateTimeOffset toUtc,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Booking>> ListReservedAsync(CancellationToken cancellationToken = default);
 }

@@ -11,6 +11,13 @@ public static class BookIntegrationsSchema
             """CREATE INDEX IF NOT EXISTS "IX_Books_Title" ON "Books" ("Title");""",
             cancellationToken);
         await EnsureInventoryTablesAsync(db, cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db,
+            "Books",
+            "IsTextbook",
+            """ALTER TABLE "Books" ADD COLUMN "IsTextbook" INTEGER NOT NULL DEFAULT 0;""",
+            """ALTER TABLE "Books" ADD COLUMN IF NOT EXISTS "IsTextbook" boolean NOT NULL DEFAULT FALSE;""",
+            cancellationToken);
 
         // PostgreSQL schema comes from EF migrations — skip SQLite PRAGMA patches.
         if (SqliteGuidNormalize.IsNpgsql(db))

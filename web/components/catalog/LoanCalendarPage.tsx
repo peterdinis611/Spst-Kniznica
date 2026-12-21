@@ -11,7 +11,7 @@ import { CatalogBreadcrumb } from "@/components/catalog/CatalogBreadcrumb";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { LoanCalendar } from "@/components/catalog/LoanCalendar";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
-import { getMyCalendarAction } from "@/lib/bookings";
+import { getLoanPolicyAction, getMyCalendarAction } from "@/lib/bookings";
 import type { ReaderCalendar } from "@/lib/bookings/calendar";
 import { Button } from "@/components/ui/button";
 
@@ -24,24 +24,37 @@ export function LoanCalendarPage({
 }) {
   const { user, getAccessToken, ready, entraEnabled } = useAuth();
   const reduceMotion = useReducedMotion();
+  const [motionReady, setMotionReady] = useState(false);
   const [calendar, setCalendar] = useState<ReaderCalendar | null>(initialCalendar);
   const [error, setError] = useState<string | null>(null);
   const load = useAction(getMyCalendarAction);
+  const loadPolicy = useAction(getLoanPolicyAction);
+  const [openingHours, setOpeningHours] = useState<string | null>(null);
+
+  async function refresh() {
+    const accessToken = await resolveActionAccessToken({
+      entraEnabled,
+      getAccessToken,
+    });
+    const result = await load.executeAsync({ accessToken });
+    if (result?.data) {
+      setCalendar(result.data);
+      setError(null);
+    } else if (result?.serverError) {
+      setError(result.serverError);
+    }
+  }
+
+  useEffect(() => {
+    setMotionReady(true);
+  }, []);
 
   useEffect(() => {
     if (!user?.isAuthenticated) return;
+    void refresh();
     void (async () => {
-      const accessToken = await resolveActionAccessToken({
-        entraEnabled,
-        getAccessToken,
-      });
-      const result = await load.executeAsync({ accessToken });
-      if (result?.data) {
-        setCalendar(result.data);
-        setError(null);
-      } else if (result?.serverError) {
-        setError(result.serverError);
-      }
+      const policy = await loadPolicy.executeAsync({});
+      if (policy?.data?.openingHours) setOpeningHours(policy.data.openingHours);
     })();
   }, [user?.isAuthenticated, entraEnabled, getAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -61,8 +74,8 @@ export function LoanCalendarPage({
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-      animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+      initial={!motionReady || reduceMotion ? false : { opacity: 0, y: 18 }}
+      animate={!motionReady || reduceMotion ? undefined : { opacity: 1, y: 0 }}
       transition={{ duration: 0.65, ease: EASE_OUT }}
     >
       <CatalogBreadcrumb
@@ -95,7 +108,11 @@ export function LoanCalendarPage({
 
       <div className="mt-8">
         {calendar ? (
-          <LoanCalendar calendar={calendar} />
+          <LoanCalendar
+            calendar={calendar}
+            openingHours={openingHours}
+            onChanged={() => void refresh()}
+          />
         ) : (
           <CatalogSkeleton rows={3} variant="library" />
         )}

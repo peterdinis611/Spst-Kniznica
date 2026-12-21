@@ -16,6 +16,8 @@ public sealed class LoanPolicyDto
     public decimal FinePerDay { get; init; }
     public decimal MaxFine { get; init; }
     public bool BlockLoansWhenFinesUnpaid { get; init; }
+    public int PickupDays { get; init; }
+    public string OpeningHours { get; init; } = "Po–Pi 8:00–15:30";
 }
 
 public sealed class UpdateLoanPolicyRequest
@@ -31,6 +33,8 @@ public sealed class UpdateLoanPolicyRequest
     public decimal FinePerDay { get; set; } = 0.20m;
     public decimal MaxFine { get; set; } = 10.00m;
     public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
+    public int PickupDays { get; set; } = 3;
+    public string? OpeningHours { get; set; }
 }
 
 public sealed class WaitlistEntryDto
@@ -75,6 +79,8 @@ public sealed class DeskDailyDto
     public int ActiveCount { get; init; }
     public bool IsNonSchoolDay { get; init; }
     public IReadOnlyList<string> UpcomingHolidays { get; init; } = [];
+    public string OpeningHours { get; init; } = string.Empty;
+    public int PickupDays { get; init; }
     public IReadOnlyList<BookingDto> Overdue { get; init; } = [];
     public IReadOnlyList<BookingDto> DueSoon { get; init; } = [];
     public IReadOnlyList<BookingDto> PickupReady { get; init; } = [];
@@ -85,8 +91,23 @@ public sealed class LifecycleBatchResult
     public int MarkedOverdue { get; init; }
     public int RemindersQueued { get; init; }
     public int DigestsQueued { get; init; }
+    public int ExpiredReservations { get; init; }
     public IReadOnlyList<Guid> OverdueIds { get; init; } = [];
     public IReadOnlyList<Guid> ReminderBookingIds { get; init; } = [];
+    public IReadOnlyList<Guid> ExpiredReservationIds { get; init; } = [];
+}
+
+public sealed class DeskBulkRequest
+{
+    public required string Action { get; set; }
+    public IReadOnlyList<Guid> Ids { get; set; } = [];
+}
+
+public sealed class DeskBulkResult
+{
+    public int Succeeded { get; init; }
+    public int Failed { get; init; }
+    public IReadOnlyList<string> Errors { get; init; } = [];
 }
 
 public sealed class RenewBookingRequest

@@ -11,7 +11,8 @@ namespace BookingService.Services;
 /// </summary>
 public sealed class ReaderCalendarService(
     BookingDbContext db,
-    BookingDtoEnricher enricher)
+    BookingDtoEnricher enricher,
+    ILoanPolicyProvider loanPolicy)
 {
     public const int MaxItems = 200;
 
@@ -21,16 +22,18 @@ public sealed class ReaderCalendarService(
     {
         var normalized = email.Trim().ToLowerInvariant();
         var now = DateTimeOffset.UtcNow;
+        var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
+        var pickupDays = policy.PickupDays > 0 ? policy.PickupDays : 3;
         var rows = await db.Bookings.AsNoTracking()
             .Where(b => b.BorrowerEmail == normalized)
             .ToListAsync(cancellationToken);
 
         var items = rows
             .Where(b => b.Status is BookingStatus.Reserved or BookingStatus.Active or BookingStatus.Overdue)
-            .OrderBy(b => b.DueDate)
+            .OrderBy(b => b.Status == BookingStatus.Reserved ? b.ReservedAt.AddDays(pickupDays) : b.DueDate)
             .ThenBy(b => b.ReservedAt)
             .Take(MaxItems)
-            .Select(b => Map(b, now))
+            .Select(b => Map(b, now, pickupDays, policy.MaxRenewals))
             .ToList();
 
         await EnrichAsync(items, cancellationToken);
@@ -45,13 +48,21 @@ public sealed class ReaderCalendarService(
         };
     }
 
-    private static ReaderCalendarItemDto Map(Booking booking, DateTimeOffset now)
+    private static ReaderCalendarItemDto Map(
+        Booking booking,
+        DateTimeOffset now,
+        int pickupDays,
+        int maxRenewals)
     {
         var status = booking.Status;
         if (status == BookingStatus.Active && booking.DueDate < now)
         {
             status = BookingStatus.Overdue;
         }
+
+        var pickupBy = booking.Status == BookingStatus.Reserved
+            ? booking.ReservedAt.AddDays(pickupDays)
+            : (DateTimeOffset?)null;
 
         return new ReaderCalendarItemDto
         {
@@ -61,6 +72,10 @@ public sealed class ReaderCalendarService(
             DueDate = booking.DueDate,
             ReservedAt = booking.ReservedAt,
             BorrowedAt = booking.BorrowedAt,
+            PickupBy = pickupBy,
+            RenewalCount = booking.RenewalCount,
+            CanRenew = status is BookingStatus.Active or BookingStatus.Overdue
+                && booking.RenewalCount < maxRenewals,
         };
     }
 

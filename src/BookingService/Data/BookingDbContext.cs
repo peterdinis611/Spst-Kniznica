@@ -68,6 +68,7 @@ public class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbCo
             entity.Property(s => s.Id).ValueGeneratedNever();
             entity.Property(s => s.FinePerDay).HasPrecision(10, 2);
             entity.Property(s => s.MaxFine).HasPrecision(10, 2);
+            entity.Property(s => s.OpeningHours).HasMaxLength(200);
         });
 
         modelBuilder.Entity<OutboxMessage>(entity =>

@@ -155,6 +155,11 @@ export function AdminMenu() {
         leftIcon={<ReplayIcon />}
       />
       <Menu.Item
+        to="/tools/outbox"
+        primaryText="Outbox"
+        leftIcon={<QueueIcon />}
+      />
+      <Menu.Item
         to="/tools/waitlist"
         primaryText="Čakací zoznam"
         leftIcon={<HourglassTopIcon />}

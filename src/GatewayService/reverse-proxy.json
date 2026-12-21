@@ -65,6 +65,22 @@
           "Path": "/api/books/inventory"
         }
       },
+      "books-reports": {
+        "ClusterId": "books",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/books/reports/{**catch-all}"
+        }
+      },
+      "books-reports-root": {
+        "ClusterId": "books",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/books/reports"
+        }
+      },
       "books-isbn-lookup": {
         "ClusterId": "books",
         "AuthorizationPolicy": "Staff",
@@ -239,6 +255,22 @@
             "PathPattern": "/swagger/{**catch-all}"
           }
         ]
+      },
+      "bookings-outbox": {
+        "ClusterId": "bookings",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/bookings/outbox/{**catch-all}"
+        }
+      },
+      "bookings-outbox-root": {
+        "ClusterId": "bookings",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/bookings/outbox"
+        }
       },
       "bookings-class-report": {
         "ClusterId": "bookings",

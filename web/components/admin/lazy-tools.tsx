@@ -150,3 +150,8 @@ export const LazyLabelsToolsPage = lazy(() =>
     default: m.LabelsToolsPage,
   })),
 );
+export const LazyOutboxToolsPage = lazy(() =>
+  import("@/components/admin/tools/OutboxToolsPage").then((m) => ({
+    default: m.OutboxToolsPage,
+  })),
+);

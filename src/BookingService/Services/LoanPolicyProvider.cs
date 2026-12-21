@@ -68,6 +68,10 @@ public sealed class LoanPolicyProvider(
         row.FinePerDay = request.FinePerDay;
         row.MaxFine = request.MaxFine;
         row.BlockLoansWhenFinesUnpaid = request.BlockLoansWhenFinesUnpaid;
+        row.PickupDays = request.PickupDays > 0 ? request.PickupDays : 3;
+        row.OpeningHours = string.IsNullOrWhiteSpace(request.OpeningHours)
+            ? "Po–Pi 8:00–15:30"
+            : request.OpeningHours.Trim();
         row.UpdatedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
@@ -91,6 +95,8 @@ public sealed class LoanPolicyProvider(
             FinePerDay = row.FinePerDay,
             MaxFine = row.MaxFine,
             BlockLoansWhenFinesUnpaid = row.BlockLoansWhenFinesUnpaid,
+            PickupDays = row.PickupDays > 0 ? row.PickupDays : baseline.PickupDays,
+            OpeningHours = string.IsNullOrWhiteSpace(row.OpeningHours) ? baseline.OpeningHours : row.OpeningHours,
         };
 
     private static LoanPolicyDto ToDto(LoanPolicyOptions p) => new()
@@ -107,5 +113,7 @@ public sealed class LoanPolicyProvider(
         FinePerDay = p.FinePerDay,
         MaxFine = p.MaxFine,
         BlockLoansWhenFinesUnpaid = p.BlockLoansWhenFinesUnpaid,
+        PickupDays = p.PickupDays > 0 ? p.PickupDays : 3,
+        OpeningHours = string.IsNullOrWhiteSpace(p.OpeningHours) ? "Po–Pi 8:00–15:30" : p.OpeningHours,
     };
 }

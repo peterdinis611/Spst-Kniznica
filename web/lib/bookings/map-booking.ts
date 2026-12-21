@@ -45,6 +45,8 @@ export type DeskDaily = {
   overdue: DeskBooking[];
   dueSoon: DeskBooking[];
   pickupReady: DeskBooking[];
+  openingHours?: string;
+  pickupDays?: number;
 };
 
 export type DeskDailyDto = {
@@ -56,6 +58,8 @@ export type DeskDailyDto = {
   overdue: BookingDto[];
   dueSoon: BookingDto[];
   pickupReady: BookingDto[];
+  openingHours?: string;
+  pickupDays?: number;
 };
 
 export function mapDeskDaily(board: DeskDailyDto): DeskDaily {
@@ -68,6 +72,8 @@ export function mapDeskDaily(board: DeskDailyDto): DeskDaily {
     overdue: board.overdue.map(mapBooking),
     dueSoon: board.dueSoon.map(mapBooking),
     pickupReady: board.pickupReady.map(mapBooking),
+    openingHours: board.openingHours,
+    pickupDays: board.pickupDays,
   };
 }
 

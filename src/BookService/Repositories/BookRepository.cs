@@ -59,6 +59,7 @@ public class BookRepository(BookDbContext db) : IBookRepository
             Format = b.Format,
             CoverUrl = b.CoverUrl,
             ShelfLocation = b.ShelfLocation,
+            IsTextbook = b.IsTextbook,
             TotalCopies = b.TotalCopies,
             AvailableCopies = b.AvailableCopies,
             UpdatedAt = b.UpdatedAt
@@ -125,6 +126,7 @@ public class BookRepository(BookDbContext db) : IBookRepository
             Format = b.Format,
             CoverUrl = b.CoverUrl,
             ShelfLocation = b.ShelfLocation,
+            IsTextbook = b.IsTextbook,
             TotalCopies = b.TotalCopies,
             AvailableCopies = b.AvailableCopies,
             UpdatedAt = b.UpdatedAt

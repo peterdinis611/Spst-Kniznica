@@ -65,6 +65,8 @@ export {
   removeFavoriteByBookAction,
   renewBookingAction,
   returnBookingAction,
+  exportMyPrivacyAction,
+  eraseMyPrivacyAction,
   updateLoanPolicyAction,
   type FavoriteBook,
   type LoanPolicy,

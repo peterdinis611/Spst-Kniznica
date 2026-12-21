@@ -17,6 +17,9 @@ const sample = (dueDate: string, id: string): ReaderCalendarItem => ({
   dueDate,
   reservedAt: dueDate,
   borrowedAt: dueDate,
+  pickupBy: null,
+  renewalCount: 0,
+  canRenew: true,
 });
 
 describe("loan calendar helpers", () => {

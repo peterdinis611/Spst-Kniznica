@@ -213,6 +213,7 @@ public partial class BooksService(
                 Format = b.Format,
                 CoverUrl = b.CoverUrl ?? OpenLibraryCovers.ForIsbn(b.Isbn),
                 ShelfLocation = b.ShelfLocation,
+                IsTextbook = b.IsTextbook,
                 TotalCopies = b.TotalCopies,
                 AvailableCopies = b.AvailableCopies,
                 UpdatedAt = b.UpdatedAt,
@@ -469,6 +470,7 @@ public partial class BooksService(
         book.PageCount = updated.PageCount;
         book.Format = updated.Format;
         book.ShelfLocation = updated.ShelfLocation;
+        book.IsTextbook = updated.IsTextbook;
         book.UpdatedAt = DateTimeOffset.UtcNow;
         await ApplyAuthorAsync(book, request.AuthorId, cancellationToken);
         await ApplyCategoryAsync(book, request.CategoryId, cancellationToken);

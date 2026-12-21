@@ -1,7 +1,9 @@
 using BookingService.Data;
 using BookingService.Interfaces;
 using BookingService.Models;
+using BookingService.Options;
 using BookingService.Services;
+using BookingService.Tests.Infrastructure;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +36,10 @@ public class ReaderCalendarServiceTests : IAsyncLifetime
                     _ => new BookAvailabilitySnapshot(1, 1, "Dorian Gray", "Oscar Wilde"));
             });
 
-        _sut = new ReaderCalendarService(_db, new BookingDtoEnricher(catalog));
+        _sut = new ReaderCalendarService(
+            _db,
+            new BookingDtoEnricher(catalog),
+            new FixedLoanPolicyProvider(new LoanPolicyOptions { PickupDays = 3, MaxRenewals = 1 }));
     }
 
     public async Task DisposeAsync()
@@ -64,6 +69,8 @@ public class ReaderCalendarServiceTests : IAsyncLifetime
         calendar.Items.Should().HaveCount(2);
         calendar.Items[0].BookTitle.Should().Be("Dorian Gray");
         calendar.Items.Should().OnlyContain(i => i.DueDate >= now.AddDays(1));
+        calendar.Items.Should().Contain(i => i.Status == BookingStatus.Reserved && i.PickupBy != null);
+        calendar.Items.Should().Contain(i => i.Status == BookingStatus.Active && i.CanRenew);
     }
 
     [Fact]

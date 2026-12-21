@@ -26,6 +26,19 @@ public class InternalBookingsController(LoanLifecycleService lifecycle, IAuditLo
         return Ok(result);
     }
 
+    [HttpPost("expire-reservations")]
+    [ProducesResponseType(typeof(LifecycleBatchResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LifecycleBatchResult>> ExpireReservations(CancellationToken cancellationToken)
+    {
+        var result = await lifecycle.ExpireUncollectedReservationsAsync(cancellationToken);
+        audit.ServiceAction(
+            "booking.lifecycle.expire-reservations",
+            "Booking",
+            "batch",
+            new { result.ExpiredReservations, Count = result.ExpiredReservationIds.Count });
+        return Ok(result);
+    }
+
     [HttpPost("due-reminders")]
     [ProducesResponseType(typeof(LifecycleBatchResult), StatusCodes.Status200OK)]
     public async Task<ActionResult<LifecycleBatchResult>> DueReminders(CancellationToken cancellationToken)

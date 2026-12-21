@@ -19,6 +19,8 @@ public class Book
     public int? PageCount { get; set; }
     public BookFormat Format { get; set; } = BookFormat.Paperback;
     public string? ShelfLocation { get; set; }
+    /// <summary>Textbook fund — class sets, not general circulating stock.</summary>
+    public bool IsTextbook { get; set; }
     public int TotalCopies { get; set; } = 1;
     public int AvailableCopies { get; set; } = 1;
     public DateTimeOffset CreatedAt { get; set; }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useAction } from "next-safe-action/hooks";
 import { ArrowLeft, ArrowRight, Clock, Ticket } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   BOOKING_STATUS_LABEL,
   duePhrase,
   formatDeskDate,
+  renewBookingAction,
 } from "@/lib/bookings";
 import {
   WEEKDAY_LABELS_SK,
@@ -25,6 +27,8 @@ import { cn } from "@/lib/utils";
 type LoanCalendarProps = {
   calendar: ReaderCalendar;
   compact?: boolean;
+  openingHours?: string | null;
+  onChanged?: () => void;
 };
 
 function padCount(n: number) {
@@ -38,7 +42,12 @@ function dayTone(loans: ReaderCalendarItem[]) {
   return "empty";
 }
 
-export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
+export function LoanCalendar({
+  calendar,
+  compact = false,
+  openingHours,
+  onChanged,
+}: LoanCalendarProps) {
   const todayKey = localDateKey(new Date());
   const now = new Date();
   const [cursor, setCursor] = useState({
@@ -104,6 +113,11 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
               : ""}
             .
           </p>
+          {openingHours ? (
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+              Výdaj · {openingHours}
+            </p>
+          ) : null}
 
           <dl className="mt-6 grid grid-cols-3 border border-rule dark:border-white/10">
             {[
@@ -256,7 +270,7 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
               id="calendar-day-heading"
               className="font-mono text-[10px] tracking-[0.22em] text-muted-foreground uppercase"
             >
-              Vrátiť {formatDeskDate(`${selectedKey}T12:00:00`)}
+              Termín {formatDeskDate(`${selectedKey}T12:00:00`)}
             </h3>
             <span className="font-display text-2xl tabular-nums text-ink">
               {padCount(selectedLoans.length)}
@@ -269,7 +283,7 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
           ) : (
             <ul className="mt-3 divide-y divide-rule dark:divide-white/10">
               {selectedLoans.map((loan) => (
-                <LoanSlip key={loan.id} loan={loan} />
+                <LoanSlip key={loan.id} loan={loan} onChanged={onChanged} />
               ))}
             </ul>
           )}
@@ -295,7 +309,7 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
             ) : (
               <ul className="mt-3 divide-y divide-rule dark:divide-white/10">
                 {upcoming.map((loan) => (
-                  <LoanSlip key={loan.id} loan={loan} showDate />
+                  <LoanSlip key={loan.id} loan={loan} showDate onChanged={onChanged} />
                 ))}
               </ul>
             )}
@@ -309,7 +323,7 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
               Najbližší termín
             </h3>
             <div className="mt-3">
-              <LoanSlip loan={upcoming[0]!} showDate />
+              <LoanSlip loan={upcoming[0]!} showDate onChanged={onChanged} />
             </div>
             <Button
               render={<Link href="/library/calendar" prefetch="navigation" />}
@@ -332,11 +346,31 @@ export function LoanCalendar({ calendar, compact = false }: LoanCalendarProps) {
 function LoanSlip({
   loan,
   showDate = false,
+  onChanged,
 }: {
   loan: ReaderCalendarItem;
   showDate?: boolean;
+  onChanged?: () => void;
 }) {
   const overdue = loan.status === BOOKING_STATUS.overdue;
+  const reserved = loan.status === BOOKING_STATUS.reserved;
+  const deadline = reserved && loan.pickupBy ? loan.pickupBy : loan.dueDate;
+  const renew = useAction(renewBookingAction);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleRenew() {
+    setBusy(true);
+    setError(null);
+    const result = await renew.executeAsync({ id: loan.id });
+    setBusy(false);
+    if (result?.data) {
+      onChanged?.();
+      return;
+    }
+    setError(result?.serverError ?? "Predĺženie zlyhalo.");
+  }
+
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
@@ -354,6 +388,22 @@ function LoanSlip({
         {loan.bookAuthor ? (
           <p className="text-xs text-muted-foreground">{loan.bookAuthor}</p>
         ) : null}
+        {loan.canRenew ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || renew.isPending}
+            onClick={() => void handleRenew()}
+            className="mt-2 rounded-none"
+          >
+            {busy ? "Predlžujem…" : "Predĺžiť výpožičku"}
+          </Button>
+        ) : null}
+        {error ? (
+          <p className="mt-1 text-xs text-stair-2" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {overdue ? (
@@ -362,8 +412,10 @@ function LoanSlip({
           <Clock className="size-3.5 shrink-0" aria-hidden />
         )}
         <span>
-          {duePhrase(loan.dueDate, loan.status)}
-          {showDate ? ` · ${formatDeskDate(loan.dueDate)}` : ""}
+          {reserved
+            ? `vyzdvihnúť ${duePhrase(deadline, loan.status)}`
+            : duePhrase(deadline, loan.status)}
+          {showDate ? ` · ${formatDeskDate(deadline)}` : ""}
         </span>
       </p>
     </li>

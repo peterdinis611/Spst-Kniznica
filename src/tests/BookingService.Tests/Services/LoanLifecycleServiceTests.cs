@@ -106,6 +106,33 @@ public class LoanLifecycleServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExpireUncollectedReservationsAsync_cancels_holds_past_pickup_window()
+    {
+        var policy = new LoanPolicyOptions
+        {
+            PickupDays = 3,
+            SkipNonSchoolDays = false,
+            HolidayCountryCode = "SK",
+        };
+        _sut = CreateSut(_db, _bookCatalog, _events, policy, _notifications);
+
+        var stale = SeedBooking(status: BookingStatus.Reserved, dueDaysFromNow: 10);
+        stale.ReservedAt = DateTimeOffset.UtcNow.AddDays(-4);
+        var fresh = SeedBooking(status: BookingStatus.Reserved, dueDaysFromNow: 10);
+        fresh.ReservedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.ExpireUncollectedReservationsAsync();
+
+        result.ExpiredReservations.Should().Be(1);
+        result.ExpiredReservationIds.Should().ContainSingle().Which.Should().Be(stale.Id);
+        (await _db.Bookings.AsNoTracking().FirstAsync(b => b.Id == stale.Id)).Status
+            .Should().Be(BookingStatus.Cancelled);
+        (await _db.Bookings.AsNoTracking().FirstAsync(b => b.Id == fresh.Id)).Status
+            .Should().Be(BookingStatus.Reserved);
+    }
+
+    [Fact]
     public async Task TryPromoteWaitlistAsync_creates_reserved_booking_when_slot_opens()
     {
         var bookId = Guid.NewGuid();

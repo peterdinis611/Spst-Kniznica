@@ -33,6 +33,7 @@ type RabbitQueue = {
   consumers: number;
   durable: boolean;
   expected: boolean;
+  kind?: string;
 };
 
 type QueueBoard = {
@@ -89,6 +90,24 @@ export function MessagingToolsPage() {
     }, 8000);
     return () => window.clearInterval(timer);
   }, [loadStatus]);
+
+  async function requeueDeadLetters() {
+    setBusy(true);
+    try {
+      const result = await adminHttp<{ moved: number }>(
+        "/api/messaging/queues/requeue-dead-letters",
+        { method: "POST" },
+      );
+      notify(`Z DLQ vrátené: ${result.moved}`, { type: "success" });
+      await loadStatus();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "DLQ retry zlyhal", {
+        type: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function publish() {
     setBusy(true);
@@ -180,7 +199,9 @@ export function MessagingToolsPage() {
               </p>
             ) : null}
             <ul className="divide-y divide-rule dark:divide-white/10">
-              {board.queues.map((queue) => {
+              {board.queues
+                .filter((queue) => queue.kind !== "dead-letter")
+                .map((queue) => {
                 const live = queue.consumers > 0 || queue.state === "running";
                 return (
                   <li
@@ -216,6 +237,52 @@ export function MessagingToolsPage() {
           </div>
         ) : (
           <AdminSkeleton variant="panel" rows={4} />
+        )}
+      </ToolCard>
+
+      <ToolCard title="Dead-letter fronty">
+        {board ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Sem padajú správy, ktoré konzument odmietol. Retry ich vráti do
+              pôvodnej fronty.
+            </p>
+            <ul className="divide-y divide-rule dark:divide-white/10">
+              {board.queues
+                .filter((queue) => queue.kind === "dead-letter")
+                .map((queue) => (
+                  <li
+                    key={queue.name}
+                    className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,0.5fr))] sm:items-end"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                        {queue.role}
+                      </p>
+                      <p className="mt-1 truncate font-mono text-sm text-ink">
+                        {queue.name}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {stateLabel(queue.state)}
+                      </p>
+                    </div>
+                    <Metric label="Správy" value={queue.messages} />
+                    <Metric label="Čaká" value={queue.ready} />
+                  </li>
+                ))}
+            </ul>
+            <Button
+              variant="contained"
+              color="secondary"
+              disabled={busy}
+              onClick={() => void requeueDeadLetters()}
+              sx={{ borderRadius: 0 }}
+            >
+              Vrátiť dead-letter do front
+            </Button>
+          </div>
+        ) : (
+          <AdminSkeleton variant="panel" rows={3} />
         )}
       </ToolCard>
 

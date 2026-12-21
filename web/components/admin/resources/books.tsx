@@ -2,6 +2,8 @@
 
 import {
   ArrayField,
+  BooleanField,
+  BooleanInput,
   Create,
   Datagrid,
   DateField,
@@ -141,6 +143,7 @@ const BookForm = () => (
 
     <SectionTitle>Fond a umiestnenie</SectionTitle>
     <TextInput source="shelfLocation" label="Polica / trakt" />
+    <BooleanInput source="isTextbook" label="Učebnicový fond" />
     <NumberInput source="totalCopies" defaultValue={1} min={1} label="Celkom kusov" />
     <NumberInput
       source="availableCopies"
@@ -187,6 +190,7 @@ export const BookShow = () => (
       <TextField source="language" emptyText="—" />
       <NumberField source="pageCount" label="Strany" emptyText="—" />
       <TextField source="shelfLocation" label="Polica" emptyText="—" />
+      <BooleanField source="isTextbook" label="Učebnica" />
       <StockField />
       <TextField source="description" label="Popis" emptyText="—" />
       <Divider sx={{ my: 2 }} />

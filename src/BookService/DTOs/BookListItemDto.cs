@@ -18,6 +18,7 @@ public class BookListItemDto
     public BookFormat Format { get; set; }
     public string? CoverUrl { get; set; }
     public string? ShelfLocation { get; set; }
+    public bool IsTextbook { get; set; }
     public int TotalCopies { get; set; }
     public int AvailableCopies { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
