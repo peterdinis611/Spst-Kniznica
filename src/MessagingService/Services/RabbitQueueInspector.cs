@@ -1,10 +1,12 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MessagingService.DTOs;
 using MessagingService.Options;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
 
 namespace MessagingService.Services;
 
@@ -17,63 +19,50 @@ public sealed class RabbitQueueInspector(
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
+        PropertyNameCaseInsensitive = true
     };
 
     private static readonly (string Name, string Role)[] ExpectedQueues =
     [
-        ("spst.library.messaging", "MessagingService · relácie katalógu"),
+        ("spst.library.messaging", "MessagingService · väzby kniha↔kategória"),
         ("spst.library.book-copy-sync", "BookService · dostupnosť exemplárov"),
-        ("spst.library.book-catalog-sync", "BookService · kategórie a autori"),
+        ("spst.library.book-catalog-sync", "BookService · katalóg, kategórie, autori")
     ];
 
-    public async Task<RabbitQueueBoardDto> GetBoardAsync(CancellationToken cancellationToken = default)
+    public async Task<RabbitQueueBoardDto> GetBoardAsync(CancellationToken cancellationToken)
     {
         var rabbit = options.Value;
         var host = $"{rabbit.HostName}:{rabbit.Port}";
+
         if (!rabbit.Enabled)
         {
-            return new RabbitQueueBoardDto
-            {
-                Enabled = false,
-                Reachable = false,
-                Host = host,
-                Exchange = rabbit.Exchange,
-                Detail = "RabbitMQ je v konfigurácii vypnutý.",
-                Queues = ExpectedQueues.Select(q => Missing(q.Name, q.Role)).ToList(),
-                QueueCount = ExpectedQueues.Length,
-            };
+            return DisabledBoard(rabbit, host, "RabbitMQ je vypnutý.");
         }
 
         try
         {
             var queues = await ReadManagementAsync(rabbit, cancellationToken)
-                ?? await ReadPassiveAsync(rabbit, cancellationToken);
+                         ?? await ReadPassiveAsync(rabbit, cancellationToken);
             var merged = MergeExpected(queues);
+            var running = merged.Count(IsRunning);
             return new RabbitQueueBoardDto
             {
                 Enabled = true,
                 Reachable = true,
                 Host = host,
                 Exchange = rabbit.Exchange,
-                Queues = merged,
+                Detail = running == 0
+                    ? "Broker odpovedá, konzumenti ešte nebežia."
+                    : null,
+                RunningCount = running,
                 QueueCount = merged.Count,
-                RunningCount = merged.Count(q => q.Consumers > 0 || q.State is "running" or "idle"),
+                Queues = merged
             };
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "RabbitMQ queue inspection failed");
-            return new RabbitQueueBoardDto
-            {
-                Enabled = true,
-                Reachable = false,
-                Host = host,
-                Exchange = rabbit.Exchange,
-                Detail = "Broker neodpovedá. Skontroluj Docker a port 5672.",
-                Queues = ExpectedQueues.Select(q => Missing(q.Name, q.Role)).ToList(),
-                QueueCount = ExpectedQueues.Length,
-            };
+            return UnreachableBoard(rabbit, host, "Broker neodpovedá.");
         }
     }
 
@@ -82,41 +71,44 @@ public sealed class RabbitQueueInspector(
         CancellationToken cancellationToken)
     {
         var client = httpClientFactory.CreateClient(HttpClientName);
-        var vhost = Uri.EscapeDataString(string.IsNullOrWhiteSpace(rabbit.VirtualHost) ? "/" : rabbit.VirtualHost);
+        var vhost = Uri.EscapeDataString(rabbit.VirtualHost);
         var url = $"http://{rabbit.HostName}:{rabbit.ManagementPort}/api/queues/{vhost}";
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{rabbit.UserName}:{rabbit.Password}"));
+        var token = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes($"{rabbit.UserName}:{rabbit.Password}"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", token);
 
-        using var response = await client.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            logger.LogInformation(
-                "RabbitMQ management API returned {Status}; falling back to AMQP inspect",
-                (int)response.StatusCode);
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogDebug(
+                    "RabbitMQ management API returned {Status}",
+                    (int)response.StatusCode);
+                return null;
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var payload = await JsonSerializer.DeserializeAsync<List<ManagementQueue>>(
+                stream,
+                JsonOptions,
+                cancellationToken);
+            if (payload is null)
+            {
+                return null;
+            }
+
+            return payload
+                .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+                .Select(ToDto)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogDebug(ex, "RabbitMQ management API unavailable; falling back to AMQP");
             return null;
         }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        var rows = await JsonSerializer.DeserializeAsync<List<ManagementQueue>>(stream, JsonOptions, cancellationToken)
-            ?? [];
-        return rows
-            .Where(r => !string.IsNullOrWhiteSpace(r.Name))
-            .Select(r => new RabbitQueueDto
-            {
-                Name = r.Name!,
-                Role = RoleOf(r.Name!),
-                State = string.IsNullOrWhiteSpace(r.State) ? "unknown" : r.State!,
-                Messages = r.Messages,
-                Ready = r.MessagesReady,
-                Unacked = r.MessagesUnacknowledged,
-                Consumers = r.Consumers,
-                Durable = r.Durable,
-                Expected = ExpectedQueues.Any(q => q.Name == r.Name),
-            })
-            .OrderByDescending(q => q.Expected)
-            .ThenBy(q => q.Name, StringComparer.Ordinal)
-            .ToList();
     }
 
     private static async Task<List<RabbitQueueDto>> ReadPassiveAsync(
@@ -130,80 +122,146 @@ public sealed class RabbitQueueInspector(
             UserName = rabbit.UserName,
             Password = rabbit.Password,
             VirtualHost = rabbit.VirtualHost,
-            ClientProvidedName = "messaging-service-queue-inspect",
+            ClientProvidedName = "messaging-queue-inspector",
+            RequestedConnectionTimeout = TimeSpan.FromSeconds(3)
         };
 
         await using var connection = await factory.CreateConnectionAsync(cancellationToken);
-        var queues = new List<RabbitQueueDto>();
+        var found = new List<RabbitQueueDto>();
+
         foreach (var expected in ExpectedQueues)
         {
+            IChannel? channel = null;
             try
             {
-                await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
-                var declared = await channel.QueueDeclarePassiveAsync(expected.Name, cancellationToken);
-                queues.Add(new RabbitQueueDto
+                channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+                var declared = await channel.QueueDeclarePassiveAsync(
+                    expected.Name,
+                    cancellationToken);
+                found.Add(new RabbitQueueDto
                 {
                     Name = expected.Name,
                     Role = expected.Role,
                     State = declared.ConsumerCount > 0 ? "running" : "idle",
-                    Messages = (int)declared.MessageCount,
-                    Ready = (int)declared.MessageCount,
-                    Consumers = (int)declared.ConsumerCount,
+                    Messages = declared.MessageCount,
+                    Ready = declared.MessageCount,
+                    Unacked = 0,
+                    Consumers = declared.ConsumerCount,
                     Durable = true,
-                    Expected = true,
+                    Expected = true
                 });
             }
-            catch (Exception)
+            catch (OperationInterruptedException)
             {
-                queues.Add(Missing(expected.Name, expected.Role));
+                found.Add(Missing(expected.Name, expected.Role));
+            }
+            finally
+            {
+                if (channel is not null)
+                {
+                    await channel.DisposeAsync();
+                }
             }
         }
 
-        return queues;
+        return found;
     }
 
-    private static List<RabbitQueueDto> MergeExpected(List<RabbitQueueDto> live)
+    private static List<RabbitQueueDto> MergeExpected(IReadOnlyList<RabbitQueueDto> discovered)
     {
-        var byName = live.ToDictionary(q => q.Name, StringComparer.Ordinal);
+        var byName = discovered.ToDictionary(queue => queue.Name, StringComparer.Ordinal);
+        var merged = new List<RabbitQueueDto>();
+
         foreach (var expected in ExpectedQueues)
         {
-            if (!byName.ContainsKey(expected.Name))
+            if (byName.TryGetValue(expected.Name, out var existing))
             {
-                live.Add(Missing(expected.Name, expected.Role));
+                merged.Add(existing with { Role = expected.Role, Expected = true });
+                byName.Remove(expected.Name);
+            }
+            else
+            {
+                merged.Add(Missing(expected.Name, expected.Role));
             }
         }
 
-        return live
-            .OrderByDescending(q => q.Expected)
-            .ThenBy(q => q.Name, StringComparer.Ordinal)
-            .ToList();
+        foreach (var extra in byName.Values.OrderBy(queue => queue.Name, StringComparer.Ordinal))
+        {
+            merged.Add(extra with { Expected = false, Role = extra.Role.Length == 0 ? "Ďalšia fronta" : extra.Role });
+        }
+
+        return merged;
     }
 
-    private static RabbitQueueDto Missing(string name, string role) => new()
-    {
-        Name = name,
-        Role = role,
-        State = "missing",
-        Expected = true,
-    };
+    private RabbitQueueBoardDto DisabledBoard(RabbitMqOptions rabbit, string host, string detail) =>
+        new()
+        {
+            Enabled = false,
+            Reachable = false,
+            Host = host,
+            Exchange = rabbit.Exchange,
+            Detail = detail,
+            RunningCount = 0,
+            QueueCount = ExpectedQueues.Length,
+            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role)).ToList()
+        };
 
-    private static string RoleOf(string name) =>
-        ExpectedQueues.FirstOrDefault(q => q.Name == name).Role is { Length: > 0 } role
-            ? role
-            : "Ďalšia fronta na brokeri";
+    private RabbitQueueBoardDto UnreachableBoard(RabbitMqOptions rabbit, string host, string detail) =>
+        new()
+        {
+            Enabled = true,
+            Reachable = false,
+            Host = host,
+            Exchange = rabbit.Exchange,
+            Detail = detail,
+            RunningCount = 0,
+            QueueCount = ExpectedQueues.Length,
+            Queues = ExpectedQueues.Select(item => Missing(item.Name, item.Role)).ToList()
+        };
+
+    private static RabbitQueueDto ToDto(ManagementQueue item)
+    {
+        var consumers = (uint)Math.Max(0, item.Consumers);
+        var state = string.IsNullOrWhiteSpace(item.State)
+            ? (consumers > 0 ? "running" : "idle")
+            : item.State;
+        return new RabbitQueueDto
+        {
+            Name = item.Name,
+            Role = string.Empty,
+            State = state,
+            Messages = (uint)Math.Max(0, item.Messages),
+            Ready = (uint)Math.Max(0, item.MessagesReady),
+            Unacked = (uint)Math.Max(0, item.MessagesUnacknowledged),
+            Consumers = consumers,
+            Durable = item.Durable,
+            Expected = false
+        };
+    }
+
+    private static RabbitQueueDto Missing(string name, string role) =>
+        new()
+        {
+            Name = name,
+            Role = role,
+            State = "missing",
+            Durable = true,
+            Expected = true
+        };
+
+    private static bool IsRunning(RabbitQueueDto queue) =>
+        queue.Consumers > 0 || string.Equals(queue.State, "running", StringComparison.OrdinalIgnoreCase);
 
     private sealed class ManagementQueue
     {
-        public string? Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         public string? State { get; set; }
         public int Messages { get; set; }
+        [JsonPropertyName("messages_ready")]
+        public int MessagesReady { get; set; }
+        [JsonPropertyName("messages_unacknowledged")]
+        public int MessagesUnacknowledged { get; set; }
         public int Consumers { get; set; }
         public bool Durable { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("messages_ready")]
-        public int MessagesReady { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("messages_unacknowledged")]
-        public int MessagesUnacknowledged { get; set; }
     }
 }

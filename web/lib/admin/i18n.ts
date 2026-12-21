@@ -185,4 +185,9 @@ const skMessages = {
   },
 } as TranslationMessages;
 
-export const adminI18nProvider = polyglotI18nProvider(() => skMessages, "sk");
+export const adminI18nProvider = polyglotI18nProvider(
+  () => skMessages,
+  "sk",
+  undefined,
+  { allowMissing: true },
+);

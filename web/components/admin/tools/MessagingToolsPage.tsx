@@ -152,23 +152,24 @@ export function MessagingToolsPage() {
       <ToolCard title="Fronty RabbitMQ">
         {board ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
+            <div className="grid gap-4 border-b border-rule pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end dark:border-white/10">
+              <div className="min-w-0">
                 <p className="font-display text-3xl leading-none tabular-nums text-ink">
                   {String(board.runningCount).padStart(2, "0")}
                   <span className="text-muted-foreground">
                     /{String(board.queueCount).padStart(2, "0")}
                   </span>
                 </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  fronty s konzumentom alebo v stave running · exchange{" "}
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  Fronty s konzumentom. Exchange{" "}
                   <span className="font-mono text-xs">{board.exchange}</span>
+                  {board.reachable ? " · broker online" : " · broker offline"}
                 </p>
               </div>
               <Button
                 variant="outlined"
                 onClick={() => void loadStatus()}
-                sx={{ borderRadius: 0 }}
+                sx={{ borderRadius: 0, justifySelf: "start" }}
               >
                 Obnoviť fronty
               </Button>

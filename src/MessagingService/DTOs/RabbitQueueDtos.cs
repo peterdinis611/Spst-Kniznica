@@ -1,6 +1,6 @@
 namespace MessagingService.DTOs;
 
-public sealed class RabbitQueueBoardDto
+public sealed record RabbitQueueBoardDto
 {
     public bool Enabled { get; init; }
     public bool Reachable { get; init; }
@@ -12,15 +12,15 @@ public sealed class RabbitQueueBoardDto
     public IReadOnlyList<RabbitQueueDto> Queues { get; init; } = [];
 }
 
-public sealed class RabbitQueueDto
+public sealed record RabbitQueueDto
 {
     public string Name { get; init; } = string.Empty;
     public string Role { get; init; } = string.Empty;
-    public string State { get; init; } = "missing";
-    public int Messages { get; init; }
-    public int Ready { get; init; }
-    public int Unacked { get; init; }
-    public int Consumers { get; init; }
+    public string State { get; init; } = "unknown";
+    public uint Messages { get; init; }
+    public uint Ready { get; init; }
+    public uint Unacked { get; init; }
+    public uint Consumers { get; init; }
     public bool Durable { get; init; }
     public bool Expected { get; init; }
 }
