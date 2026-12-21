@@ -25,6 +25,8 @@ public class BookingAppService(
     LoanLifecycleService lifecycle,
     SchoolCalendarService schoolCalendar,
     ILoanNotificationSender notifications,
+    FineService fines,
+    ReaderNotificationService readerNotifications,
     ILogger<BookingAppService> logger) : IBookingService
 {
     public async Task<PagedResult<BookingDto>> SearchAsync(
@@ -68,6 +70,7 @@ public class BookingAppService(
         await EnsureNotFrozenAsync(cancellationToken);
 
         var borrowerEmail = NormalizeEmail(request.BorrowerEmail);
+        await EnsureNoUnpaidFinesAsync(borrowerEmail, cancellationToken);
         await EnsureReaderUnderLoanLimitAsync(borrowerEmail, excludeBookingId: null, cancellationToken);
         request.DueDate = await schoolCalendar.AdjustDueDateAsync(request.DueDate, cancellationToken);
 
@@ -264,6 +267,14 @@ public class BookingAppService(
             updated,
             borrowed: true,
             cancellationToken);
+        await readerNotifications.AddAsync(
+            updated.BorrowerEmail,
+            "checkout",
+            "Kniha je vydaná",
+            $"Výpožička „{updated.BookTitle}“ je aktívna do {updated.DueDate:d. M. yyyy}.",
+            updated.Id,
+            updated.BookId,
+            cancellationToken);
         return updated;
     }
 
@@ -292,9 +303,24 @@ public class BookingAppService(
             },
             cancellationToken);
 
+        var tracked = await GetRequiredAsync(id, tracked: true, cancellationToken);
+        await fines.AccrueOnReturnAsync(tracked, cancellationToken);
+        unitOfWork.Bookings.Update(tracked);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        updated = Map(tracked);
+        await enricher.EnrichAsync(updated, cancellationToken);
+
         await NotifyLoanAsync(
             updated,
             borrowed: false,
+            cancellationToken);
+        await readerNotifications.AddAsync(
+            updated.BorrowerEmail,
+            "return",
+            "Kniha je vrátená",
+            $"Výpožička „{updated.BookTitle}“ je uzavretá.",
+            updated.Id,
+            updated.BookId,
             cancellationToken);
         return updated;
     }
@@ -602,6 +628,24 @@ public class BookingAppService(
         }
     }
 
+    private async Task EnsureNoUnpaidFinesAsync(string email, CancellationToken cancellationToken)
+    {
+        var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
+        if (!policy.BlockLoansWhenFinesUnpaid)
+        {
+            return;
+        }
+
+        var unpaid = await fines.UnpaidTotalAsync(email, cancellationToken);
+        if (unpaid > 0)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["Fine"] = [$"Najprv treba vyrovnať pokutu {unpaid:0.00} €."]
+            });
+        }
+    }
+
     private static void ApplyStatusTimestamps(
         Booking booking,
         BookingStatus previous,
@@ -640,6 +684,10 @@ public class BookingAppService(
         ReturnedAt = booking.ReturnedAt,
         Notes = booking.Notes,
         RenewalCount = booking.RenewalCount,
+        FineAmount = booking.FineAmount,
+        FinePaidAt = booking.FinePaidAt,
+        FineWaivedAt = booking.FineWaivedAt,
+        FineNote = booking.FineNote,
         CreatedAt = booking.CreatedAt,
         UpdatedAt = booking.UpdatedAt
     };

@@ -26,12 +26,17 @@ import {
   addFavoriteAction,
   getLoanPolicyAction,
   listFavoritesAction,
+  listMyFinesAction,
+  listMyNotificationsAction,
   listMyWaitlistAction,
+  markNotificationReadAction,
   leaveWaitlistAction,
   renewBookingAction,
   type DeskBooking,
   type FavoriteBook,
   type LoanPolicy,
+  type ReaderFine,
+  type ReaderNotice,
   type WaitlistEntry,
 } from "@/lib/bookings";
 import { Badge } from "@/components/ui/badge";
@@ -187,6 +192,8 @@ export function MyLibrary({
   const seededFavorites = initialFavorites !== undefined;
   const [bookings, setBookings] = useState(initialBookings);
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+  const [fines, setFines] = useState<ReaderFine[]>([]);
+  const [notices, setNotices] = useState<ReaderNotice[]>([]);
   const [favorites, setFavorites] = useState<FavoriteBook[]>(
     initialFavorites ?? [],
   );
@@ -203,6 +210,9 @@ export function MyLibrary({
   const cancel = useAction(cancelBookingAction);
   const renew = useAction(renewBookingAction);
   const loadWaitlist = useAction(listMyWaitlistAction);
+  const loadFines = useAction(listMyFinesAction);
+  const loadNotices = useAction(listMyNotificationsAction);
+  const markNotice = useAction(markNotificationReadAction);
   const leaveWait = useAction(leaveWaitlistAction);
   const loadFavorites = useAction(listFavoritesAction);
   const loadPolicy = useAction(getLoanPolicyAction);
@@ -266,6 +276,8 @@ export function MyLibrary({
         getAccessToken,
       });
       loadWaitlist.execute({ accessToken });
+      loadFines.execute({ accessToken });
+      loadNotices.execute({ accessToken });
       if (!seededFavorites) {
         loadFavorites.execute({ accessToken });
       }
@@ -276,6 +288,14 @@ export function MyLibrary({
   useEffect(() => {
     if (loadWaitlist.result.data) setWaitlist(loadWaitlist.result.data);
   }, [loadWaitlist.result.data]);
+
+  useEffect(() => {
+    if (loadFines.result.data) setFines(loadFines.result.data);
+  }, [loadFines.result.data]);
+
+  useEffect(() => {
+    if (loadNotices.result.data) setNotices(loadNotices.result.data);
+  }, [loadNotices.result.data]);
 
   useEffect(() => {
     if (seededFavorites) return;
@@ -523,6 +543,81 @@ export function MyLibrary({
                 );
               })}
             </motion.ul>
+          )}
+        </SectionShell>
+
+        <SectionShell
+          id="library-notices-heading"
+          title="Oznámenia"
+          count={notices.filter((n) => !n.readAt).length}
+        >
+          {notices.length === 0 ? (
+            <EmptyState
+              icon={<Clock className="size-5" aria-hidden />}
+              title="Žiadne nové správy"
+              description="Tu uvidíš pripomienky termínu, rezervácie z čakania a pokuty."
+            />
+          ) : (
+            <ul className="divide-y divide-rule dark:divide-white/10">
+              {notices.map((notice) => (
+                <li key={notice.id} className="flex items-start justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-display text-lg text-ink">{notice.title}</p>
+                    <p className="text-sm text-muted-foreground">{notice.body}</p>
+                  </div>
+                  {!notice.readAt ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="rounded-none"
+                      onClick={() => {
+                        void markNotice.executeAsync({ id: notice.id }).then(() => {
+                          setNotices((prev) =>
+                            prev.map((row) =>
+                              row.id === notice.id
+                                ? { ...row, readAt: new Date().toISOString() }
+                                : row,
+                            ),
+                          );
+                        });
+                      }}
+                    >
+                      Prečítané
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionShell>
+
+        <SectionShell
+          id="library-fines-heading"
+          title="Pokuty"
+          count={fines.filter((f) => !f.paid && !f.waived && f.amount > 0).length}
+        >
+          {fines.filter((f) => f.amount > 0).length === 0 ? (
+            <EmptyState
+              icon={<Ticket className="size-5" aria-hidden />}
+              title="Bez pokút"
+              description="Pri včasnom vrátení sa pokuta nepočíta."
+            />
+          ) : (
+            <ul className="divide-y divide-rule dark:divide-white/10">
+              {fines
+                .filter((f) => f.amount > 0)
+                .map((fine) => (
+                  <li key={fine.bookingId} className="flex justify-between gap-3 py-3">
+                    <span className="font-display text-lg text-ink">
+                      {fine.bookTitle || "Výpožička"}
+                    </span>
+                    <span className="font-mono text-sm text-ink">
+                      {fine.amount.toFixed(2)} €
+                      {fine.paid ? " · uhradené" : fine.waived ? " · odpustené" : ""}
+                    </span>
+                  </li>
+                ))}
+            </ul>
           )}
         </SectionShell>
 

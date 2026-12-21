@@ -15,5 +15,8 @@ public sealed class LoanPolicyStore
     public DateTimeOffset? SchoolYearEndUtc { get; set; }
     public int ReminderDaysBeforeDue { get; set; }
     public bool SkipNonSchoolDays { get; set; }
+    public decimal FinePerDay { get; set; } = 0.20m;
+    public decimal MaxFine { get; set; } = 10.00m;
+    public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
     public DateTimeOffset UpdatedAt { get; set; }
 }

@@ -18,6 +18,7 @@ public sealed class LoanLifecycleService(
     IBookCatalogLookup bookCatalog,
     BookingDtoEnricher enricher,
     SchoolCalendarService schoolCalendar,
+    ReaderNotificationService readerNotifications,
     IOptions<StaffDigestOptions> staffDigest,
     ILogger<LoanLifecycleService> logger)
 {
@@ -52,6 +53,14 @@ public sealed class LoanLifecycleService(
                 cancellationToken);
 
             await cache.RemoveAsync(CacheKeys.Booking(tracked.Id), cancellationToken);
+            await readerNotifications.AddAsync(
+                tracked.BorrowerEmail,
+                "overdue",
+                "Výpožička je po termíne",
+                "Termín vrátenia už uplynul. V knižnici môže vzniknúť pokuta.",
+                tracked.Id,
+                tracked.BookId,
+                cancellationToken);
             ids.Add(tracked.Id);
             logger.LogInformation("Marked booking {BookingId} overdue", tracked.Id);
         }
@@ -106,6 +115,14 @@ public sealed class LoanLifecycleService(
                     tracked.DueDate),
                 cancellationToken);
             await notificationSender.SendDueReminderAsync(message, cancellationToken);
+            await readerNotifications.AddAsync(
+                tracked.BorrowerEmail,
+                "due-soon",
+                "Blíži sa termín vrátenia",
+                $"Výpožičku treba vrátiť do {tracked.DueDate:d. M. yyyy}.",
+                tracked.Id,
+                tracked.BookId,
+                cancellationToken);
 
             reminded.Add(tracked.Id);
         }
@@ -186,6 +203,14 @@ public sealed class LoanLifecycleService(
                 booking.DueDate),
             cancellationToken);
         await notificationSender.SendWaitlistPromotionAsync(notify, cancellationToken);
+        await readerNotifications.AddAsync(
+            booking.BorrowerEmail,
+            "waitlist-ready",
+            "Rezervácia z čakacieho zoznamu",
+            "Titul je pripravený na vyzdvihnutie v knižnici.",
+            booking.Id,
+            booking.BookId,
+            cancellationToken);
 
         logger.LogInformation(
             "Promoted waitlist for book {BookId} → {Email} as booking {BookingId}",

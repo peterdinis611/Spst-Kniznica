@@ -13,6 +13,9 @@ public sealed class LoanPolicyDto
     public int ReminderDaysBeforeDue { get; init; }
     public bool SkipNonSchoolDays { get; init; }
     public string HolidayCountryCode { get; init; } = "SK";
+    public decimal FinePerDay { get; init; }
+    public decimal MaxFine { get; init; }
+    public bool BlockLoansWhenFinesUnpaid { get; init; }
 }
 
 public sealed class UpdateLoanPolicyRequest
@@ -25,6 +28,9 @@ public sealed class UpdateLoanPolicyRequest
     public DateTimeOffset? SchoolYearEndUtc { get; set; }
     public int ReminderDaysBeforeDue { get; set; }
     public bool SkipNonSchoolDays { get; set; }
+    public decimal FinePerDay { get; set; } = 0.20m;
+    public decimal MaxFine { get; set; } = 10.00m;
+    public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
 }
 
 public sealed class WaitlistEntryDto

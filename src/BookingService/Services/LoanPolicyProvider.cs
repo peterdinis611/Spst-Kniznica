@@ -65,6 +65,9 @@ public sealed class LoanPolicyProvider(
         row.SchoolYearEndUtc = request.SchoolYearEndUtc;
         row.ReminderDaysBeforeDue = request.ReminderDaysBeforeDue;
         row.SkipNonSchoolDays = request.SkipNonSchoolDays;
+        row.FinePerDay = request.FinePerDay;
+        row.MaxFine = request.MaxFine;
+        row.BlockLoansWhenFinesUnpaid = request.BlockLoansWhenFinesUnpaid;
         row.UpdatedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
@@ -85,6 +88,9 @@ public sealed class LoanPolicyProvider(
             ReminderDaysBeforeDue = row.ReminderDaysBeforeDue,
             SkipNonSchoolDays = row.SkipNonSchoolDays,
             HolidayCountryCode = baseline.HolidayCountryCode,
+            FinePerDay = row.FinePerDay,
+            MaxFine = row.MaxFine,
+            BlockLoansWhenFinesUnpaid = row.BlockLoansWhenFinesUnpaid,
         };
 
     private static LoanPolicyDto ToDto(LoanPolicyOptions p) => new()
@@ -98,5 +104,8 @@ public sealed class LoanPolicyProvider(
         ReminderDaysBeforeDue = p.ReminderDaysBeforeDue,
         SkipNonSchoolDays = p.SkipNonSchoolDays,
         HolidayCountryCode = p.HolidayCountryCode,
+        FinePerDay = p.FinePerDay,
+        MaxFine = p.MaxFine,
+        BlockLoansWhenFinesUnpaid = p.BlockLoansWhenFinesUnpaid,
     };
 }

@@ -106,16 +106,6 @@ public static class AdminAlertMailComposer
     {
         body.AppendLine($"{indent}- {FormatTime(sample.OccurredAt)} · {sample.Source ?? "?"} · {sample.Level}");
         body.AppendLine($"{indent}  {sample.Message}");
-        if (!string.IsNullOrWhiteSpace(sample.TraceId))
-        {
-            body.AppendLine($"{indent}  Trace: {sample.TraceId}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(sample.Exception))
-        {
-            body.AppendLine($"{indent}  {sample.Exception}");
-        }
-
         body.AppendLine($"{indent}  Id: {sample.Id}");
     }
 

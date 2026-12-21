@@ -91,6 +91,8 @@ public class BookingAppServiceTests : IAsyncLifetime
         var calendar = new SchoolCalendarService(nager, loanPolicy);
         var waitlist = new WaitlistService(_db, NullLogger<WaitlistService>.Instance);
         var enricher = new BookingDtoEnricher(_bookCatalog);
+        var notices = new ReaderNotificationService(_db);
+        var fines = new FineService(_db, loanPolicy, enricher, notices);
         var lifecycle = new LoanLifecycleService(
             _unitOfWork,
             new NullAppCache(),
@@ -101,6 +103,7 @@ public class BookingAppServiceTests : IAsyncLifetime
             _bookCatalog,
             enricher,
             calendar,
+            notices,
             Microsoft.Extensions.Options.Options.Create(new BookingService.Options.StaffDigestOptions()),
             NullLogger<LoanLifecycleService>.Instance);
 
@@ -116,6 +119,8 @@ public class BookingAppServiceTests : IAsyncLifetime
             lifecycle,
             calendar,
             new RecordingLoanNotificationSender(),
+            fines,
+            notices,
             NullLogger<BookingAppService>.Instance);
     }
 

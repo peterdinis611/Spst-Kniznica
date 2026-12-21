@@ -82,9 +82,11 @@ else
   ok "NEXT_PUBLIC_CATALOG_DIRECT=0"
 fi
 
-SESSION_SECRET="${SPST_SESSION_SECRET:-${InternalApi__SharedKey:-}}"
+SESSION_SECRET="${SPST_SESSION_SECRET:-}"
 if [[ ${#SESSION_SECRET} -lt 32 ]]; then
-  fail "SPST_SESSION_SECRET (or InternalApi__SharedKey) must be ≥32 chars for sealed sessions"
+  fail "SPST_SESSION_SECRET must be ≥32 chars and independent of InternalApi__SharedKey"
+elif [[ -n "${InternalApi__SharedKey:-}" && "$SESSION_SECRET" == "${InternalApi__SharedKey}" ]]; then
+  fail "SPST_SESSION_SECRET must differ from InternalApi__SharedKey"
 else
   ok "Session seal secret set"
 fi
@@ -111,14 +113,31 @@ else
   ok "Database__Provider=$Database__Provider"
 fi
 
-if [[ -z "${Database__Postgres__Password:-}${POSTGRES_PASSWORD:-}" ]]; then
+PG_PASS="${Database__Postgres__Password:-${POSTGRES_PASSWORD:-}}"
+if [[ -z "$PG_PASS" ]]; then
   fail "Postgres password empty"
+elif [[ "$PG_PASS" == "spst" || ${#PG_PASS} -lt 16 ]]; then
+  fail "Postgres password must be at least 16 chars and not the local default"
 else
   ok "Postgres password set"
 fi
 
+REDIS_CS="${Cache__ConnectionString:-}"
+if [[ "$REDIS_CS" != *"password="* && -z "${REDIS_PASSWORD:-}" ]]; then
+  fail "Redis password required (REDIS_PASSWORD or Cache__ConnectionString with password=)"
+else
+  ok "Redis password set"
+fi
+
+RABBIT_PASS="${RabbitMq__Password:-${RABBITMQ_DEFAULT_PASS:-}}"
+if [[ -z "$RABBIT_PASS" || "$RABBIT_PASS" == "guest" ]]; then
+  fail "RabbitMQ password must be set and not guest"
+else
+  ok "RabbitMQ password set"
+fi
+
 if [[ "${Smtp__Enabled:-false}" != "true" ]]; then
-  echo "  · tip: Smtp__Enabled=false — e-maily pôjdu log-only"
+  fail "Smtp__Enabled must be true for Production deploy"
 else
   ok "Smtp__Enabled=true"
 fi

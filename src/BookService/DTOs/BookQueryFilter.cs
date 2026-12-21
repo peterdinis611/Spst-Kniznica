@@ -40,6 +40,13 @@ public class BookQueryFilter : PagedQuery
     public bool? AvailableOnly { get; set; }
     public string? InventoryNumber { get; set; }
     public string? Barcode { get; set; }
+
+    /// <summary>
+    /// Staff-only: match inventory numbers and barcodes. Never bound from the query string.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public bool IncludeCopyCodes { get; set; }
 }
 
 /// <summary>

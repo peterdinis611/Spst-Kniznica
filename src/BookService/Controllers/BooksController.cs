@@ -1,5 +1,6 @@
 using BookService.DTOs;
 using BookService.Interfaces;
+using BookService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,6 +17,7 @@ namespace BookService.Controllers;
 [Produces("application/json")]
 public class BooksController(
     IBooksService books,
+    CopyLabelService labels,
     IsbnCatalogLookup isbnLookup,
     TurnstileVerifier turnstile,
     IAuditLogger audit,
@@ -55,6 +57,7 @@ public class BooksController(
             filter.SortDir,
             filter.Search);
 
+        filter.IncludeCopyCodes = User.IsStaff();
         var result = await books.SearchAsync(filter, cancellationToken);
 
         logger.LogInformation(
@@ -86,6 +89,7 @@ public class BooksController(
             filter.SortBy,
             filter.Search);
 
+        filter.IncludeCopyCodes = User.IsStaff();
         var result = await books.SearchByCursorAsync(filter, cancellationToken);
         return Ok(result);
     }
@@ -149,6 +153,7 @@ public class BooksController(
         CancellationToken cancellationToken)
     {
         export.Normalize();
+        filter.IncludeCopyCodes = true;
         var items = await ExportPaging.CollectAsync(
             filter,
             books.SearchAsync,
@@ -244,6 +249,16 @@ public class BooksController(
         });
         return Ok(result);
     }
+
+    /// <summary>Staff: printable labels for one title, or the whole fond when bookId is omitted.</summary>
+    [HttpGet("labels")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyList<CopyLabelDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CopyLabelDto>>> Labels(
+        [FromQuery] Guid? bookId,
+        CancellationToken cancellationToken)
+        => Ok(await labels.ListAsync(bookId, cancellationToken));
 
     /// <summary>
     /// Get a book including all physical copies (barcode / inventory number).

@@ -11,6 +11,7 @@ public class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbCo
     public DbSet<FavoriteBook> Favorites => Set<FavoriteBook>();
     public DbSet<LoanPolicyStore> LoanPolicyStore => Set<LoanPolicyStore>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<ReaderNotification> ReaderNotifications => Set<ReaderNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,8 @@ public class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbCo
             entity.Property(b => b.Notes).HasMaxLength(1000);
             entity.Property(b => b.Status).HasConversion<string>().HasMaxLength(32);
             entity.Property(b => b.RenewalCount).HasDefaultValue(0);
+            entity.Property(b => b.FineAmount).HasPrecision(10, 2).HasDefaultValue(0m);
+            entity.Property(b => b.FineNote).HasMaxLength(400);
             entity.HasIndex(b => b.BookId);
             entity.HasIndex(b => b.BookCopyId);
             // One open loan/reservation per physical copy (SQLite allows many NULLs).
@@ -63,6 +66,8 @@ public class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbCo
             // Singleton row (Id = 1) — never autoincrement.
             entity.HasKey(s => s.Id);
             entity.Property(s => s.Id).ValueGeneratedNever();
+            entity.Property(s => s.FinePerDay).HasPrecision(10, 2);
+            entity.Property(s => s.MaxFine).HasPrecision(10, 2);
         });
 
         modelBuilder.Entity<OutboxMessage>(entity =>
@@ -73,6 +78,17 @@ public class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbCo
             entity.Property(o => o.LastError).HasMaxLength(1000);
             entity.HasIndex(o => o.ProcessedAt);
             entity.HasIndex(o => o.CreatedAt);
+        });
+
+        modelBuilder.Entity<ReaderNotification>(entity =>
+        {
+            entity.HasKey(n => n.Id);
+            entity.Property(n => n.ReaderEmail).HasMaxLength(256).IsRequired();
+            entity.Property(n => n.Kind).HasMaxLength(40).IsRequired();
+            entity.Property(n => n.Title).HasMaxLength(200).IsRequired();
+            entity.Property(n => n.Body).HasMaxLength(1000).IsRequired();
+            entity.HasIndex(n => n.ReaderEmail);
+            entity.HasIndex(n => n.CreatedAt);
         });
     }
 }

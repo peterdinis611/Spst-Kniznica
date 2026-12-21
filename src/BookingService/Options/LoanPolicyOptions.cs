@@ -30,4 +30,13 @@ public sealed class LoanPolicyOptions
 
     /// <summary>ISO country code for Nager.Date (default SK).</summary>
     public string HolidayCountryCode { get; set; } = "SK";
+
+    /// <summary>Euro fine per started overdue day.</summary>
+    public decimal FinePerDay { get; set; } = 0.20m;
+
+    /// <summary>Cap for a single loan fine.</summary>
+    public decimal MaxFine { get; set; } = 10.00m;
+
+    /// <summary>When true, unpaid fines block new reservations.</summary>
+    public bool BlockLoansWhenFinesUnpaid { get; set; } = true;
 }

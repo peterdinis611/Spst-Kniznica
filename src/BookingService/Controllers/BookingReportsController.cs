@@ -99,4 +99,46 @@ public class BookingReportsController(
 
         return Ok(await reports.GetClassHistoryAsync(requested, cancellationToken));
     }
+
+    [HttpGet("reports/class")]
+    [Authorize(Policy = AuthPolicies.Authenticated)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
+    [ProducesResponseType(typeof(ClassReportDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ClassReportDto>> ClassReport(
+        [FromQuery] string? className,
+        CancellationToken cancellationToken)
+    {
+        if (!User.IsStaff() && !User.IsTeacher())
+        {
+            return Forbid();
+        }
+
+        var requested = string.IsNullOrWhiteSpace(className) ? null : className.Trim();
+        if (User.IsTeacher() && !User.IsStaff())
+        {
+            var oid = User.GetObjectId();
+            var teacherClass = string.IsNullOrWhiteSpace(oid)
+                ? null
+                : await roles.GetClassNameAsync(oid, cancellationToken);
+            if (string.IsNullOrWhiteSpace(teacherClass))
+            {
+                return BadRequest(new { title = "Class not assigned", detail = "Učiteľ nemá priradenú triedu." });
+            }
+
+            if (requested is not null &&
+                !string.Equals(requested, teacherClass, StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
+
+            requested = teacherClass;
+        }
+
+        if (string.IsNullOrWhiteSpace(requested))
+        {
+            return BadRequest(new { title = "className required", detail = "Zadajte triedu." });
+        }
+
+        return Ok(await reports.GetClassReportAsync(requested, cancellationToken));
+    }
 }

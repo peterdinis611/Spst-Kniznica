@@ -40,7 +40,7 @@ export PGPASSWORD="${Database__Postgres__Password:-${POSTGRES_PASSWORD:-spst}}"
 SUFFIX="${RESTORE_SUFFIX:-}"
 
 # Keep in sync with scripts/pg-backup.sh
-DBS=(spst_book spst_booking spst_author spst_category spst_email spst_admin spst_auth spst_messaging spst_roles)
+DBS=(spst_book spst_booking spst_author spst_category spst_email spst_admin spst_auth spst_messaging spst_roles spst_logs)
 
 if ! command -v pg_restore >/dev/null 2>&1; then
   echo "Chýba pg_restore (brew install libpq / apt install postgresql-client)." >&2

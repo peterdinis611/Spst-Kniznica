@@ -27,7 +27,7 @@ public class AdminAlertNotifyTests
     }
 
     [Fact]
-    public void Mail_includes_incident_detail_and_trace()
+    public void Mail_includes_incident_detail_without_trace_or_exception()
     {
         var snapshot = Snapshot(errorCount: 30, incidentCount: 3);
         var (subject, body) = AdminAlertMailComposer.Compose(
@@ -38,8 +38,9 @@ public class AdminAlertNotifyTests
         subject.Should().Contain("Kritický alert");
         body.Should().Contain("Waitlist čitateľa padá");
         body.Should().Contain("SQLite nevie radiť stĺpce DateTimeOffset");
-        body.Should().Contain("Trace: 0HNQTMI4NJ3AF:00000002");
-        body.Should().Contain("System.NotSupportedException");
+        body.Should().NotContain("Trace:");
+        body.Should().NotContain("NotSupportedException");
+        body.Should().NotContain("System.NotSupportedException");
         body.Should().Contain("/admin#/tools/alerts");
         body.Should().Contain("Voľné bajty: 5,8 GB");
     }

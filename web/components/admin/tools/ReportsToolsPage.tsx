@@ -10,9 +10,11 @@ import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import {
   fetchBookingReportMonthly,
   fetchBookingReportSummary,
+  fetchInventorySummary,
   MONTH_LABEL_SK,
   type BookingMonthlyReport,
   type BookingReportSummary,
+  type InventorySummary,
 } from "@/lib/admin/staff-ops";
 
 function isoDate(value: Date) {
@@ -31,6 +33,7 @@ export function ReportsToolsPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [summary, setSummary] = useState<BookingReportSummary | null>(null);
   const [monthly, setMonthly] = useState<BookingMonthlyReport | null>(null);
+  const [inventory, setInventory] = useState<InventorySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,15 +41,17 @@ export function ReportsToolsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [nextSummary, nextMonthly] = await Promise.all([
+      const [nextSummary, nextMonthly, nextInventory] = await Promise.all([
         fetchBookingReportSummary(
           from ? `${from}T00:00:00.000Z` : undefined,
           to ? `${to}T23:59:59.000Z` : undefined,
         ),
         fetchBookingReportMonthly(year),
+        fetchInventorySummary(),
       ]);
       setSummary(nextSummary);
       setMonthly(nextMonthly);
+      setInventory(nextInventory);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Reporty sa nepodarilo načítať";
@@ -189,6 +194,28 @@ export function ReportsToolsPage() {
               </li>
             ))}
           </ul>
+        </ToolCard>
+      ) : null}
+
+      {inventory ? (
+        <ToolCard title="Inventúrna správa">
+          <div className="grid gap-3 sm:grid-cols-4">
+            {(
+              [
+                ["Relácie", inventory.sessions],
+                ["Otvorené", inventory.openSessions],
+                ["Chýbajúce naposledy", inventory.lastMissing],
+                ["Poškodené / stratené", inventory.damagedOrLost],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                  {label}
+                </p>
+                <p className="font-display text-3xl tabular-nums text-ink">{value}</p>
+              </div>
+            ))}
+          </div>
         </ToolCard>
       ) : null}
     </ToolShell>

@@ -57,9 +57,11 @@ import {
   LazyDataExportPage,
   LazyDeskToolsPage,
   LazyEmailsToolsPage,
+  LazyFinesToolsPage,
   LazyGatewayToolsPage,
   LazyHealthToolsPage,
   LazyInventoryToolsPage,
+  LazyLabelsToolsPage,
   LazyLifecycleToolsPage,
   LazyLinksToolsPage,
   LazyLoanPolicyPage,
@@ -174,6 +176,14 @@ export default function ReactAdminApp() {
             <Route
               path="/tools/class-history"
               element={tool(<LazyClassHistoryToolsPage />)}
+            />
+            <Route
+              path="/tools/fines"
+              element={tool(<LazyFinesToolsPage />)}
+            />
+            <Route
+              path="/tools/labels"
+              element={tool(<LazyLabelsToolsPage />)}
             />
             <Route
               path="/tools/alerts"

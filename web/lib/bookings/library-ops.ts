@@ -39,6 +39,9 @@ export type LoanPolicy = {
   reminderDaysBeforeDue: number;
   skipNonSchoolDays: boolean;
   holidayCountryCode?: string;
+  finePerDay?: number;
+  maxFine?: number;
+  blockLoansWhenFinesUnpaid?: boolean;
 };
 
 export type UpdateLoanPolicyInput = {
@@ -50,6 +53,9 @@ export type UpdateLoanPolicyInput = {
   schoolYearEndUtc?: string | null;
   reminderDaysBeforeDue: number;
   skipNonSchoolDays: boolean;
+  finePerDay: number;
+  maxFine: number;
+  blockLoansWhenFinesUnpaid: boolean;
 };
 
 export type WaitlistEntry = {
@@ -90,6 +96,9 @@ const loanPolicyUpdateSchema = tokenSchema.extend({
   schoolYearEndUtc: z.string().trim().nullable().optional(),
   reminderDaysBeforeDue: z.number().int().min(0).max(60),
   skipNonSchoolDays: z.boolean(),
+  finePerDay: z.number().min(0).max(50).optional(),
+  maxFine: z.number().min(0).max(500).optional(),
+  blockLoansWhenFinesUnpaid: z.boolean().optional(),
 });
 
 export const updateLoanPolicyAction = actionClient
@@ -112,6 +121,9 @@ export const updateLoanPolicyAction = actionClient
           schoolYearEndUtc,
           reminderDaysBeforeDue: parsedInput.reminderDaysBeforeDue,
           skipNonSchoolDays: parsedInput.skipNonSchoolDays,
+          finePerDay: parsedInput.finePerDay ?? 0.2,
+          maxFine: parsedInput.maxFine ?? 10,
+          blockLoansWhenFinesUnpaid: parsedInput.blockLoansWhenFinesUnpaid ?? true,
         },
         undefined,
         token,
@@ -320,6 +332,51 @@ export const listWaitlistForBookAction = actionClient
         undefined,
         token,
       ),
+    );
+  });
+
+export type ReaderFine = {
+  bookingId: string;
+  bookTitle: string;
+  amount: number;
+  paid: boolean;
+  waived: boolean;
+  dueDate: string;
+};
+
+export type ReaderNotice = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  readAt?: string | null;
+};
+
+export const listMyFinesAction = actionClient
+  .inputSchema(tokenSchema)
+  .action(async ({ parsedInput }): Promise<ReaderFine[]> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    return runOps(() =>
+      apiGet<ReaderFine[]>("/api/bookings/fines/mine", undefined, token),
+    );
+  });
+
+export const listMyNotificationsAction = actionClient
+  .inputSchema(tokenSchema)
+  .action(async ({ parsedInput }): Promise<ReaderNotice[]> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    return runOps(() =>
+      apiGet<ReaderNotice[]>("/api/bookings/notifications/mine", undefined, token),
+    );
+  });
+
+export const markNotificationReadAction = actionClient
+  .inputSchema(tokenSchema.extend({ id: z.string().trim().min(1) }))
+  .action(async ({ parsedInput }): Promise<void> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    await runOps(() =>
+      apiPost(`/api/bookings/notifications/${parsedInput.id}/read`, {}, undefined, token),
     );
   });
 

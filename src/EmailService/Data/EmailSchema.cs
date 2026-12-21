@@ -6,16 +6,13 @@ public static class EmailSchema
 {
     public static async Task EnsureAsync(EmailDbContext db, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            await db.Database.ExecuteSqlRawAsync(
-                """ALTER TABLE "email_messages" ADD COLUMN "AttemptCount" INTEGER NOT NULL DEFAULT 0;""",
-                cancellationToken);
-        }
-        catch
-        {
-            // Column already exists.
-        }
+        await SpstKniznica.Common.Data.SqliteSchema.EnsureColumnAsync(
+            db,
+            "email_messages",
+            "AttemptCount",
+            """ALTER TABLE "email_messages" ADD COLUMN "AttemptCount" INTEGER NOT NULL DEFAULT 0;""",
+            """ALTER TABLE email_messages ADD COLUMN IF NOT EXISTS "AttemptCount" INTEGER NOT NULL DEFAULT 0;""",
+            cancellationToken);
 
         var isNpgsql = db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
         if (isNpgsql)

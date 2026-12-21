@@ -37,6 +37,8 @@ const TOOL_LINKS = [
   { to: "/tools/inventory", label: "Inventúra" },
   { to: "/tools/reports", label: "Reporty" },
   { to: "/tools/class-history", label: "História triedy" },
+  { to: "/tools/fines", label: "Pokuty" },
+  { to: "/tools/labels", label: "Štítky" },
   { to: "/tools/alerts", label: "Alerty" },
   { to: "/tools/retention", label: "Retencia", adminOnly: true },
   { to: "/tools/export", label: "Exportovať" },

@@ -51,6 +51,7 @@ try
     builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
     builder.Services.AddScoped<IBooksService, BooksService>();
     builder.Services.AddScoped<InventoryService>();
+    builder.Services.AddScoped<CopyLabelService>();
     builder.Services.AddScoped<CatalogDenormalizationService>();
     builder.Services.AddScoped<BookingCopyDenormalizationService>();
     builder.Services.AddValidatorsFromAssemblyContaining<Program>();

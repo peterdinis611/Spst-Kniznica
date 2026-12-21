@@ -140,3 +140,13 @@ export const LazyRetentionToolsPage = lazy(() =>
     default: m.RetentionToolsPage,
   })),
 );
+export const LazyFinesToolsPage = lazy(() =>
+  import("@/components/admin/tools/FinesToolsPage").then((m) => ({
+    default: m.FinesToolsPage,
+  })),
+);
+export const LazyLabelsToolsPage = lazy(() =>
+  import("@/components/admin/tools/LabelsToolsPage").then((m) => ({
+    default: m.LabelsToolsPage,
+  })),
+);

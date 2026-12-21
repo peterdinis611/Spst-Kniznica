@@ -367,13 +367,13 @@ public class BookRepository(BookDbContext db) : IBookRepository
             query = query.Where(b => b.AvailableCopies > 0);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.InventoryNumber))
+        if (filter.IncludeCopyCodes && !string.IsNullOrWhiteSpace(filter.InventoryNumber))
         {
             var inventory = filter.InventoryNumber.Trim();
             query = query.Where(b => b.Copies.Any(c => c.InventoryNumber == inventory));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Barcode))
+        if (filter.IncludeCopyCodes && !string.IsNullOrWhiteSpace(filter.Barcode))
         {
             var barcode = filter.Barcode.Trim();
             query = query.Where(b => b.Copies.Any(c => c.Barcode == barcode));
@@ -397,9 +397,10 @@ public class BookRepository(BookDbContext db) : IBookRepository
                         (normalizedSearchIsbn != null && b.Isbn == normalizedSearchIsbn))) ||
                     (b.CategoryName != null &&
                         EF.Functions.Like(SpstDbFunctions.Fold(b.CategoryName), $"%{folded}%")) ||
-                    b.Copies.Any(c =>
-                        EF.Functions.Like(c.InventoryNumber, $"%{search}%") ||
-                        (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{search}%"))));
+                    (filter.IncludeCopyCodes &&
+                        b.Copies.Any(c =>
+                            EF.Functions.Like(c.InventoryNumber, $"%{search}%") ||
+                            (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{search}%")))));
             }
             else
             {
@@ -413,9 +414,10 @@ public class BookRepository(BookDbContext db) : IBookRepository
                         (b.CategoryName != null &&
                             EF.Functions.Like(SpstDbFunctions.Fold(b.CategoryName), $"%{token}%")) ||
                         (b.Isbn != null && EF.Functions.Like(b.Isbn, $"%{token}%")) ||
-                        b.Copies.Any(c =>
-                            EF.Functions.Like(c.InventoryNumber, $"%{token}%") ||
-                            (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{token}%"))));
+                        (filter.IncludeCopyCodes &&
+                            b.Copies.Any(c =>
+                                EF.Functions.Like(c.InventoryNumber, $"%{token}%") ||
+                                (c.Barcode != null && EF.Functions.Like(c.Barcode, $"%{token}%")))));
                 }
             }
         }

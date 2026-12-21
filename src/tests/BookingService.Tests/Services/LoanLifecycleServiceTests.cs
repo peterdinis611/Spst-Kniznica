@@ -248,6 +248,7 @@ public class LoanLifecycleServiceTests : IAsyncLifetime
             bookCatalog,
             new BookingDtoEnricher(bookCatalog),
             calendar,
+            new ReaderNotificationService(db),
             Microsoft.Extensions.Options.Options.Create(new BookingService.Options.StaffDigestOptions()),
             NullLogger<LoanLifecycleService>.Instance);
     }

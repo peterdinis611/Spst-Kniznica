@@ -5,14 +5,13 @@ const SEAL_PREFIX = "v1.";
 function resolveSessionSecret(): string {
   const fromEnv =
     process.env.SPST_SESSION_SECRET?.trim() ||
-    process.env.InternalApi__SharedKey?.trim() ||
     "";
   if (fromEnv.length >= 32) return fromEnv;
   if (process.env.NODE_ENV !== "production") {
     return "spst-dev-session-secret-min-32-chars!!";
   }
   throw new Error(
-    "SPST_SESSION_SECRET (or InternalApi__SharedKey) must be set (≥32 chars) in production",
+    "SPST_SESSION_SECRET must be set (≥32 chars) in production",
   );
 }
 

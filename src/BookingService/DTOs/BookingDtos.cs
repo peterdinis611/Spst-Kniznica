@@ -19,6 +19,10 @@ public class BookingDto
     public DateTimeOffset? ReturnedAt { get; set; }
     public string? Notes { get; set; }
     public int RenewalCount { get; set; }
+    public decimal FineAmount { get; set; }
+    public DateTimeOffset? FinePaidAt { get; set; }
+    public DateTimeOffset? FineWaivedAt { get; set; }
+    public string? FineNote { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

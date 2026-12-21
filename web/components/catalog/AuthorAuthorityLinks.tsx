@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isSafeHttpUrl } from "@/lib/security/safe-url";
 
 type AuthorAuthorityLinksProps = {
   profileUrl?: string | null;
@@ -13,7 +14,7 @@ export function AuthorAuthorityLinks({
 }: AuthorAuthorityLinksProps) {
   const links: Array<{ href: string; label: string }> = [];
 
-  if (profileUrl?.trim()) {
+  if (profileUrl?.trim() && isSafeHttpUrl(profileUrl)) {
     links.push({ href: profileUrl.trim(), label: "Profil" });
   }
   if (wikidataId?.trim()) {

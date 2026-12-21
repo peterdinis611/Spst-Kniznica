@@ -134,14 +134,16 @@ Staff → `POST /api/books/inventory/sessions` → scan `…/scan` → `…/clos
 ### Reporty a história
 
 Staff → `GET /api/bookings/reports/summary|monthly`.  
-Čitateľ / staff → `GET /api/bookings/history`; učiteľ / staff → `GET /api/bookings/history/class`.
+Čitateľ / staff → `GET /api/bookings/history`; učiteľ / staff → `GET /api/bookings/history/class` a `GET /api/bookings/reports/class`.  
+Pokuty: `GET /api/bookings/fines/mine`, staff `GET /api/bookings/fines`, `POST …/fine/pay|waive`.  
+In-app: `GET /api/bookings/notifications/mine`. Štítky: `GET /api/books/labels`. Inventúrna správa: `GET /api/books/inventory/reports/summary`.
 
 ### Retencia a alerty
 
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
-AdminService každú minútu porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami, incidentmi, trace a výnimkou (`Alerts:NotifyEmails`).  
-Admin UI: `/admin#/tools/alerts` (grafy chýb a disku, zoskupené incidenty, stav posledného e-mailu), inventúra `/tools/inventory`, reporty `/tools/reports`, purge `/tools/retention`.
+AdminService každú minútu porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`).  
+Admin UI: `/admin#/tools/alerts`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 
 ### Checkout / return
 

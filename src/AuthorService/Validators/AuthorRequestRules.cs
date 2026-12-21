@@ -4,7 +4,7 @@ using SpstKniznica.Common.Text;
 
 namespace AuthorService.Validators;
 
-public static class AuthorRequestRules
+public static partial class AuthorRequestRules
 {
     public static void Apply<T>(AbstractValidator<T> validator) where T : IAuthorRequest
     {
@@ -25,5 +25,26 @@ public static class AuthorRequestRules
         validator.RuleFor(x => x.BirthYear)
             .Must(year => year is null || (year >= 1 && year <= maxYear))
             .WithMessage($"Birth year must be between 1 and {maxYear}.");
+
+        validator.RuleFor(x => x.ProfileUrl)
+            .MaximumLength(500)
+            .Must(url => HtmlSafety.IsSafeHttpUrl(url))
+            .WithMessage("ProfileUrl must be an absolute http(s) URL.");
+
+        validator.RuleFor(x => x.WikidataId)
+            .MaximumLength(32)
+            .Must(id => string.IsNullOrWhiteSpace(id) || WikidataIdRegex().IsMatch(id.Trim()))
+            .WithMessage("WikidataId must look like Q123.");
+
+        validator.RuleFor(x => x.ViafId)
+            .MaximumLength(64)
+            .Must(id => string.IsNullOrWhiteSpace(id) || ViafIdRegex().IsMatch(id.Trim()))
+            .WithMessage("ViafId must be numeric.");
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^Q?\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex WikidataIdRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex ViafIdRegex();
 }

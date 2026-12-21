@@ -14,6 +14,16 @@ namespace BookService.Controllers;
 [Authorize(Policy = AuthPolicies.Staff)]
 public class InventoryController(InventoryService inventory, IAuditLogger audit) : ControllerBase
 {
+    [HttpGet("sessions")]
+    [ProducesResponseType(typeof(IReadOnlyList<InventorySessionDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<InventorySessionDto>>> List(CancellationToken cancellationToken)
+        => Ok(await inventory.ListSessionsAsync(cancellationToken));
+
+    [HttpGet("reports/summary")]
+    [ProducesResponseType(typeof(InventorySummaryDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<InventorySummaryDto>> Summary(CancellationToken cancellationToken)
+        => Ok(await inventory.GetSummaryAsync(cancellationToken));
+
     [HttpGet("sessions/open")]
     [ProducesResponseType(typeof(InventorySessionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

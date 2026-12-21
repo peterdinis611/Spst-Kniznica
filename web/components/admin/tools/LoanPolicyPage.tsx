@@ -42,6 +42,9 @@ export function LoanPolicyPage() {
       schoolYearEndUtc: form.schoolYearEndUtc ?? null,
       reminderDaysBeforeDue: form.reminderDaysBeforeDue,
       skipNonSchoolDays: form.skipNonSchoolDays,
+      finePerDay: form.finePerDay ?? 0.2,
+      maxFine: form.maxFine ?? 10,
+      blockLoansWhenFinesUnpaid: form.blockLoansWhenFinesUnpaid ?? true,
     });
     if (result?.data) {
       setForm(result.data);
@@ -135,6 +138,37 @@ export function LoanPolicyPage() {
               fullWidth
               size="small"
               helperText="Prázdne = bez pevného limitu"
+            />
+            <TextField
+              label="Pokuta za deň (€)"
+              type="number"
+              value={form.finePerDay ?? 0.2}
+              onChange={(e) =>
+                patch("finePerDay", Number.parseFloat(e.target.value) || 0)
+              }
+              fullWidth
+              size="small"
+            />
+            <TextField
+              label="Strop pokuty (€)"
+              type="number"
+              value={form.maxFine ?? 10}
+              onChange={(e) =>
+                patch("maxFine", Number.parseFloat(e.target.value) || 0)
+              }
+              fullWidth
+              size="small"
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={form.blockLoansWhenFinesUnpaid ?? true}
+                  onChange={(e) =>
+                    patch("blockLoansWhenFinesUnpaid", e.target.checked)
+                  }
+                />
+              }
+              label="Neuhradená pokuta blokuje nové rezervácie"
             />
             <div className="md:col-span-2 flex flex-col gap-2">
               <FormControlLabel

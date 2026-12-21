@@ -53,7 +53,8 @@ internal static class BookListCacheKey
             filter.Format?.ToString() ?? "",
             filter.AvailableOnly?.ToString() ?? "",
             Text(filter.InventoryNumber),
-            Text(filter.Barcode));
+            Text(filter.Barcode),
+            filter.IncludeCopyCodes ? "1" : "0");
     }
 
     private static string Text(string? value) =>

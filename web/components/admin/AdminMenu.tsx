@@ -62,6 +62,16 @@ export function AdminMenu() {
         leftIcon={<GroupsIcon />}
       />
       <Menu.Item
+        to="/tools/fines"
+        primaryText="Pokuty"
+        leftIcon={<AssessmentIcon />}
+      />
+      <Menu.Item
+        to="/tools/labels"
+        primaryText="Štítky"
+        leftIcon={<InventoryIcon />}
+      />
+      <Menu.Item
         to="/tools/alerts"
         primaryText="Alerty"
         leftIcon={<NotificationImportantIcon />}

@@ -320,7 +320,7 @@ wait_http() {
   local required="${4:-0}"
 
   for ((i = 1; i <= attempts; i++)); do
-    if curl -fsS --max-time 1 "$url" >/dev/null 2>&1; then
+    if curl -fsS --max-time 8 "$url" >/dev/null 2>&1; then
       echo "  ✓ $name ready"
       return 0
     fi

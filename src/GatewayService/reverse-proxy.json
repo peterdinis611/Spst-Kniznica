@@ -29,6 +29,15 @@
           ]
         }
       },
+      "books-labels": {
+        "ClusterId": "books",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/books/labels",
+          "Methods": [ "GET" ]
+        }
+      },
       "books-export": {
         "ClusterId": "books",
         "AuthorizationPolicy": "Staff",
@@ -231,12 +240,38 @@
           }
         ]
       },
+      "bookings-class-report": {
+        "ClusterId": "bookings",
+        "AuthorizationPolicy": "Authenticated",
+        "Order": -2,
+        "Match": {
+          "Path": "/api/bookings/reports/class"
+        }
+      },
       "bookings-reports": {
         "ClusterId": "bookings",
         "AuthorizationPolicy": "Staff",
         "Order": -1,
         "Match": {
           "Path": "/api/bookings/reports/{**catch-all}"
+        }
+      },
+      "bookings-fines-staff": {
+        "ClusterId": "bookings",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/bookings/fines",
+          "Methods": [ "GET" ]
+        }
+      },
+      "bookings-fine-settle": {
+        "ClusterId": "bookings",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/bookings/{id}/fine/{**catch-all}",
+          "Methods": [ "POST" ]
         }
       },
       "bookings-api": {

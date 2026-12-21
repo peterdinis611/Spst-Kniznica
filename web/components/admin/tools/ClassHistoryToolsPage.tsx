@@ -13,7 +13,9 @@ import {
 import { formatDeskDate } from "@/lib/bookings/format";
 import {
   fetchClassBookingHistory,
+  fetchClassReport,
   type BookingHistory,
+  type ClassReport,
 } from "@/lib/admin/staff-ops";
 
 export function ClassHistoryToolsPage() {
@@ -21,13 +23,19 @@ export function ClassHistoryToolsPage() {
   const [className, setClassName] = useState("");
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<BookingHistory | null>(null);
+  const [report, setReport] = useState<ClassReport | null>(null);
 
   async function load() {
     const trimmed = className.trim();
     if (!trimmed) return;
     setBusy(true);
     try {
-      setHistory(await fetchClassBookingHistory(trimmed));
+      const [nextHistory, nextReport] = await Promise.all([
+        fetchClassBookingHistory(trimmed),
+        fetchClassReport(trimmed),
+      ]);
+      setHistory(nextHistory);
+      setReport(nextReport);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Históriu triedy sa nepodarilo načítať", {
         type: "error",
@@ -120,6 +128,20 @@ export function ClassHistoryToolsPage() {
               </ul>
             )}
           </ToolCard>
+          {report ? (
+            <ToolCard title="Žiaci a otvorené výpožičky">
+              <ul className="divide-y divide-rule dark:divide-white/10">
+                {report.rows.map((student) => (
+                  <li key={student.email} className="py-3">
+                    <p className="font-display text-base text-ink">{student.name}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {student.email} · {student.open} otvorené · {student.overdue} po termíne
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </ToolCard>
+          ) : null}
         </>
       ) : null}
     </ToolShell>

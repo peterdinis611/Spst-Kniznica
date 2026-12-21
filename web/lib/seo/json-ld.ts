@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from "@/lib/security/safe-url";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 
 export type JsonLd = Record<string, unknown>;
@@ -135,7 +136,9 @@ export function authorSameAsLinks(author: {
   viafId?: string | null;
 }): string[] {
   const links: string[] = [];
-  if (author.profileUrl?.trim()) links.push(author.profileUrl.trim());
+  if (author.profileUrl?.trim() && isSafeHttpUrl(author.profileUrl)) {
+    links.push(author.profileUrl.trim());
+  }
   if (author.wikidataId?.trim()) {
     links.push(`https://www.wikidata.org/wiki/${author.wikidataId.trim()}`);
   }

@@ -106,6 +106,51 @@ public sealed class BookingReportService(
         return await MapHistoryAsync(rows, borrowerEmail: null, className.Trim(), cancellationToken);
     }
 
+    public async Task<ClassReportDto> GetClassReportAsync(
+        string className,
+        CancellationToken cancellationToken = default)
+    {
+        var emails = await roles.GetEmailsByClassAsync(className, cancellationToken);
+        var set = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
+        var rows = set.Count == 0
+            ? []
+            : (await db.Bookings.AsNoTracking().ToListAsync(cancellationToken))
+                .Where(b => set.Contains(b.BorrowerEmail.ToLowerInvariant()))
+                .ToList();
+
+        var students = set
+            .OrderBy(e => e)
+            .Select(email =>
+            {
+                var mine = rows.Where(b => b.BorrowerEmail.Equals(email, StringComparison.OrdinalIgnoreCase)).ToList();
+                var open = mine.Where(b =>
+                    b.Status is BookingStatus.Reserved or BookingStatus.Active or BookingStatus.Overdue).ToList();
+                return new ClassReportStudentDto
+                {
+                    Email = email,
+                    Name = mine.Select(b => b.BorrowerName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? email,
+                    Open = open.Count,
+                    Overdue = mine.Count(b => b.Status == BookingStatus.Overdue),
+                    Items = open.OrderBy(b => b.DueDate).Select(Map).ToList(),
+                };
+            })
+            .ToList();
+
+        foreach (var student in students)
+        {
+            await enricher.EnrichAsync(student.Items.ToList(), cancellationToken);
+        }
+
+        return new ClassReportDto
+        {
+            ClassName = className.Trim(),
+            Students = students.Count,
+            Open = students.Sum(s => s.Open),
+            Overdue = students.Sum(s => s.Overdue),
+            Rows = students,
+        };
+    }
+
     private async Task<List<Booking>> LoadRangeAsync(
         DateTimeOffset start,
         DateTimeOffset end,
@@ -161,6 +206,10 @@ public sealed class BookingReportService(
         ReturnedAt = booking.ReturnedAt,
         Notes = booking.Notes,
         RenewalCount = booking.RenewalCount,
+        FineAmount = booking.FineAmount,
+        FinePaidAt = booking.FinePaidAt,
+        FineWaivedAt = booking.FineWaivedAt,
+        FineNote = booking.FineNote,
         CreatedAt = booking.CreatedAt,
         UpdatedAt = booking.UpdatedAt,
     };

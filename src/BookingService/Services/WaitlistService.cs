@@ -61,10 +61,12 @@ public sealed class WaitlistService(
         CancellationToken cancellationToken = default)
     {
         var capped = Math.Clamp(limit, 1, 500);
-        var items = await db.Waitlist.AsNoTracking()
+        // SQLite EF cannot translate DateTimeOffset ORDER BY — sort on the client.
+        var items = (await db.Waitlist.AsNoTracking()
+                .ToListAsync(cancellationToken))
             .OrderBy(w => w.CreatedAt)
             .Take(capped)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var byBook = items
             .GroupBy(w => w.BookId)
@@ -115,10 +117,11 @@ public sealed class WaitlistService(
         CancellationToken cancellationToken = default)
     {
         var email = borrowerEmail.Trim().ToLowerInvariant();
-        var items = await db.Waitlist.AsNoTracking()
-            .Where(w => w.BorrowerEmail == email)
+        var items = (await db.Waitlist.AsNoTracking()
+                .Where(w => w.BorrowerEmail == email)
+                .ToListAsync(cancellationToken))
             .OrderBy(w => w.CreatedAt)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var result = new List<WaitlistEntryDto>();
         foreach (var item in items)

@@ -251,6 +251,94 @@ export function fetchInventoryReport(sessionId: string) {
   );
 }
 
+export type InventorySummary = {
+  sessions: number;
+  openSessions: number;
+  lastMissing: number;
+  damagedOrLost: number;
+  recent: InventorySession[];
+};
+
+export type CopyLabel = {
+  copyId: string;
+  bookId: string;
+  title: string;
+  author: string;
+  inventoryNumber: string;
+  barcode: string | null;
+  shelfLocation: string | null;
+};
+
+export type FineRow = {
+  bookingId: string;
+  bookId: string;
+  bookTitle: string;
+  borrowerName: string;
+  borrowerEmail: string;
+  dueDate: string;
+  returnedAt: string | null;
+  amount: number;
+  paid: boolean;
+  waived: boolean;
+  note: string | null;
+};
+
+export type ClassReport = {
+  className: string;
+  students: number;
+  open: number;
+  overdue: number;
+  rows: Array<{
+    email: string;
+    name: string;
+    open: number;
+    overdue: number;
+    items: Array<{
+      id: string;
+      bookTitle?: string;
+      dueDate: string;
+      status: string | number;
+      borrowerName: string;
+    }>;
+  }>;
+};
+
+export function fetchInventorySummary() {
+  return adminHttp<InventorySummary>("/api/books/inventory/reports/summary");
+}
+
+export function fetchCopyLabels(bookId?: string) {
+  return adminHttp<CopyLabel[]>(
+    adminQuery("/api/books/labels", { bookId }),
+  );
+}
+
+export function fetchStaffFines() {
+  return adminHttp<FineRow[]>("/api/bookings/fines");
+}
+
+export function payFine(bookingId: string, note?: string) {
+  return adminHttp<FineRow>(
+    `/api/bookings/${bookingId}/fine/pay`,
+    { method: "POST" },
+    { note: note?.trim() || null },
+  );
+}
+
+export function waiveFine(bookingId: string, note?: string) {
+  return adminHttp<FineRow>(
+    `/api/bookings/${bookingId}/fine/waive`,
+    { method: "POST" },
+    { note: note?.trim() || null },
+  );
+}
+
+export function fetchClassReport(className?: string) {
+  return adminHttp<ClassReport>(
+    adminQuery("/api/bookings/reports/class", { className }),
+  );
+}
+
 export function fetchBookingReportSummary(from?: string, to?: string) {
   return adminHttp<BookingReportSummary>(
     adminQuery("/api/bookings/reports/summary", { from, to }),

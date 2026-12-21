@@ -50,11 +50,12 @@ public sealed class OutboxDispatchHostedService(
         var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
         var metrics = scope.ServiceProvider.GetService<RequestMetrics>();
 
-        var pending = await db.OutboxMessages
-            .Where(m => m.ProcessedAt == null && m.AttemptCount < MaxAttempts)
+        var pending = (await db.OutboxMessages
+                .Where(m => m.ProcessedAt == null && m.AttemptCount < MaxAttempts)
+                .ToListAsync(cancellationToken))
             .OrderBy(m => m.CreatedAt)
             .Take(BatchSize)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         metrics?.SetGauge("outbox_pending", pending.Count);
 

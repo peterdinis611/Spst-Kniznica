@@ -17,6 +17,22 @@ public static class LibraryOpsSchema
             """CREATE INDEX IF NOT EXISTS "IX_Bookings_Status_DueDate" ON "Bookings" ("Status", "DueDate");""",
             cancellationToken);
 
+        await SqliteSchema.EnsureColumnAsync(
+            db,
+            "Bookings",
+            "RenewalCount",
+            """ALTER TABLE "Bookings" ADD COLUMN "RenewalCount" INTEGER NOT NULL DEFAULT 0;""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "RenewalCount" INTEGER NOT NULL DEFAULT 0;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db,
+            "Bookings",
+            "LastReminderAt",
+            """ALTER TABLE "Bookings" ADD COLUMN "LastReminderAt" TEXT NULL;""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "LastReminderAt" TEXT NULL;""",
+            cancellationToken);
+        await EnsureFinesAndNotificationsAsync(db, cancellationToken);
+
         if (SqliteGuidNormalize.IsNpgsql(db))
         {
             // Waitlist/Favorites/indexes come from EF migrations on PostgreSQL.
@@ -80,16 +96,6 @@ public static class LibraryOpsSchema
             """,
             cancellationToken);
 
-        // Additive columns on Bookings (SQLite ignores duplicate ADD COLUMN errors via probe).
-        await TryAddColumnAsync(
-            db,
-            """ALTER TABLE "Bookings" ADD COLUMN "RenewalCount" INTEGER NOT NULL DEFAULT 0;""",
-            cancellationToken);
-        await TryAddColumnAsync(
-            db,
-            """ALTER TABLE "Bookings" ADD COLUMN "LastReminderAt" TEXT NULL;""",
-            cancellationToken);
-
         // One open reservation/loan per copy. Skip if legacy duplicates still exist.
         try
         {
@@ -118,6 +124,90 @@ public static class LibraryOpsSchema
                 ("Favorites", "Id"),
                 ("Favorites", "BookId"),
             ],
+            cancellationToken);
+    }
+
+    private static async Task EnsureFinesAndNotificationsAsync(
+        BookingDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await SqliteSchema.EnsureColumnAsync(
+            db, "Bookings", "FineAmount",
+            """ALTER TABLE "Bookings" ADD COLUMN "FineAmount" TEXT NOT NULL DEFAULT '0';""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "FineAmount" NUMERIC(10,2) NOT NULL DEFAULT 0;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "Bookings", "FinePaidAt",
+            """ALTER TABLE "Bookings" ADD COLUMN "FinePaidAt" TEXT NULL;""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "FinePaidAt" TEXT NULL;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "Bookings", "FineWaivedAt",
+            """ALTER TABLE "Bookings" ADD COLUMN "FineWaivedAt" TEXT NULL;""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "FineWaivedAt" TEXT NULL;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "Bookings", "FineNote",
+            """ALTER TABLE "Bookings" ADD COLUMN "FineNote" TEXT NULL;""",
+            """ALTER TABLE "Bookings" ADD COLUMN IF NOT EXISTS "FineNote" TEXT NULL;""",
+            cancellationToken);
+
+        await SqliteSchema.EnsureColumnAsync(
+            db, "LoanPolicyStore", "FinePerDay",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN "FinePerDay" TEXT NOT NULL DEFAULT '0.20';""",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "FinePerDay" NUMERIC(10,2) NOT NULL DEFAULT 0.20;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "LoanPolicyStore", "MaxFine",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN "MaxFine" TEXT NOT NULL DEFAULT '10.00';""",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "MaxFine" NUMERIC(10,2) NOT NULL DEFAULT 10.00;""",
+            cancellationToken);
+        await SqliteSchema.EnsureColumnAsync(
+            db, "LoanPolicyStore", "BlockLoansWhenFinesUnpaid",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN "BlockLoansWhenFinesUnpaid" INTEGER NOT NULL DEFAULT 1;""",
+            """ALTER TABLE "LoanPolicyStore" ADD COLUMN IF NOT EXISTS "BlockLoansWhenFinesUnpaid" INTEGER NOT NULL DEFAULT 1;""",
+            cancellationToken);
+
+        if (SqliteGuidNormalize.IsNpgsql(db))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "ReaderNotifications" (
+                    "Id" uuid NOT NULL,
+                    "ReaderEmail" character varying(256) NOT NULL,
+                    "Kind" character varying(40) NOT NULL,
+                    "Title" character varying(200) NOT NULL,
+                    "Body" character varying(1000) NOT NULL,
+                    "BookingId" uuid NULL,
+                    "BookId" uuid NULL,
+                    "CreatedAt" timestamp with time zone NOT NULL,
+                    "ReadAt" timestamp with time zone NULL,
+                    CONSTRAINT "PK_ReaderNotifications" PRIMARY KEY ("Id")
+                );
+                """,
+                cancellationToken);
+        }
+        else
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "ReaderNotifications" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_ReaderNotifications" PRIMARY KEY,
+                    "ReaderEmail" TEXT NOT NULL,
+                    "Kind" TEXT NOT NULL,
+                    "Title" TEXT NOT NULL,
+                    "Body" TEXT NOT NULL,
+                    "BookingId" TEXT NULL,
+                    "BookId" TEXT NULL,
+                    "CreatedAt" TEXT NOT NULL,
+                    "ReadAt" TEXT NULL
+                );
+                """,
+                cancellationToken);
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_ReaderNotifications_ReaderEmail" ON "ReaderNotifications" ("ReaderEmail");""",
             cancellationToken);
     }
 
@@ -155,18 +245,4 @@ public static class LibraryOpsSchema
             cancellationToken);
     }
 
-    private static async Task TryAddColumnAsync(
-        BookingDbContext db,
-        string sql,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
-        }
-        catch
-        {
-            // Column already exists.
-        }
-    }
 }

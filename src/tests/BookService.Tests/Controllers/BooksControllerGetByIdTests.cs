@@ -6,6 +6,7 @@ using BookService.Models;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -32,8 +33,13 @@ public class BooksControllerGetByIdTests
                 Options.Create(new WorldCatOptions { Enabled = false }),
                 NullLogger<WorldCatClient>.Instance));
 
+        var db = new BookService.Data.BookDbContext(
+            new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<BookService.Data.BookDbContext>()
+                .UseSqlite("Data Source=:memory:")
+                .Options);
         return new BooksController(
             _books,
+            new BookService.Services.CopyLabelService(db),
             isbn,
             turnstile,
             _audit,

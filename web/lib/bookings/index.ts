@@ -51,7 +51,10 @@ export {
   joinWaitlistAction,
   leaveWaitlistAction,
   listFavoritesAction,
+  listMyFinesAction,
+  listMyNotificationsAction,
   listMyWaitlistAction,
+  markNotificationReadAction,
   listStaffWaitlistAction,
   listWaitlistForBookAction,
   markOverdueBatchAction,
@@ -64,5 +67,7 @@ export {
   type FavoriteBook,
   type LoanPolicy,
   type UpdateLoanPolicyInput,
+  type ReaderFine,
+  type ReaderNotice,
   type WaitlistEntry,
 } from "./library-ops";

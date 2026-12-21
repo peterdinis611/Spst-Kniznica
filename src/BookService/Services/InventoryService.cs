@@ -33,6 +33,48 @@ public sealed class InventoryService(BookDbContext db)
         return MapSession(session, []);
     }
 
+    public async Task<IReadOnlyList<InventorySessionDto>> ListSessionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var sessions = await db.InventorySessions
+            .AsNoTracking()
+            .Include(s => s.Scans)
+            .ToListAsync(cancellationToken);
+        return sessions
+            .OrderByDescending(s => s.StartedAt)
+            .Take(30)
+            .Select(s => MapSession(s, s.Scans))
+            .ToList();
+    }
+
+    public async Task<InventorySummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var recent = await ListSessionsAsync(cancellationToken);
+        var lastClosed = recent.FirstOrDefault(s => s.ClosedAt is not null);
+        var lastMissing = 0;
+        if (lastClosed is not null)
+        {
+            var report = await GetReportAsync(lastClosed.Id, cancellationToken);
+            lastMissing = report.Missing.Count;
+        }
+
+        var damaged = await db.BookCopies.AsNoTracking()
+            .CountAsync(
+                c => c.Status == BookCopyStatus.Damaged
+                     || c.Status == BookCopyStatus.Maintenance
+                     || c.Status == BookCopyStatus.Lost,
+                cancellationToken);
+
+        return new InventorySummaryDto
+        {
+            Sessions = recent.Count,
+            OpenSessions = recent.Count(s => s.ClosedAt is null),
+            LastMissing = lastMissing,
+            DamagedOrLost = damaged,
+            Recent = recent,
+        };
+    }
+
     public async Task<InventorySessionDto?> GetOpenAsync(CancellationToken cancellationToken = default)
     {
         var session = await db.InventorySessions
