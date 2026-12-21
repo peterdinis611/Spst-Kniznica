@@ -79,7 +79,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 
 ## Frontend (Next.js)
 
-- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk), `/admin`, `/login`, status pages  
+- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`), `/admin`, `/login`, status pages  
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** `spst_at` HttpOnly; BFF pridá `Authorization: Bearer`  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
@@ -96,7 +96,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 | SQLite | Default Development; `*.db` per service |
 | PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging`, `spst_roles`, `spst_logs` |
 | Redis | Cache, rate limits (prod), audit outbox list, Workers queue |
-| Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing |
+| Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing. Fronty: `spst.library.messaging`, `spst.library.book-copy-sync`, `spst.library.book-catalog-sync`. Admin: `GET /api/messaging/queues` · UI `/admin#/tools/messaging` |
 | Integration outbox | Booking `OutboxMessages` + dispatcher → brokers |
 | Audit outbox | Redis preferred; file JSONL fallback → AdminService |
 | Central logs | Serilog sink → buffered HTTP batch → LogService (`/api/internal/logs`) |
@@ -136,7 +136,7 @@ Staff → `POST /api/books/inventory/sessions` → scan `…/scan` → `…/clos
 Staff → `GET /api/bookings/reports/summary|monthly`.  
 Čitateľ / staff → `GET /api/bookings/history`; učiteľ / staff → `GET /api/bookings/history/class` a `GET /api/bookings/reports/class`.  
 Pokuty: `GET /api/bookings/fines/mine`, staff `GET /api/bookings/fines`, `POST …/fine/pay|waive`.  
-In-app: `GET /api/bookings/notifications/mine`. Štítky: `GET /api/books/labels`. Inventúrna správa: `GET /api/books/inventory/reports/summary`.
+In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/bookings/calendar/mine` (len vlastné otvorené lístky, aj pre staff). Štítky: `GET /api/books/labels`. Inventúrna správa: `GET /api/books/inventory/reports/summary`. UI: `/library/calendar`.
 
 ### Retencia a alerty
 

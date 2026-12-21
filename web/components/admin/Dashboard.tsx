@@ -48,7 +48,7 @@ const TOOL_LINKS = [
   { to: "/tools/seo", label: "SEO / AI" },
   { to: "/tools/services", label: "Služby" },
   { to: "/tools/cache", label: "Vyrovnávacia pamäť", adminOnly: true },
-  { to: "/tools/messaging", label: "Správy", adminOnly: true },
+  { to: "/tools/messaging", label: "Správy a fronty", adminOnly: true },
   { to: "/tools/roles", label: "Lokálne role", adminOnly: true },
   { to: "/tools/relations", label: "Relácie" },
   { to: "/tools/orders", label: "Fronta úloh" },

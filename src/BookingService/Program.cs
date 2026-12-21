@@ -96,6 +96,7 @@ try
     builder.Services.AddScoped<BookingReportService>();
     builder.Services.AddScoped<ReaderNotificationService>();
     builder.Services.AddScoped<FineService>();
+    builder.Services.AddScoped<ReaderCalendarService>();
     builder.Services.AddScoped<IBookingService, BookingAppService>();
     builder.Services.AddValidatorsFromAssemblyContaining<Program>();
     builder.Services.AddSpstIntegrationMessaging(builder.Configuration, clientId: "booking-service");

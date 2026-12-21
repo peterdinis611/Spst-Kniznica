@@ -2,6 +2,7 @@ using MessagingService.DTOs;
 using MessagingService.Interfaces;
 using MessagingService.Messaging.Kafka;
 using MessagingService.Messaging.RabbitMq;
+using MessagingService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -88,6 +89,17 @@ public class MessagingController(
             application = "MessagingService",
             kafkaEnabled = configuration.GetValue("Kafka:Enabled", true),
             rabbitMqEnabled = configuration.GetValue("RabbitMq:Enabled", true),
+            kafkaBootstrap = configuration["Kafka:BootstrapServers"],
+            rabbitHost = configuration["RabbitMq:HostName"],
         });
     }
+
+    [HttpGet("queues")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
+    [ProducesResponseType(typeof(RabbitQueueBoardDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RabbitQueueBoardDto>> Queues(
+        [FromServices] RabbitQueueInspector inspector,
+        CancellationToken cancellationToken)
+        => Ok(await inspector.GetBoardAsync(cancellationToken));
 }

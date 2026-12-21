@@ -133,9 +133,9 @@ if [[ "$TEST_MODE" -eq 1 ]]; then
   export Database__Provider=Sqlite
   export Entra__Enabled=false
   export SPST_DEV_ADMIN=1
-  # Soft messaging/cache — bez Dockeru inak Kafka/Redis reconnect spam zasekne stroj.
+  # Soft Kafka/cache — bez Dockeru inak reconnect spam zasekne stroj.
+  # RabbitMQ ostáva zapnuté, keď Docker beží; inak ho vypneme nižšie.
   export Kafka__Enabled=false
-  export RabbitMq__Enabled=false
   export Cache__Enabled=false
   export RateLimiting__UseRedis=false
   export RateLimiting__EnableGlobalLimiter=false
@@ -150,13 +150,16 @@ if [[ "$TEST_MODE" -eq 1 ]]; then
   # Docker nie je povinný pre test mode (SQLite + vypnuté brokery).
   if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
     SKIP_DOCKER=1
+    export RabbitMq__Enabled=false
     echo "  · Docker nedostupný → --skip-docker (Kafka/Rabbit/Redis vypnuté)"
+  else
+    export RabbitMq__Enabled=true
   fi
 
   echo "==> Test mode (SQLite + Development + DevAuth)"
   echo "  · Database__Provider=Sqlite (prepísané aj keď .env má PostgreSql)"
   echo "  · Entra__Enabled=false · SPST_DEV_ADMIN=1 (staff bez MSAL)"
-  echo "  · Kafka__Enabled=false · RabbitMq__Enabled=false · Cache__Enabled=false"
+  echo "  · Kafka__Enabled=false · RabbitMq__Enabled=${RabbitMq__Enabled:-true} · Cache__Enabled=false"
   echo "  · Storybook vypnutý"
 
   if [[ "$FRESH_SQLITE" -eq 1 ]]; then

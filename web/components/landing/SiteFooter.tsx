@@ -15,6 +15,7 @@ const nav = [
   { href: "/categories", label: "Kategórie" },
   { href: "/bookings", label: "Výpožičky" },
   { href: "/library", label: "Moja knižnica" },
+  { href: "/library/calendar", label: "Kalendár" },
 ] as const;
 
 const secondary = [

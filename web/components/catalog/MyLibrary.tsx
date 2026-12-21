@@ -16,6 +16,7 @@ import { SignInRequiredNotice } from "@/components/auth/NotAuthorizedNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CatalogBreadcrumb } from "@/components/catalog/CatalogBreadcrumb";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
+import { LoanCalendar } from "@/components/catalog/LoanCalendar";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import {
   BOOKING_STATUS,
@@ -25,6 +26,7 @@ import {
   formatDeskDate,
   addFavoriteAction,
   getLoanPolicyAction,
+  getMyCalendarAction,
   listFavoritesAction,
   listMyFinesAction,
   listMyNotificationsAction,
@@ -35,6 +37,7 @@ import {
   type DeskBooking,
   type FavoriteBook,
   type LoanPolicy,
+  type ReaderCalendar,
   type ReaderFine,
   type ReaderNotice,
   type WaitlistEntry,
@@ -198,6 +201,7 @@ export function MyLibrary({
     initialFavorites ?? [],
   );
   const [policy, setPolicy] = useState<LoanPolicy | null>(null);
+  const [calendar, setCalendar] = useState<ReaderCalendar | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -216,6 +220,7 @@ export function MyLibrary({
   const leaveWait = useAction(leaveWaitlistAction);
   const loadFavorites = useAction(listFavoritesAction);
   const loadPolicy = useAction(getLoanPolicyAction);
+  const loadCalendar = useAction(getMyCalendarAction);
   const addFavorite = useAction(addFavoriteAction);
 
   // Recommended / reading lists: ListName chips derived from existing favorites.
@@ -282,6 +287,7 @@ export function MyLibrary({
         loadFavorites.execute({ accessToken });
       }
       loadPolicy.execute({ accessToken });
+      loadCalendar.execute({ accessToken });
     })();
   }, [user?.isAuthenticated, entraEnabled, getAccessToken, seededFavorites]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -305,6 +311,10 @@ export function MyLibrary({
   useEffect(() => {
     if (loadPolicy.result.data) setPolicy(loadPolicy.result.data);
   }, [loadPolicy.result.data]);
+
+  useEffect(() => {
+    if (loadCalendar.result.data) setCalendar(loadCalendar.result.data);
+  }, [loadCalendar.result.data]);
 
   const open = bookings.filter(
     (b) =>
@@ -392,6 +402,15 @@ export function MyLibrary({
             Otvorené lístky, história, čakací zoznam a obľúbené tituly — všetko na
             jednom mieste.
           </p>
+          <p className="mt-4">
+            <Link
+              href="/library/calendar"
+              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-sage uppercase underline-offset-4 hover:underline"
+            >
+              Kalendár termínov
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </p>
         </motion.header>
 
         <motion.div
@@ -435,6 +454,14 @@ export function MyLibrary({
           {error}
         </motion.p>
       ) : null}
+
+      <motion.div variants={rise} className="mt-8">
+        {calendar ? (
+          <LoanCalendar calendar={calendar} compact />
+        ) : loadCalendar.isPending ? (
+          <Skeleton className="h-72 w-full" />
+        ) : null}
+      </motion.div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <SectionShell

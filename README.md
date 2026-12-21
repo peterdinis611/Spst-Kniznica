@@ -79,7 +79,7 @@ Aj keď máš v `.env` `Database__Provider=PostgreSql`, test mode vynúti **SQLi
 ./start.sh --test --fresh       # rovnaké cez start-all
 ```
 
-Test mode vypína Kafka / RabbitMQ / Redis cache (žiadny reconnect spam keď Docker nebeží).
+Test mode vypína Kafka / Redis cache. RabbitMQ ostáva zapnuté, keď Docker beží; bez Dockeru sa vypne, aby reconnect nespamoval.
 Pre prod-like infra: spusti Docker Desktop a `./start.sh` (nie `--test`).
 
 ### Seed dát

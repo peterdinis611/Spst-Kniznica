@@ -12,7 +12,7 @@
 #   - ASPNETCORE_ENVIRONMENT=Development
 #   - Database__Provider=Sqlite  (aj keď .env má PostgreSql)
 #   - Entra__Enabled=false + SPST_DEV_ADMIN=1 (staff bez MSAL)
-#   - Kafka/Rabbit/Cache vypnuté (bez Docker spam reconnectov)
+#   - Kafka/Cache vypnuté; RabbitMQ zapnuté keď Docker beží
 #   - bez Storybook
 set -euo pipefail
 

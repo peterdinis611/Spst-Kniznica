@@ -23,9 +23,44 @@ type PublishResult = {
   transports: string[];
 };
 
+type RabbitQueue = {
+  name: string;
+  role: string;
+  state: string;
+  messages: number;
+  ready: number;
+  unacked: number;
+  consumers: number;
+  durable: boolean;
+  expected: boolean;
+};
+
+type QueueBoard = {
+  enabled: boolean;
+  reachable: boolean;
+  host: string;
+  exchange: string;
+  detail?: string | null;
+  runningCount: number;
+  queueCount: number;
+  queues: RabbitQueue[];
+};
+
+const STATE_LABEL: Record<string, string> = {
+  running: "beží",
+  idle: "čaká",
+  missing: "chýba",
+  unknown: "neznámy",
+};
+
+function stateLabel(state: string) {
+  return STATE_LABEL[state] ?? state;
+}
+
 export function MessagingToolsPage() {
   const notify = useNotify();
   const [status, setStatus] = useState<MessagingStatus | null>(null);
+  const [board, setBoard] = useState<QueueBoard | null>(null);
   const [target, setTarget] = useState("all");
   const [message, setMessage] = useState("Testovací ping zo SPST pultu");
   const [source, setSource] = useState("spst-admin");
@@ -34,7 +69,12 @@ export function MessagingToolsPage() {
 
   const loadStatus = useCallback(async () => {
     try {
-      setStatus(await adminHttp<MessagingStatus>("/api/messaging/status"));
+      const [nextStatus, nextBoard] = await Promise.all([
+        adminHttp<MessagingStatus>("/api/messaging/status"),
+        adminHttp<QueueBoard>("/api/messaging/queues"),
+      ]);
+      setStatus(nextStatus);
+      setBoard(nextBoard);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Stav zlyhal", {
         type: "error",
@@ -44,6 +84,10 @@ export function MessagingToolsPage() {
 
   useEffect(() => {
     void loadStatus();
+    const timer = window.setInterval(() => {
+      void loadStatus();
+    }, 8000);
+    return () => window.clearInterval(timer);
   }, [loadStatus]);
 
   async function publish() {
@@ -58,6 +102,7 @@ export function MessagingToolsPage() {
       notify(`Publikované: ${result.transports.join(", ")}`, {
         type: "success",
       });
+      await loadStatus();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Publikovanie zlyhalo", {
         type: "error",
@@ -71,7 +116,7 @@ export function MessagingToolsPage() {
     <ToolShell
       title="Správy"
       eyebrow="Kafka · RabbitMQ"
-      lead="Stav brokerov a manuálna testovacia správa pre diagnostiku fronty."
+      lead="Stav brokerov, bežiace RabbitMQ fronty a manuálny testovací ping."
     >
       <ToolCard title="Stav">
         {status ? (
@@ -94,13 +139,82 @@ export function MessagingToolsPage() {
               >
                 {status.rabbitMqEnabled ? "zapnuté" : "vypnuté"} ·{" "}
                 <span className="font-mono text-xs">
-                  {status.rabbitHost ?? "—"}
+                  {status.rabbitHost ?? board?.host ?? "—"}
                 </span>
               </dd>
             </div>
           </dl>
         ) : (
           <AdminSkeleton variant="panel" rows={3} />
+        )}
+      </ToolCard>
+
+      <ToolCard title="Fronty RabbitMQ">
+        {board ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="font-display text-3xl leading-none tabular-nums text-ink">
+                  {String(board.runningCount).padStart(2, "0")}
+                  <span className="text-muted-foreground">
+                    /{String(board.queueCount).padStart(2, "0")}
+                  </span>
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  fronty s konzumentom alebo v stave running · exchange{" "}
+                  <span className="font-mono text-xs">{board.exchange}</span>
+                </p>
+              </div>
+              <Button
+                variant="outlined"
+                onClick={() => void loadStatus()}
+                sx={{ borderRadius: 0 }}
+              >
+                Obnoviť fronty
+              </Button>
+            </div>
+            {board.detail ? (
+              <p className="text-sm text-stair-2" role="status">
+                {board.detail}
+              </p>
+            ) : null}
+            <ul className="divide-y divide-rule dark:divide-white/10">
+              {board.queues.map((queue) => {
+                const live = queue.consumers > 0 || queue.state === "running";
+                return (
+                  <li
+                    key={queue.name}
+                    className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.5fr))] sm:items-end"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                        {queue.role}
+                      </p>
+                      <p className="mt-1 truncate font-mono text-sm text-ink">
+                        {queue.name}
+                      </p>
+                      <p
+                        className={
+                          live
+                            ? "mt-1 text-xs text-sage"
+                            : "mt-1 text-xs text-stair-2"
+                        }
+                      >
+                        {stateLabel(queue.state)}
+                        {queue.durable ? " · durable" : ""}
+                        {queue.expected ? "" : " · extra"}
+                      </p>
+                    </div>
+                    <Metric label="Správy" value={queue.messages} />
+                    <Metric label="Čaká" value={queue.ready} />
+                    <Metric label="Konzumenti" value={queue.consumers} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          <AdminSkeleton variant="panel" rows={4} />
         )}
       </ToolCard>
 
@@ -154,5 +268,18 @@ export function MessagingToolsPage() {
         ) : null}
       </ToolCard>
     </ToolShell>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+        {label}
+      </p>
+      <p className="mt-1 font-display text-2xl tabular-nums text-ink">
+        {String(value).padStart(2, "0")}
+      </p>
+    </div>
   );
 }

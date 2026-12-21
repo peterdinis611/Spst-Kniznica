@@ -4,6 +4,10 @@ import { z } from "zod";
 import { apiDelete, apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
+import {
+  type ReaderCalendar,
+  type ReaderCalendarItem,
+} from "./calendar";
 import { explainBookingError } from "./errors";
 import {
   mapBooking,
@@ -12,6 +16,7 @@ import {
   type DeskDaily,
   type DeskDailyDto,
 } from "./map-booking";
+import { normalizeBookingStatus } from "./status";
 import type { BookingDto } from "./types";
 
 /** Cookie-only — ignore client-supplied Bearer to prevent token exfil via action args. */
@@ -352,6 +357,53 @@ export type ReaderNotice = {
   createdAt: string;
   readAt?: string | null;
 };
+
+type ReaderCalendarDto = {
+  openCount: number;
+  borrowedCount: number;
+  reservedCount: number;
+  overdueCount: number;
+  items?: Array<{
+    id: string;
+    bookId: string;
+    bookTitle?: string | null;
+    bookAuthor?: string | null;
+    status: number | string;
+    dueDate: string;
+    reservedAt: string;
+    borrowedAt?: string | null;
+  }>;
+};
+
+function mapReaderCalendar(dto: ReaderCalendarDto): ReaderCalendar {
+  const items: ReaderCalendarItem[] = (dto.items ?? []).map((item) => ({
+    id: item.id,
+    bookId: item.bookId,
+    bookTitle: item.bookTitle?.trim() || "",
+    bookAuthor: item.bookAuthor?.trim() || "",
+    status: normalizeBookingStatus(item.status),
+    dueDate: item.dueDate,
+    reservedAt: item.reservedAt,
+    borrowedAt: item.borrowedAt ?? null,
+  }));
+  return {
+    openCount: dto.openCount ?? items.length,
+    borrowedCount: dto.borrowedCount ?? 0,
+    reservedCount: dto.reservedCount ?? 0,
+    overdueCount: dto.overdueCount ?? 0,
+    items,
+  };
+}
+
+export const getMyCalendarAction = actionClient
+  .inputSchema(tokenSchema)
+  .action(async ({ parsedInput }): Promise<ReaderCalendar> => {
+    const token = await resolveServerToken(parsedInput.accessToken);
+    const dto = await runOps(() =>
+      apiGet<ReaderCalendarDto>("/api/bookings/calendar/mine", undefined, token),
+    );
+    return mapReaderCalendar(dto);
+  });
 
 export const listMyFinesAction = actionClient
   .inputSchema(tokenSchema)

@@ -19,6 +19,7 @@ export {
   formatDeskDate,
   toDueDateIso,
 } from "./format";
+export type { ReaderCalendar, ReaderCalendarItem } from "./calendar";
 export {
   getReaderSnapshot,
   getServerReaderSnapshot,
@@ -48,6 +49,7 @@ export {
   checkoutBookingAction,
   getDeskDailyAction,
   getLoanPolicyAction,
+  getMyCalendarAction,
   joinWaitlistAction,
   leaveWaitlistAction,
   listFavoritesAction,

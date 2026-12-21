@@ -116,7 +116,7 @@ export function AdminMenu() {
       {isAdmin ? (
         <Menu.Item
           to="/tools/messaging"
-          primaryText="Správy"
+          primaryText="Správy a fronty"
           leftIcon={<HubIcon />}
         />
       ) : null}

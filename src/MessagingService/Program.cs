@@ -48,6 +48,11 @@ try
             .ConfigureSpstMigrations());
 
     builder.Services.AddScoped<ILibraryRelationService, LibraryRelationService>();
+    builder.Services.AddHttpClient(RabbitQueueInspector.HttpClientName, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(4);
+    });
+    builder.Services.AddScoped<RabbitQueueInspector>();
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");
 
     var kafkaEnabled = builder.Configuration.GetValue("Kafka:Enabled", true);

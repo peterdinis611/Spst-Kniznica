@@ -9,7 +9,7 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Moja knižnica",
-  description: "Tvoje výpožičky, termíny, história a čakací zoznam.",
+  description: "Tvoje výpožičky, kalendár termínov, história a čakací zoznam.",
   path: "/library",
   noIndex: true,
 });
