@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { LoanCalendarPage } from "@/components/catalog/LoanCalendarPage";
+import { readSessionAccessToken } from "@/lib/auth/session";
 import { getMyCalendarAction } from "@/lib/bookings";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -15,6 +16,11 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function CalendarContent() {
   await connection();
+  const token = await readSessionAccessToken();
+  if (!token) {
+    return <LoanCalendarPage initialCalendar={null} />;
+  }
+
   const result = await getMyCalendarAction({});
   return <LoanCalendarPage initialCalendar={result?.data ?? null} />;
 }

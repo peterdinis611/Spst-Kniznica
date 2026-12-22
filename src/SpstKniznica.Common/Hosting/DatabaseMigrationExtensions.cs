@@ -79,6 +79,13 @@ public static class DatabaseMigrationExtensions
             return;
         }
 
+        // PostgreSQL reports ExistsAsync=true for a newly CREATE DATABASE'd empty catalog.
+        // Baselining in that case marks every migration applied and leaves no tables.
+        if (!await creator.HasTablesAsync(cancellationToken))
+        {
+            return;
+        }
+
         var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
         if (applied.Count > 0)
         {

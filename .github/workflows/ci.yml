@@ -249,6 +249,7 @@ jobs:
           Services__BookService: http://127.0.0.1:5203
           Services__BookingService: http://127.0.0.1:5208
           Entra__Enabled: "false"
+          SPST_DEV_ADMIN: "1"
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/.run/logs"
@@ -322,12 +323,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq k6
 
-      - name: k6 authenticated smoke (DevAuth)
+      - name: k6 stack smoke (Book + Booking + Gateway)
         env:
           BASE_URL: http://127.0.0.1:5200
           PROFILE: smoke
           TOKEN: ""
-        run: ./scripts/load-test.sh authenticated http://127.0.0.1:5200
+        run: ./scripts/load-test.sh stack-smoke http://127.0.0.1:5200
 
       - name: Stop services
         if: always()

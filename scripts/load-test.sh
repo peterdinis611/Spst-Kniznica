@@ -56,6 +56,7 @@ NEED_WEB=0
 NEED_BACKEND=0
 case "$SCENARIO" in
   smoke) SCRIPT="$ROOT/load/k6/smoke.ts"; DEFAULT_PROFILE=smoke ;;
+  stack-smoke) SCRIPT="$ROOT/load/k6/stack-smoke.ts"; DEFAULT_PROFILE=smoke ;;
   try) SCRIPT="$ROOT/load/k6/try.ts"; NEED_WEB=1 ;;
   catalog) SCRIPT="$ROOT/load/k6/catalog.ts" ;;
   authors) SCRIPT="$ROOT/load/k6/authors.ts" ;;
@@ -86,7 +87,7 @@ case "$SCENARIO" in
   backend-ops|be-ops) SCRIPT="$ROOT/load/k6/backend-ops.ts"; NEED_BACKEND=1 ;;
   *)
     echo "Unknown scenario: $SCENARIO"
-    echo "Use: try | smoke | catalog | authors | categories | search | health |"
+    echo "Use: try | smoke | stack-smoke | catalog | authors | categories | search | health |"
     echo "     rate-limit | bff | seo | favorites | breakpoint | chaos-read |"
     echo "     stress | spike | soak | summaries | authenticated | desk | web | mixed |"
     echo "     admin | backend | backend-health | backend-stress | backend-search |"

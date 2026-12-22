@@ -1,5 +1,6 @@
 "use server";
 
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiGet, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
@@ -19,6 +20,7 @@ async function runHistory<T>(task: () => Promise<T>): Promise<T> {
   try {
     return await task();
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     const message =
       error instanceof Error ? error.message : "Históriu sa nepodarilo načítať.";
     throw new Error(explainBookingError(message));

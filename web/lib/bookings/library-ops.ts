@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiDelete, apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
@@ -28,6 +29,7 @@ async function runOps<T>(task: () => Promise<T>): Promise<T> {
   try {
     return await task();
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     const message =
       error instanceof Error ? error.message : "Operácia zlyhala.";
     throw new Error(explainBookingError(message));

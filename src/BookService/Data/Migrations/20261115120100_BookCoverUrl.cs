@@ -10,13 +10,21 @@ public partial class BookCoverUrl : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        // CoverUrl is applied idempotently by BookIntegrationsSchema.EnsureAsync
-        // (existing DBs may already have it).
-        migrationBuilder.Sql("SELECT 1;");
+        // Fresh databases need the column in the migration itself. Existing catalogs
+        // that already applied the previous no-op are patched by BookIntegrationsSchema.
+        migrationBuilder.AddColumn<string>(
+            name: "CoverUrl",
+            table: "Books",
+            type: "TEXT",
+            maxLength: 500,
+            nullable: true);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropColumn(
+            name: "CoverUrl",
+            table: "Books");
     }
 }

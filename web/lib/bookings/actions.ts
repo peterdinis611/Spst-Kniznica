@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
@@ -82,6 +83,7 @@ async function runBooking<T>(task: () => Promise<T>): Promise<T> {
   try {
     return await task();
   } catch (error) {
+    if (isRedirectError(error)) throw error;
     const message =
       error instanceof Error ? error.message : "Výpožičku sa nepodarilo uložiť.";
     throw new Error(explainBookingError(message));

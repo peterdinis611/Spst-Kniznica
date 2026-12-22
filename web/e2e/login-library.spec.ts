@@ -10,10 +10,8 @@ test.describe("login and reader library", () => {
     });
     await expect(
       page
-        .getByRole("heading", {
-          name: /Prihlás sa|Vývojový režim|.+/i,
-        })
-        .or(page.getByText(/Prihlásený|Vývojové prostredie|Školský účet/i)),
+        .locator("#login-panel-heading")
+        .or(page.getByText("Prihlásený", { exact: true })),
     ).toBeVisible();
   });
 
@@ -41,7 +39,6 @@ test.describe("login and reader library", () => {
         .getByRole("heading", {
           name: /Prihlásenie je povinné|Kalendár/i,
         })
-        .or(page.getByText(/Kalendár výpožičiek|Prihlás sa/i).first())
         .or(
           page.getByRole("heading", {
             name: /API brána neodpovedá|Služba dočasne mimo/i,

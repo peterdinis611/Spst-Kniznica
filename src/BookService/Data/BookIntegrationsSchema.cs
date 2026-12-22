@@ -16,20 +16,23 @@ public static class BookIntegrationsSchema
             "Books",
             "IsTextbook",
             """ALTER TABLE "Books" ADD COLUMN "IsTextbook" INTEGER NOT NULL DEFAULT 0;""",
-            """ALTER TABLE "Books" ADD COLUMN IF NOT EXISTS "IsTextbook" boolean NOT NULL DEFAULT FALSE;""",
+            // Npgsql maps bool → INTEGER via SqliteLegacyStoreTypes (SQLite-era migrations).
+            """ALTER TABLE "Books" ADD COLUMN IF NOT EXISTS "IsTextbook" INTEGER NOT NULL DEFAULT 0;""",
+            cancellationToken);
+        await AlignIsTextbookStoreTypeAsync(db, cancellationToken);
+        // Existing catalogs that applied the earlier CoverUrl no-op still need the column.
+        await SqliteSchema.EnsureColumnAsync(
+            db,
+            "Books",
+            "CoverUrl",
+            """ALTER TABLE "Books" ADD COLUMN "CoverUrl" TEXT NULL;""",
+            """ALTER TABLE "Books" ADD COLUMN IF NOT EXISTS "CoverUrl" character varying(500) NULL;""",
             cancellationToken);
 
         // PostgreSQL schema comes from EF migrations — skip SQLite PRAGMA patches.
         if (SqliteGuidNormalize.IsNpgsql(db))
         {
             return;
-        }
-
-        if (!await ColumnExistsAsync(db, "Books", "CoverUrl", cancellationToken))
-        {
-            await db.Database.ExecuteSqlRawAsync(
-                """ALTER TABLE "Books" ADD COLUMN "CoverUrl" TEXT NULL;""",
-                cancellationToken);
         }
 
         // Baselines mark every migration as applied without running it, so existing
@@ -59,12 +62,13 @@ public static class BookIntegrationsSchema
     {
         if (SqliteGuidNormalize.IsNpgsql(db))
         {
+            // Guid/DateTimeOffset are stored as TEXT on Postgres (SQLite-era EF converters).
             await db.Database.ExecuteSqlRawAsync(
                 """
                 CREATE TABLE IF NOT EXISTS "InventorySessions" (
-                    "Id" uuid NOT NULL,
-                    "StartedAt" timestamp with time zone NOT NULL,
-                    "ClosedAt" timestamp with time zone NULL,
+                    "Id" TEXT NOT NULL,
+                    "StartedAt" TEXT NOT NULL,
+                    "ClosedAt" TEXT NULL,
                     "StartedBy" character varying(200) NOT NULL,
                     "Notes" character varying(500) NULL,
                     CONSTRAINT "PK_InventorySessions" PRIMARY KEY ("Id")
@@ -74,12 +78,12 @@ public static class BookIntegrationsSchema
             await db.Database.ExecuteSqlRawAsync(
                 """
                 CREATE TABLE IF NOT EXISTS "InventoryScans" (
-                    "Id" uuid NOT NULL,
-                    "SessionId" uuid NOT NULL,
-                    "CopyId" uuid NULL,
+                    "Id" TEXT NOT NULL,
+                    "SessionId" TEXT NOT NULL,
+                    "CopyId" TEXT NULL,
                     "Code" character varying(64) NOT NULL,
                     "Result" character varying(20) NOT NULL,
-                    "ScannedAt" timestamp with time zone NOT NULL,
+                    "ScannedAt" TEXT NOT NULL,
                     CONSTRAINT "PK_InventoryScans" PRIMARY KEY ("Id"),
                     CONSTRAINT "FK_InventoryScans_InventorySessions_SessionId"
                         FOREIGN KEY ("SessionId") REFERENCES "InventorySessions" ("Id") ON DELETE CASCADE
@@ -121,6 +125,42 @@ public static class BookIntegrationsSchema
             cancellationToken);
         await db.Database.ExecuteSqlRawAsync(
             """CREATE INDEX IF NOT EXISTS "IX_InventoryScans_SessionId" ON "InventoryScans" ("SessionId");""",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Earlier EnsureAsync created <c>IsTextbook</c> as boolean; EF writes 0/1 integers.
+    /// </summary>
+    private static async Task AlignIsTextbookStoreTypeAsync(
+        BookDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!SqliteGuidNormalize.IsNpgsql(db))
+        {
+            return;
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public'
+                      AND table_name = 'Books'
+                      AND column_name = 'IsTextbook'
+                      AND data_type = 'boolean'
+                ) THEN
+                    ALTER TABLE "Books" ALTER COLUMN "IsTextbook" DROP DEFAULT;
+                    ALTER TABLE "Books"
+                        ALTER COLUMN "IsTextbook" TYPE integer
+                        USING CASE WHEN "IsTextbook" THEN 1 ELSE 0 END;
+                    ALTER TABLE "Books" ALTER COLUMN "IsTextbook" SET DEFAULT 0;
+                    ALTER TABLE "Books" ALTER COLUMN "IsTextbook" SET NOT NULL;
+                END IF;
+            END $$;
+            """,
             cancellationToken);
     }
 

@@ -83,7 +83,8 @@ try
             sp => new DownstreamReadyCheck(
                 "AuthorService",
                 $"{authorBase}/health",
-                sp.GetRequiredService<IHttpClientFactory>()),
+                sp.GetRequiredService<IHttpClientFactory>(),
+                HealthStatus.Degraded),
             failureStatus: HealthStatus.Degraded,
             tags: ["ready", "catalog"]))
         .Add(new HealthCheckRegistration(
@@ -91,7 +92,8 @@ try
             sp => new DownstreamReadyCheck(
                 "CategoryService",
                 $"{categoryBase}/health",
-                sp.GetRequiredService<IHttpClientFactory>()),
+                sp.GetRequiredService<IHttpClientFactory>(),
+                HealthStatus.Degraded),
             failureStatus: HealthStatus.Degraded,
             tags: ["ready", "catalog"]))
         .Add(new HealthCheckRegistration(
@@ -99,7 +101,8 @@ try
             sp => new DownstreamReadyCheck(
                 "EmailService",
                 $"{emailBase}/health",
-                sp.GetRequiredService<IHttpClientFactory>()),
+                sp.GetRequiredService<IHttpClientFactory>(),
+                HealthStatus.Degraded),
             failureStatus: HealthStatus.Degraded,
             tags: ["ready", "ops"]))
         .Add(new HealthCheckRegistration(
@@ -107,7 +110,8 @@ try
             sp => new DownstreamReadyCheck(
                 "AuthService",
                 $"{authBase}/health",
-                sp.GetRequiredService<IHttpClientFactory>()),
+                sp.GetRequiredService<IHttpClientFactory>(),
+                HealthStatus.Degraded),
             failureStatus: HealthStatus.Degraded,
             tags: ["ready", "ops"]))
         .Add(new HealthCheckRegistration(

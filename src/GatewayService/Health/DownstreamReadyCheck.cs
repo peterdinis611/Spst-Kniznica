@@ -5,8 +5,11 @@ namespace GatewayService.Health;
 /// <summary>
 /// Probes a downstream /health endpoint so gateway readiness reflects real deps.
 /// </summary>
-public sealed class DownstreamReadyCheck(string name, string healthUrl, IHttpClientFactory httpClientFactory)
-    : IHealthCheck
+public sealed class DownstreamReadyCheck(
+    string name,
+    string healthUrl,
+    IHttpClientFactory httpClientFactory,
+    HealthStatus failureStatus = HealthStatus.Unhealthy) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -21,12 +24,13 @@ public sealed class DownstreamReadyCheck(string name, string healthUrl, IHttpCli
                 return HealthCheckResult.Healthy($"{name} OK");
             }
 
-            return HealthCheckResult.Unhealthy(
+            return new HealthCheckResult(
+                failureStatus,
                 $"{name} returned {(int)response.StatusCode}");
         }
         catch (Exception ex)
         {
-            return HealthCheckResult.Unhealthy($"{name} unreachable", ex);
+            return new HealthCheckResult(failureStatus, $"{name} unreachable", ex);
         }
     }
 }

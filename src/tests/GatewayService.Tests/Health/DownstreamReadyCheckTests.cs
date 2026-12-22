@@ -59,6 +59,27 @@ public class DownstreamReadyCheckTests
         result.Description.Should().Contain("unreachable");
     }
 
+    [Fact]
+    public async Task CheckHealthAsync_returns_configured_failure_status()
+    {
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient("gateway-ready")
+            .Returns(new HttpClient(new ThrowingHandler())
+            {
+                BaseAddress = new Uri("http://127.0.0.1"),
+            });
+
+        var sut = new DownstreamReadyCheck(
+            "AuthorService",
+            "http://127.0.0.1/health",
+            factory,
+            HealthStatus.Degraded);
+        var result = await sut.CheckHealthAsync(new HealthCheckContext());
+
+        result.Status.Should().Be(HealthStatus.Degraded);
+        result.Description.Should().Contain("unreachable");
+    }
+
     private sealed class FixedStatusHandler(HttpStatusCode status) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(
