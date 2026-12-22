@@ -2,45 +2,35 @@ import { test, expect } from "@playwright/test";
 import {
   entraEnabled,
   gatewayURL,
+  loginAsDevStaff,
   probeGatewayOrSkip,
 } from "./helpers";
 
-const adminGate = /Správa|Admin|prihlás|Entra|bez prístupu|Nie si prihlásený|Presmerovávam/i;
-
 test.describe("admin book existence lookup UI", () => {
-  test("lookup tool shows form or staff auth gate", async ({ page }) => {
+  test("anonymous lookup route hits the staff auth gate", async ({ page }) => {
     await page.goto("/admin#/tools/lookup");
-    await expect(page.locator("body")).toBeVisible();
-    await expect(page.getByText("Načítavam admin…")).toHaveCount(0, {
-      timeout: 45_000,
-    });
-
-    const title = page.getByRole("heading", { name: /Dohľadať knihu/i });
-    const gate = page.getByText(adminGate).first();
-    const loginHeading = page.locator("#login-panel-heading");
-    await expect(title.or(gate).or(loginHeading)).toBeVisible({
-      timeout: 45_000,
-    });
+    await expect(
+      page.getByRole("heading", { name: /Nie si prihlásený/i }),
+    ).toBeVisible({ timeout: 45_000 });
   });
 
   test("short query stays on the client when the tool is reachable", async ({
     page,
+    request,
   }) => {
-    await page.goto("/admin#/tools/lookup");
-    const title = page.getByRole("heading", { name: /Dohľadať knihu/i });
-    await expect(
-      title
-        .or(page.getByText(adminGate).first())
-        .or(page.locator("#login-panel-heading")),
-    ).toBeVisible({ timeout: 45_000 });
+    await probeGatewayOrSkip(request);
+    test.skip(!(await loginAsDevStaff(page)), "Lookup tool requires DevAuth staff");
 
-    test.skip(!(await title.isVisible()), "Lookup tool requires staff session");
+    await page.goto("/admin#/tools/lookup");
+    await expect(
+      page.getByRole("heading", { name: /Dohľadať knihu/i }),
+    ).toBeVisible({ timeout: 45_000 });
 
     await page.getByLabel(/ISBN, názov alebo autor/i).fill("a");
     await page.getByRole("button", { name: /Dohľadať/i }).click();
-    await expect(
-      page.getByText(/Zadaj aspoň 2 znaky/i),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Zadaj aspoň 2 znaky/i)).toBeVisible({
+      timeout: 10_000,
+    });
   });
 
   test("staff can look up a catalog title when DevAuth admin is on", async ({
@@ -48,15 +38,12 @@ test.describe("admin book existence lookup UI", () => {
     request,
   }) => {
     await probeGatewayOrSkip(request);
+    test.skip(!(await loginAsDevStaff(page)), "Lookup tool requires DevAuth staff");
 
     await page.goto("/admin#/tools/lookup");
-    const title = page.getByRole("heading", { name: /Dohľadať knihu/i });
     await expect(
-      title
-        .or(page.getByText(adminGate).first())
-        .or(page.locator("#login-panel-heading")),
+      page.getByRole("heading", { name: /Dohľadať knihu/i }),
     ).toBeVisible({ timeout: 45_000 });
-    test.skip(!(await title.isVisible()), "Lookup tool requires staff session");
 
     await page.getByLabel(/ISBN, názov alebo autor/i).fill("1984");
     await page.getByRole("button", { name: /Dohľadať/i }).click();
@@ -69,9 +56,7 @@ test.describe("admin book existence lookup UI", () => {
     await expect(page.getByText(/^Fond$/i).first()).toBeVisible();
     await expect(page.getByText(/^Online$/i).first()).toBeVisible();
     await expect(page.getByText(/Dohľadať ručne online/i)).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /Open Library/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Open Library/i })).toBeVisible();
   });
 
   test("book show lists Open Library / Google / WorldCat links", async ({
@@ -79,6 +64,7 @@ test.describe("admin book existence lookup UI", () => {
     request,
   }) => {
     await probeGatewayOrSkip(request);
+    test.skip(!(await loginAsDevStaff(page)), "Book show requires DevAuth staff");
 
     const books = await request.get(
       `${gatewayURL}/api/books?page=1&pageSize=1`,
@@ -90,14 +76,9 @@ test.describe("admin book existence lookup UI", () => {
     test.skip(!id, "Catalog has no books");
 
     await page.goto(`/admin#/books/${id}/show`);
-    const online = page.getByText(/Overiť online/i);
-    await expect(
-      online
-        .or(page.getByText(adminGate).first())
-        .or(page.locator("#login-panel-heading")),
-    ).toBeVisible({ timeout: 45_000 });
-    test.skip(!(await online.isVisible()), "Book show requires staff session");
-
+    await expect(page.getByText(/Overiť online/i)).toBeVisible({
+      timeout: 45_000,
+    });
     await expect(page.getByRole("link", { name: "Open Library" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Google Books" })).toBeVisible();
     await expect(page.getByRole("link", { name: "WorldCat" })).toBeVisible();

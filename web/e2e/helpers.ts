@@ -58,10 +58,42 @@ export function catalogUnavailableHeading(page: Page) {
   });
 }
 
-export async function waitForCatalogOrOffline(page: Page, heading: RegExp) {
+export async function waitForCatalogOrOffline(
+  page: Page,
+  heading: RegExp,
+  path = "/books",
+) {
+  await page.goto(path);
   const online = page.getByRole("heading", { name: heading });
   await expect(online.or(catalogUnavailableHeading(page))).toBeVisible({
     timeout: 45_000,
   });
   return online;
+}
+
+/** DevAuth: open login, wait until the local staff session is active. Entra returns false. */
+export async function loginAsDevStaff(page: Page): Promise<boolean> {
+  await page.goto("/login?next=/admin");
+  await expect(page.locator("#login-panel-heading")).toBeVisible({
+    timeout: 45_000,
+  });
+
+  if (await page.getByRole("heading", { name: /^Prihlás sa/i }).isVisible()) {
+    return false;
+  }
+
+  const signedIn = page.getByText("Prihlásený", { exact: true });
+  const devButton = page.getByRole("button", {
+    name: /vývojový administrátor/i,
+  });
+  if (!(await signedIn.isVisible()) && (await devButton.isVisible())) {
+    await devButton.click();
+  }
+
+  try {
+    await expect(signedIn).toBeVisible({ timeout: 20_000 });
+    return true;
+  } catch {
+    return false;
+  }
 }
