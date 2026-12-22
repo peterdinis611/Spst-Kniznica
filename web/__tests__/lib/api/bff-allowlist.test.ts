@@ -16,6 +16,8 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("/api/orders/queue")).toBe(true);
     expect(isBffAllowedPath("api/books/summaries")).toBe(true);
     expect(isBffAllowedPath("api/books/inventory/sessions/open")).toBe(true);
+    expect(isBffAllowedPath("api/books/lookup/exist")).toBe(true);
+    expect(isBffAllowedPath("api/books/lookup/isbn/9780131103627")).toBe(true);
     expect(isBffAllowedPath("api/bookings/reports/summary")).toBe(true);
     expect(isBffAllowedPath("api/bookings/history/class")).toBe(true);
     expect(isBffAllowedPath("api/admin/alerts")).toBe(true);
@@ -72,6 +74,7 @@ describe("isBffStaffOnlyPath", () => {
   it("keeps reader-facing prefixes open (server enforces)", () => {
     expect(isBffStaffOnlyPath("api/bookings")).toBe(false);
     expect(isBffStaffOnlyPath("api/books/summaries")).toBe(false);
+    expect(isBffStaffOnlyPath("api/books/lookup/exist")).toBe(false);
     expect(isBffStaffOnlyPath("api/auth/me")).toBe(false);
     expect(isBffStaffOnlyPath("api/administrator")).toBe(false);
   });

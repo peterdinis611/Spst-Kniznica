@@ -115,7 +115,7 @@ jobs:
         # Next-only: no gateway/microservices in default CI.
         # Full-stack locally: ./scripts/start-all.sh && PLAYWRIGHT_NO_WEB_SERVER=1 PLAYWRIGHT_REQUIRE_GATEWAY=1 npm run test:e2e
         # Or workflow_dispatch with gateway_url → gateway-api-smoke job.
-        run: npm run test:e2e -- e2e/smoke.spec.ts e2e/seo-smoke.spec.ts
+        run: npm run test:e2e -- e2e/smoke.spec.ts e2e/seo-smoke.spec.ts e2e/public-pages.spec.ts e2e/status-pages.spec.ts e2e/admin-shell.spec.ts e2e/security-headers.spec.ts e2e/catalog-filters.spec.ts e2e/catalog-search-url.spec.ts e2e/bff.spec.ts e2e/login-library.spec.ts e2e/catalog-detail.spec.ts e2e/book-lookup.spec.ts
         env:
           CI: "true"
           PLAYWRIGHT_REQUIRE_GATEWAY: "0"

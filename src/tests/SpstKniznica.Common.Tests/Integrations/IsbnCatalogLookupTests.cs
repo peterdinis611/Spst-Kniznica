@@ -60,6 +60,23 @@ public class IsbnCatalogLookupTests
         result.Source.Should().Be("WorldCat");
     }
 
+    [Fact]
+    public async Task LookupAsync_returns_null_when_both_sources_miss()
+    {
+        var openLibrary = new OpenLibraryClient(
+            new HttpClient(new FixedJsonHandler("{}")),
+            NullLogger<OpenLibraryClient>.Instance);
+        var worldCat = new WorldCatClient(
+            new HttpClient(new FixedJsonHandler("""{"items":[]}""")),
+            Options.Create(new WorldCatOptions { Enabled = false }),
+            NullLogger<WorldCatClient>.Instance);
+
+        var sut = new IsbnCatalogLookup(openLibrary, worldCat);
+        var result = await sut.LookupAsync("9780131103627");
+
+        result.Should().BeNull();
+    }
+
     private sealed class FixedJsonHandler(string json) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(

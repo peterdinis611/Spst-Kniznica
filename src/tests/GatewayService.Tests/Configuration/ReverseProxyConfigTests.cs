@@ -30,4 +30,17 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:messaging-api-root:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:messaging-api-write:AuthorizationPolicy"].Should().Be("AdminOnly");
     }
+
+    [Fact]
+    public void Book_lookup_routes_require_staff()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:books-isbn-lookup:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:books-isbn-lookup:Match:Path"].Should().Be("/api/books/lookup/{**catch-all}");
+        config["ReverseProxy:Routes:books-isbn-lookup:ClusterId"].Should().Be("books");
+    }
 }

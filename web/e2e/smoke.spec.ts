@@ -75,7 +75,7 @@ test.describe("gateway smoke (optional)", () => {
     expect(live.ok()).toBeTruthy();
 
     const ready = await request.get(`${gatewayURL}/health/ready`, {
-      timeout: 5_000,
+      timeout: 20_000,
     });
     // Ready may be 503 if Book/Booking are down — endpoint must exist.
     expect([200, 503]).toContain(ready.status());

@@ -22,6 +22,10 @@ describe("catalog cache", () => {
     expect(isPublicCatalogGet("/api/books/summaries", "POST")).toBe(false);
     expect(isPublicCatalogGet("/api/books/export")).toBe(false);
     expect(isPublicCatalogGet("/api/books/copies/lookup")).toBe(false);
+    expect(isPublicCatalogGet("/api/books/lookup/exist?q=Hobbit")).toBe(false);
+    expect(isPublicCatalogGet("/api/books/lookup/isbn/9780131103627")).toBe(
+      false,
+    );
     expect(isPublicCatalogGet("/api/bookings")).toBe(false);
     expect(isPublicCatalogGet("/api/admin/books")).toBe(false);
     expect(catalogRequestCache("/api/bookings", "GET")).toBe("no-store");

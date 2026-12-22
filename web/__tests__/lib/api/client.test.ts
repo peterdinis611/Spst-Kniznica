@@ -10,6 +10,15 @@ describe("apiUrl", () => {
   it("normalizes paths without leading slash", () => {
     expect(apiUrl("api/books")).toMatch(/\/api\/books$/);
   });
+
+  it("keeps staff book lookup on the BFF in the browser", () => {
+    expect(apiUrl("/api/books/lookup/exist?q=Hobbit")).toBe(
+      "/api/bff/api/books/lookup/exist?q=Hobbit",
+    );
+    expect(apiUrl("/api/books/lookup/isbn/9780131103627")).toBe(
+      "/api/bff/api/books/lookup/isbn/9780131103627",
+    );
+  });
 });
 
 describe("withQuery", () => {

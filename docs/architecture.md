@@ -181,7 +181,7 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 | hardening | Production overlays + secrets script |
 | backend | .NET restore / build / test |
 | frontend | typecheck, lint, vitest |
-| e2e | Playwright Next-only smoke |
+| e2e | Playwright Next-only (verejné stránky, BFF, admin lookup shell) |
 | stack-smoke | Book + Booking + Gateway + Redis + Postgres |
 | gateway-api-smoke / load-smoke | `workflow_dispatch` |
 

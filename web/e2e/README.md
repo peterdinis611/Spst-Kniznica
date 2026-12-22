@@ -1,18 +1,21 @@
 # Playwright E2E
 
-Lightweight smoke tests against the Next.js app. They intentionally **do not** require Entra login.
+Smoke and flow tests against the Next.js app. They do not require Entra login.
 
 ## What is covered
 
 - `/`, `/books`, `/authors`, `/categories`, `/bookings` — public chrome (or offline Slovak copy)
-- Catalog URL filters (`?year=` / `?lang=`)
-- `/401`, `/404`, `/429`, `/500` — Slovak status copy
-- Optional gateway API (`/health`, `/api/books`, `/api/authors`, `/api/categories`, `/api/auth/config`, unauthorized export)
-- Mobile Chrome project runs the smoke suite on a Pixel 7 viewport
+- Catalog URL filters (`?year=` / `?lang=`), search, book / author / category detail
+- `/login`, `/library`, `/library/calendar`, `/desk` — sign-in gate or signed-in chrome
+- `/401`, `/404`, `/429`, `/500`, `/502`, `/503` — Slovak status copy
+- Next BFF allowlist, staff cookie gate, book existence lookup proxy
+- Admin shell and `/admin#/tools/lookup` (form when a staff session exists)
+- Optional gateway API (`/health`, catalog, auth config/me, staff lookup/export)
+- Mobile Chrome runs the public page suite on a Pixel 7 viewport
 
 ## Gaps (documented)
 
-CI runs **Next-only** smoke (Playwright starts `npm run dev`). It does **not** boot the .NET gateway or microservices. Catalog data may show the offline error page; gateway specs **skip** unless `PLAYWRIGHT_REQUIRE_GATEWAY=1`.
+CI runs **Next-only** Playwright (starts `npm run dev`). It does **not** boot the .NET gateway or microservices. Catalog data may show the offline error page; gateway specs **skip** unless `PLAYWRIGHT_REQUIRE_GATEWAY=1`. Lookup against Open Library runs only when the staff tool or DevAuth API is reachable.
 
 Full-stack checks locally:
 
