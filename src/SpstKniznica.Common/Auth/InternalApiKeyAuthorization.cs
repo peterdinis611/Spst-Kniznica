@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -16,9 +14,8 @@ public sealed class InternalApiKeyAuthorizationHandler(
         AuthorizationHandlerContext context,
         InternalApiKeyRequirement requirement)
     {
-        var configured = options.Value.SharedKey?.Trim() ?? string.Empty;
-        // Empty SharedKey → fail closed (no internal callers succeed).
-        if (configured.Length == 0)
+        var accepted = InternalApiKeyResolver.AcceptedIncomingKeys(options.Value);
+        if (accepted.Count == 0)
         {
             context.Fail();
             return Task.CompletedTask;
@@ -38,10 +35,7 @@ public sealed class InternalApiKeyAuthorizationHandler(
             return Task.CompletedTask;
         }
 
-        var providedBytes = Encoding.UTF8.GetBytes(provided.ToString().Trim());
-        var expectedBytes = Encoding.UTF8.GetBytes(configured);
-        if (providedBytes.Length == expectedBytes.Length
-            && CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes))
+        if (InternalApiKeyResolver.MatchesAny(provided.ToString(), accepted))
         {
             context.Succeed(requirement);
         }

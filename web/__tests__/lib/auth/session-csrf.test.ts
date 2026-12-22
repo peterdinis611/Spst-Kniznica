@@ -12,13 +12,17 @@ import {
 } from "@/lib/auth/session-constants";
 
 /** Fetch forbids setting Sec-Fetch-* on Request — use a header bag instead. */
-function fakeRequest(headers: Record<string, string | undefined>): Request {
+function fakeRequest(
+  headers: Record<string, string | undefined>,
+  url = "http://localhost:3000/api/auth/session",
+): Request {
   const map = new Map(
     Object.entries(headers)
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => [k.toLowerCase(), v as string]),
   );
   return {
+    url,
     headers: {
       get(name: string) {
         return map.get(name.toLowerCase()) ?? null;
@@ -35,31 +39,33 @@ describe("sessionCookieOptions", () => {
     expect(opts.path).toBe("/");
     expect(opts.maxAge).toBe(SESSION_MAX_AGE_SECONDS);
   });
+
+  it("sets Secure on HTTPS even outside production NODE_ENV", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(
+      sessionCookieOptions(
+        SESSION_MAX_AGE_SECONDS,
+        fakeRequest({}, "https://kniznica.test/login"),
+      ).secure,
+    ).toBe(true);
+    expect(
+      sessionCookieOptions(
+        SESSION_MAX_AGE_SECONDS,
+        fakeRequest({ "x-forwarded-proto": "https" }),
+      ).secure,
+    ).toBe(true);
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("isSameOriginRequest", () => {
-  const original = process.env.NODE_ENV;
-
-  afterEach(() => {
-    vi.stubEnv("NODE_ENV", original ?? "test");
-  });
-
-  it("allows missing Origin outside production", () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("rejects missing Origin and Referer in every environment", () => {
     expect(isSameOriginRequest(fakeRequest({ host: "localhost:3000" }))).toBe(
-      true,
-    );
-  });
-
-  it("rejects missing Origin in production", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    expect(isSameOriginRequest(fakeRequest({ host: "kniznica.test" }))).toBe(
       false,
     );
   });
 
   it("accepts matching Origin host", () => {
-    vi.stubEnv("NODE_ENV", "production");
     expect(
       isSameOriginRequest(
         fakeRequest({
@@ -70,8 +76,18 @@ describe("isSameOriginRequest", () => {
     ).toBe(true);
   });
 
+  it("accepts matching Referer when Origin is absent", () => {
+    expect(
+      isSameOriginRequest(
+        fakeRequest({
+          host: "localhost:3000",
+          referer: "http://localhost:3000/admin",
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("rejects mismatched Origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
     expect(
       isSameOriginRequest(
         fakeRequest({
@@ -110,6 +126,19 @@ describe("isSameSiteFetch", () => {
     expect(
       isSameSiteFetch(fakeRequest({ "sec-fetch-site": "cross-site" })),
     ).toBe(false);
+  });
+
+  it("falls back to Origin when Fetch Metadata is absent outside production", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(
+      isSameSiteFetch(
+        fakeRequest({
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+        }),
+      ),
+    ).toBe(true);
+    expect(isSameSiteFetch(fakeRequest({ host: "localhost:3000" }))).toBe(false);
   });
 });
 

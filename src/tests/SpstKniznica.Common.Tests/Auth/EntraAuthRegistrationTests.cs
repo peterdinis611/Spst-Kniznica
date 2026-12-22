@@ -17,6 +17,7 @@ public class EntraAuthRegistrationTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Entra:Enabled"] = "false",
+                ["InternalApi:SharedKey"] = "production-grade-internal-api-key-32",
             })
             .Build();
 
@@ -117,6 +118,54 @@ public class EntraAuthRegistrationTests
         act.Should()
             .Throw<InvalidOperationException>()
             .WithMessage("*GrantStaffInDevelopment*");
+    }
+
+    [Fact]
+    public void Accepts_per_service_incoming_key_in_Production()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Entra:Enabled"] = "true",
+                ["Entra:TenantId"] = "tenant",
+                ["Entra:ClientId"] = "client",
+                ["Entra:Audience"] = "api://client",
+                ["InternalApi:RequirePerServiceKeys"] = "true",
+                ["InternalApi:IncomingKey"] = "production-grade-incoming-key-32ch",
+            })
+            .Build();
+
+        var act = () => services.AddSpstEntraAuthentication(
+            config,
+            new FakeHostEnvironment(Environments.Production));
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Rejects_missing_incoming_key_when_per_service_keys_required()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Entra:Enabled"] = "true",
+                ["Entra:TenantId"] = "tenant",
+                ["Entra:ClientId"] = "client",
+                ["Entra:Audience"] = "api://client",
+                ["InternalApi:RequirePerServiceKeys"] = "true",
+                ["InternalApi:SharedKey"] = "production-grade-internal-api-key-32",
+            })
+            .Build();
+
+        var act = () => services.AddSpstEntraAuthentication(
+            config,
+            new FakeHostEnvironment(Environments.Production));
+
+        act.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage("*IncomingKey*");
     }
 
     [Fact]

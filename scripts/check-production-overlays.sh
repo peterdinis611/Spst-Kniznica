@@ -29,6 +29,11 @@ for f in "${files[@]}"; do
   if grep -q '"AllowMemoryFallback"[[:space:]]*:[[:space:]]*true' "$f"; then
     warn "$name: AllowMemoryFallback=true in Production overlay"
   fi
+  if ! grep -q '"RequirePerServiceKeys"[[:space:]]*:[[:space:]]*true' "$f"; then
+    warn "$name: InternalApi:RequirePerServiceKeys is not true"
+  else
+    ok "$name InternalApi:RequirePerServiceKeys"
+  fi
   if ! grep -q '"RequireKey"[[:space:]]*:[[:space:]]*true' "$f"; then
     # Gateway / Workers always map metrics; require key on every Production overlay we ship.
     warn "$name: Metrics:RequireKey is not true"

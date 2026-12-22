@@ -88,7 +88,19 @@ if [[ ${#SESSION_SECRET} -lt 32 ]]; then
 elif [[ -n "${InternalApi__SharedKey:-}" && "$SESSION_SECRET" == "${InternalApi__SharedKey}" ]]; then
   fail "SPST_SESSION_SECRET must differ from InternalApi__SharedKey"
 else
-  ok "Session seal secret set"
+  clash=0
+  # shellcheck disable=SC1091
+  source "$ROOT/scripts/internal-api-keys.sh"
+  for service in "${SPST_INTERNAL_SERVICES[@]}"; do
+    incoming="$(spst_incoming_key_for "$service")"
+    if [[ -n "$incoming" && "$SESSION_SECRET" == "$incoming" ]]; then
+      fail "SPST_SESSION_SECRET must differ from InternalApi__IncomingKey_${service}"
+      clash=1
+    fi
+  done
+  if [[ "$clash" -eq 0 ]]; then
+    ok "Session seal secret set"
+  fi
 fi
 
 if [[ "${TURNSTILE_ENABLED:-}" != "true" && "${TURNSTILE_ENABLED:-}" != "1" && "${Turnstile__Enabled:-}" != "true" ]]; then

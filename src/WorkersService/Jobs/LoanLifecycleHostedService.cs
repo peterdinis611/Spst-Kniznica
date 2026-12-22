@@ -146,11 +146,7 @@ public sealed class LoanLifecycleHostedService(
         var client = httpClientFactory.CreateClient("loan-lifecycle");
         var baseUrl = opts.BookingService.TrimEnd('/');
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}{path}");
-        var key = internalApi.Value.SharedKey;
-        if (!string.IsNullOrWhiteSpace(key))
-        {
-            request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-        }
+        InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.BookingService);
 
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 

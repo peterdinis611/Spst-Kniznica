@@ -376,6 +376,7 @@
       },
       "messaging-api": {
         "ClusterId": "messaging",
+        "AuthorizationPolicy": "Staff",
         "Order": 1,
         "Match": {
           "Path": "/api/messaging/{**catch-all}"
@@ -383,6 +384,7 @@
       },
       "messaging-api-root": {
         "ClusterId": "messaging",
+        "AuthorizationPolicy": "Staff",
         "Order": 2,
         "Match": {
           "Path": "/api/messaging"

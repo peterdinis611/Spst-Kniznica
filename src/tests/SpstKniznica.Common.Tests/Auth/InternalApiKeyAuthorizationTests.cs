@@ -48,6 +48,55 @@ public class InternalApiKeyAuthorizationTests
     }
 
     [Fact]
+    public async Task Succeeds_with_incoming_key_when_per_service_keys_required()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Headers[InternalApiOptions.HeaderName] = "incoming-secret";
+        var accessor = new HttpContextAccessor { HttpContext = http };
+        var handler = new InternalApiKeyAuthorizationHandler(
+            Options.Create(new InternalApiOptions
+            {
+                IncomingKey = "incoming-secret",
+                SharedKey = "shared-legacy",
+                RequirePerServiceKeys = true,
+            }),
+            accessor);
+
+        var authContext = new AuthorizationHandlerContext(
+            [new InternalApiKeyRequirement()],
+            new System.Security.Claims.ClaimsPrincipal(),
+            resource: null);
+
+        await handler.HandleAsync(authContext);
+        authContext.HasSucceeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Rejects_shared_key_when_per_service_keys_required()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Headers[InternalApiOptions.HeaderName] = "shared-legacy";
+        var accessor = new HttpContextAccessor { HttpContext = http };
+        var handler = new InternalApiKeyAuthorizationHandler(
+            Options.Create(new InternalApiOptions
+            {
+                IncomingKey = "incoming-secret",
+                SharedKey = "shared-legacy",
+                RequirePerServiceKeys = true,
+            }),
+            accessor);
+
+        var authContext = new AuthorizationHandlerContext(
+            [new InternalApiKeyRequirement()],
+            new System.Security.Claims.ClaimsPrincipal(),
+            resource: null);
+
+        await handler.HandleAsync(authContext);
+        authContext.HasSucceeded.Should().BeFalse();
+        authContext.HasFailed.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Fails_closed_when_shared_key_empty()
     {
         var http = new DefaultHttpContext();

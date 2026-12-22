@@ -62,10 +62,10 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(SESSION_COOKIE, sealed, sessionCookieOptions());
+  response.cookies.set(SESSION_COOKIE, sealed, sessionCookieOptions(undefined, request));
   // Drop legacy plaintext AT cookie if present.
   response.cookies.set(LEGACY_SESSION_COOKIE, "", {
-    ...sessionCookieOptions(0),
+    ...sessionCookieOptions(0, request),
     maxAge: 0,
   });
   return response;
@@ -79,6 +79,6 @@ export async function DELETE(request: Request) {
   const response = NextResponse.json({ ok: true });
   clearSessionCookies((name, value, options) => {
     response.cookies.set(name, value, options);
-  });
+  }, request);
   return response;
 }

@@ -29,7 +29,7 @@ Entra: redirect URI `https://tvoja-domena/login`, API audience/scope podľa app 
 ./scripts/check-production-overlays.sh
 ```
 
-Musí prejsť: silný `InternalApi__SharedKey`, `https://` SITE_URL, `Database__Provider=PostgreSql`, e-mail HTML šablóny.
+Musí prejsť: unikátny `InternalApi__IncomingKey_*` pre každú službu, `https://` SITE_URL, `Database__Provider=PostgreSql`, e-mail HTML šablóny.
 
 ## 3. Infra
 

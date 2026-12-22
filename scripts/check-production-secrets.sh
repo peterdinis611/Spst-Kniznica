@@ -44,14 +44,40 @@ else
   echo "  · ASPNETCORE_ENVIRONMENT=$ENV_NAME (hard mode)"
 fi
 
-KEY="${InternalApi__SharedKey:-}"
+# shellcheck disable=SC1091
+source "$ROOT/scripts/internal-api-keys.sh"
+
 DEFAULT_KEY="spst-dev-internal-key-change-me"
-if [[ -z "$KEY" || "$KEY" == "$DEFAULT_KEY" ]]; then
-  warn "InternalApi__SharedKey chýba alebo je placeholder"
-elif [[ ${#KEY} -lt 32 ]]; then
-  warn "InternalApi__SharedKey má menej ako 32 znakov"
+if [[ "$ENV_NAME" == "Production" ]]; then
+  seen_keys=""
+  missing=0
+  for service in "${SPST_INTERNAL_SERVICES[@]}"; do
+    key="$(spst_incoming_key_for "$service")"
+    if [[ -z "$key" || "$key" == "$DEFAULT_KEY" ]]; then
+      warn "InternalApi__IncomingKey_${service} chýba alebo je placeholder"
+      missing=1
+    elif [[ ${#key} -lt 32 ]]; then
+      warn "InternalApi__IncomingKey_${service} má menej ako 32 znakov"
+      missing=1
+    elif [[ " $seen_keys " == *" $key "* ]]; then
+      warn "InternalApi__IncomingKey_${service} nie je unikátny"
+      missing=1
+    else
+      seen_keys+=" $key"
+    fi
+  done
+  if [[ "$missing" -eq 0 ]]; then
+    ok "InternalApi per-service IncomingKey nastavené"
+  fi
 else
-  ok "InternalApi__SharedKey nastavený"
+  KEY="${InternalApi__SharedKey:-}"
+  if [[ -z "$KEY" || "$KEY" == "$DEFAULT_KEY" ]]; then
+    warn "InternalApi__SharedKey chýba alebo je placeholder"
+  elif [[ ${#KEY} -lt 32 ]]; then
+    warn "InternalApi__SharedKey má menej ako 32 znakov"
+  else
+    ok "InternalApi__SharedKey nastavený"
+  fi
 fi
 
 ALLOW_INSECURE="${InternalApi__AllowInsecureDefaultKey:-false}"

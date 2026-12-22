@@ -25,5 +25,9 @@ public class ReverseProxyConfigTests
                 config[$"ReverseProxy:Routes:{r}:ClusterId"],
                 "books",
                 StringComparison.OrdinalIgnoreCase));
+
+        config["ReverseProxy:Routes:messaging-api:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:messaging-api-root:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:messaging-api-write:AuthorizationPolicy"].Should().Be("AdminOnly");
     }
 }

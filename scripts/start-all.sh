@@ -3,6 +3,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/scripts/internal-api-keys.sh"
 RUN_DIR="$ROOT/.run"
 LOG_DIR="$RUN_DIR/logs"
 PID_DIR="$RUN_DIR/pids"
@@ -223,6 +225,9 @@ start_dotnet() {
   if [[ "$MODE" == "detach" ]]; then
     (
       cd "$project_dir"
+      if [[ "$PRODUCTION" -eq 1 ]]; then
+        spst_apply_internal_api_env "$(spst_short_to_service "$name")"
+      fi
       nohup env \
         ASPNETCORE_ENVIRONMENT="$DOTNET_ENV" \
         ASPNETCORE_URLS="$url" \
@@ -234,6 +239,9 @@ start_dotnet() {
   else
     (
       cd "$project_dir"
+      if [[ "$PRODUCTION" -eq 1 ]]; then
+        spst_apply_internal_api_env "$(spst_short_to_service "$name")"
+      fi
       ASPNETCORE_ENVIRONMENT="$DOTNET_ENV" \
       ASPNETCORE_URLS="$url" \
       DOTNET_ENVIRONMENT="$DOTNET_ENV" \

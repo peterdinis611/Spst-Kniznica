@@ -67,7 +67,7 @@ public sealed class AdminDownstreamClient(
         {
             var client = httpClientFactory.CreateClient("admin-downstream");
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            ApplyAuth(request, forwardAuth, internalAuth);
+            ApplyAuth(request, forwardAuth, internalAuth, TargetFromConfigKey(configKey));
 
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -106,7 +106,7 @@ public sealed class AdminDownstreamClient(
             {
                 Content = JsonContent.Create(body),
             };
-            ApplyAuth(request, forwardAuth: false, internalAuth);
+            ApplyAuth(request, forwardAuth: false, internalAuth, TargetFromConfigKey(configKey));
 
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -130,7 +130,11 @@ public sealed class AdminDownstreamClient(
         }
     }
 
-    private void ApplyAuth(HttpRequestMessage request, bool forwardAuth, bool internalAuth)
+    private void ApplyAuth(
+        HttpRequestMessage request,
+        bool forwardAuth,
+        bool internalAuth,
+        string targetService)
     {
         if (forwardAuth)
         {
@@ -143,12 +147,16 @@ public sealed class AdminDownstreamClient(
 
         if (internalAuth)
         {
-            var key = internalApi.Value.SharedKey?.Trim();
-            if (!string.IsNullOrEmpty(key))
-            {
-                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-            }
+            InternalApiKeyResolver.Apply(request, internalApi.Value, targetService);
         }
+    }
+
+    private static string TargetFromConfigKey(string configKey)
+    {
+        const string prefix = "Services:";
+        return configKey.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? configKey[prefix.Length..]
+            : configKey;
     }
 }
 

@@ -39,11 +39,7 @@ public sealed class CentralLogHttpClient(
             }),
         });
 
-        var key = internalApi.Value.SharedKey;
-        if (!string.IsNullOrWhiteSpace(key))
-        {
-            request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-        }
+        InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.LogService);
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)

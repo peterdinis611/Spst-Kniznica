@@ -11,7 +11,7 @@ public sealed class MetricsOptions
     public bool RequireKey { get; set; }
 
     /// <summary>
-    /// Dedicated metrics scrape key. Falls back to <c>InternalApi:SharedKey</c> when empty.
+    /// Dedicated metrics scrape key. Falls back to <c>InternalApi:IncomingKey</c>, then <c>SharedKey</c>.
     /// </summary>
     public string? ApiKey { get; set; }
 }

@@ -29,11 +29,7 @@ public sealed class BookServiceEventHttpNotifier(
                 HttpMethod.Post,
                 "api/internal/catalog/events");
 
-            var key = internalApi.Value.SharedKey?.Trim();
-            if (!string.IsNullOrEmpty(key))
-            {
-                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-            }
+            InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.BookService);
 
             request.Content = JsonContent.Create(new CatalogSyncEventBody(
                 integrationEvent.EventType,

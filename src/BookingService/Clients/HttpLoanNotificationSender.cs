@@ -68,11 +68,7 @@ internal sealed class HttpLoanNotificationSender(
             using var request = new HttpRequestMessage(
                 HttpMethod.Post,
                 "api/internal/emails/templates/staff-overdue-digest");
-            var key = internalApi.Value.SharedKey?.Trim();
-            if (!string.IsNullOrEmpty(key))
-            {
-                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-            }
+            InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.EmailService);
 
             request.Content = JsonContent.Create(new
             {
@@ -106,11 +102,7 @@ internal sealed class HttpLoanNotificationSender(
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, path);
-            var key = internalApi.Value.SharedKey?.Trim();
-            if (!string.IsNullOrEmpty(key))
-            {
-                request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-            }
+            InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.EmailService);
 
             request.Content = JsonContent.Create(new TemplateBody
             {

@@ -1,13 +1,17 @@
 /**
  * Content-Security-Policy for SPST (cacheComponents-compatible).
  *
- * Nonce + strict-dynamic would force per-request HTML and kill Cache Components.
- * Instead we keep:
+ * Nonce + strict-dynamic would force per-request HTML and kill Cache Components / PPR.
+ * Next.js documents that Partial Prerendering cannot carry a per-request nonce on the
+ * static shell. SRI hashes external bundles; inline Next hydration + next-themes scripts
+ * still need a script exception until hashes can be emitted for those payloads.
+ *
+ * Enforce therefore keeps:
  *  - script-src-attr 'none'  → blocks onclick/onerror XSS
  *  - object-src / base-uri / frame-ancestors lockdown
  *  - SRI on bundled scripts (next.config experimental.sri)
- *  - script-src allows 'unsafe-inline' only for Next hydration + Turnstile host
- *    (nonce/strict-dynamic deferred until Cache Components supports it)
+ *  - script-src 'unsafe-inline' only for framework/theme inline scripts
+ *  - img-src keeps https: because staff can store arbitrary cover URLs
  */
 
 export type CspEnv = {
@@ -71,7 +75,7 @@ export function buildAppCsp(env: CspEnv): string {
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
-    // Keep broad https: in enforce mode until Report-Only proves host allowlist is enough.
+    // Keep broad https: in enforce mode — CoverUrl may point at any https host.
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src ${buildConnectSrc(env).join(" ")}`,

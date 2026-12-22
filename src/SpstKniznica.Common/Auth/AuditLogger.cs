@@ -143,11 +143,7 @@ public sealed class HttpAdminAuditSink(
             $"{baseUrl}/api/internal/audit");
         request.Content = JsonContent.Create(entry);
 
-        var key = internalApi.Value.SharedKey;
-        if (!string.IsNullOrWhiteSpace(key))
-        {
-            request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-        }
+        InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.AdminService);
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)

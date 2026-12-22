@@ -101,7 +101,11 @@ public static class RequestMetricsExtensions
         var expected = metricsOptions.ApiKey?.Trim();
         if (string.IsNullOrEmpty(expected))
         {
-            expected = internalApi.SharedKey?.Trim();
+            expected = internalApi.IncomingKey?.Trim();
+            if (string.IsNullOrEmpty(expected))
+            {
+                expected = internalApi.SharedKey?.Trim();
+            }
         }
 
         if (string.IsNullOrEmpty(expected))

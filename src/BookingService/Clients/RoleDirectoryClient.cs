@@ -114,10 +114,6 @@ internal sealed class RoleDirectoryClient(
 
     private void AttachInternalKey(HttpRequestMessage request)
     {
-        var key = internalApi.Value.SharedKey?.Trim();
-        if (!string.IsNullOrEmpty(key))
-        {
-            request.Headers.TryAddWithoutValidation(InternalApiOptions.HeaderName, key);
-        }
+        InternalApiKeyResolver.Apply(request, internalApi.Value, InternalApiTargets.RoleService);
     }
 }

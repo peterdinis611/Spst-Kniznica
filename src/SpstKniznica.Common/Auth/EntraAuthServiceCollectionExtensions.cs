@@ -179,7 +179,9 @@ public static class EntraAuthServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(3);
 
             var internalApi = sp.GetRequiredService<IOptions<InternalApiOptions>>().Value;
-            var key = internalApi.SharedKey?.Trim() ?? string.Empty;
+            var key = InternalApiKeyResolver.ResolveOutbound(
+                internalApi,
+                InternalApiTargets.RoleService);
             if (!string.IsNullOrEmpty(key))
             {
                 client.DefaultRequestHeaders.TryAddWithoutValidation(
@@ -192,12 +194,25 @@ public static class EntraAuthServiceCollectionExtensions
     public static IApplicationBuilder UseSpstAuthentication(this IApplicationBuilder app)
         => app.UseAuthentication();
 
-    private const string InsecureDefaultInternalKey = "spst-dev-internal-key-change-me";
-
     private static void ValidateInternalApiKey(InternalApiOptions options, IHostEnvironment environment)
     {
+        if (options.RequirePerServiceKeys)
+        {
+            if (!InternalApiKeyResolver.IsStrongSecret(options.IncomingKey))
+            {
+                throw new InvalidOperationException(
+                    "InternalApi:IncomingKey must be a unique secret of at least 32 characters " +
+                    "when InternalApi:RequirePerServiceKeys is true.");
+            }
+
+            return;
+        }
+
         var key = options.SharedKey?.Trim() ?? string.Empty;
-        var isDefault = string.Equals(key, InsecureDefaultInternalKey, StringComparison.Ordinal);
+        var isDefault = string.Equals(
+            key,
+            InternalApiKeyResolver.InsecureDefaultKey,
+            StringComparison.Ordinal);
 
         if (!environment.IsDevelopment())
         {

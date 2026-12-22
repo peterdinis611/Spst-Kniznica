@@ -110,7 +110,7 @@ SQLite-era EF migrácie na Npgsql: Guid/DateTimeOffset/bool store types cez `Sql
 
 ```text
 Public browser ──► Next (cookie) ──► BFF ──► Gateway (JWT / Dev handler)
-Service ──► Service: X-Internal-Api-Key (InternalApi:SharedKey)
+Service ──► Service: X-Internal-Api-Key (Production: per-service IncomingKey; Development: SharedKey)
 Staff mutations: Entra roles / Staff policy on gateway & services
 ```
 
