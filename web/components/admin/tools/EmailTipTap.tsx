@@ -34,8 +34,10 @@ export const EmailTipTap = forwardRef<
 >(function EmailTipTap({ initialHtml, onChange, onBodyFocus }, ref) {
   const onChangeRef = useRef(onChange);
   const onBodyFocusRef = useRef(onBodyFocus);
-  onChangeRef.current = onChange;
-  onBodyFocusRef.current = onBodyFocus;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onBodyFocusRef.current = onBodyFocus;
+  }, [onChange, onBodyFocus]);
   const [linkDraft, setLinkDraft] = useState("{{CatalogUrl}}");
 
   const editor = useEditor({

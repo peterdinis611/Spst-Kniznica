@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";

@@ -63,9 +63,11 @@ export function EmailTemplateEditor({ onSent }: { onSent?: () => void }) {
   const [testTo, setTestTo] = useState("test@spst.sk");
   const [savedMark, setSavedMark] = useState("");
 
-  nameRef.current = name;
-  subjectRef.current = subject;
-  idRef.current = id;
+  useEffect(() => {
+    nameRef.current = name;
+    subjectRef.current = subject;
+    idRef.current = id;
+  }, [name, subject, id]);
 
   const mark = markOf(name, subject, plain, html);
   const dirty = id !== null && mark !== savedMark;

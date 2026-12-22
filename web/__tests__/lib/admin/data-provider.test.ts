@@ -91,7 +91,7 @@ describe("adminDataProvider", () => {
   it("blocks create/update/delete on audit-logs", async () => {
     await expect(
       adminDataProvider.create("audit-logs", { data: { action: "x" } }),
-    ).rejects.toThrow(/Audit logy sú len na čítanie/);
+    ).rejects.toThrow(/Logy sú len na čítanie/);
 
     await expect(
       adminDataProvider.update("audit-logs", {
@@ -99,14 +99,14 @@ describe("adminDataProvider", () => {
         data: { action: "x" },
         previousData: { id: "1" },
       }),
-    ).rejects.toThrow(/Audit logy sú len na čítanie/);
+    ).rejects.toThrow(/Logy sú len na čítanie/);
 
     await expect(
       adminDataProvider.delete("audit-logs", {
         id: "1",
         previousData: { id: "1" },
       }),
-    ).rejects.toThrow(/Audit logy sú len na čítanie/);
+    ).rejects.toThrow(/Logy sú len na čítanie/);
 
     expect(mockedHttp).not.toHaveBeenCalled();
   });
