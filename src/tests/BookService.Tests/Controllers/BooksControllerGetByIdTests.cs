@@ -41,6 +41,10 @@ public class BooksControllerGetByIdTests
             _books,
             new BookService.Services.CopyLabelService(db),
             isbn,
+            new BookService.Services.BookExistenceLookupService(
+                _books,
+                isbn,
+                new OpenLibraryClient(new HttpClient(), NullLogger<OpenLibraryClient>.Instance)),
             turnstile,
             _audit,
             NullLogger<BooksController>.Instance)

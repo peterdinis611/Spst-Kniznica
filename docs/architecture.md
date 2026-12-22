@@ -55,7 +55,7 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | Service | Port | Responsibility |
 |---------|------|----------------|
 | GatewayService | 5200 | YARP, CORS, rate limit, `/health` · `/health/ready` · `/metrics` |
-| BookService | 5203 | Knihy, exempláre, import/export, ISBN, inventúra |
+| BookService | 5203 | Knihy, exempláre, import/export, ISBN, dohľadanie existencie, inventúra |
 | CategoryService | 5204 | Kategórie |
 | MessagingService | 5205 | Kafka/Rabbit bridge, book↔category väzby |
 | CacheService | 5206 | Redis/memory admin API: status, stats, orezaný výpis kľúčov, TTL inspect, invalidácia prefixov |
@@ -83,7 +83,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** `spst_at` HttpOnly; BFF pridá `Authorization: Bearer`  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
-- **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, retencia)  
+- **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, retencia, dohľadanie knihy)  
 - **Pult `/bookings`:** história čitateľa (`/api/bookings/history`) a triedy (`/history/class`)  
 - **Emails:** `web/emails/` → `npm run emails:build` → `src/EmailService/Templates/`
 

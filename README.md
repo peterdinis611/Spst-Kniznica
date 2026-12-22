@@ -143,7 +143,7 @@ Odpoveď cursoru: `{ items, nextCursor, hasMore, limit }`.
 - Výpožičný pult: `/bookings`, denná tabuľa `/desk`
 - Admin (personál): `/admin` — CRUD, import kníh, export, health, cache, messaging
 
-Import kníh (CSV / XML / XLSX) a ISBN lookup (Open Library) vyžadujú rolu personálu / admina. Autori sa dajú obohatiť z Wikidata.
+Import kníh (CSV / XML / XLSX), ISBN lookup (Open Library) a dohľadanie existencie vo fonde aj online (`/admin#/tools/lookup`, `GET /api/books/lookup/exist`) vyžadujú rolu personálu / admina. Autori sa dajú obohatiť z Wikidata.
 
 ## Vývoj frontend
 

@@ -40,6 +40,7 @@ import {
   StockField,
 } from "@/components/admin/shared";
 import { BookCopyStatusActions } from "@/components/admin/BookCopyStatusActions";
+import { BookOnlineLinks } from "@/components/admin/BookOnlineLinks";
 import { IsbnLookupButton } from "@/components/admin/IsbnLookupButton";
 import { ServerExportButtons } from "@/components/admin/ServerExportButtons";
 
@@ -92,6 +93,17 @@ export const BookList = () => (
 function BookTitle() {
   const record = useRecordContext();
   return <span>{record?.title ? `Kniha · ${record.title}` : "Kniha"}</span>;
+}
+
+function BookShowOnlineLinks() {
+  const record = useRecordContext();
+  return (
+    <BookOnlineLinks
+      isbn={record?.isbn ? String(record.isbn) : null}
+      title={record?.title ? String(record.title) : null}
+      author={record?.author ? String(record.author) : null}
+    />
+  );
 }
 
 function BookCopiesGrid() {
@@ -185,6 +197,7 @@ export const BookShow = () => (
       <SelectField source="format" choices={FORMAT_CHOICES} label="Formát" />
       <TextField source="publisher" emptyText="—" />
       <TextField source="isbn" emptyText="—" />
+      <BookShowOnlineLinks />
       <TextField source="coverUrl" label="Obálka" emptyText="—" />
       <NumberField source="publishedYear" label="Rok" emptyText="—" />
       <TextField source="language" emptyText="—" />

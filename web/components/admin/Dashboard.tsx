@@ -34,6 +34,7 @@ const TOOL_LINKS = [
   { to: "/logs", label: "Aplikačné logy", adminOnly: true },
   { to: "/tools/desk", label: "Denný pult" },
   { to: "/tools/barcode", label: "Skener" },
+  { to: "/tools/lookup", label: "Dohľadať knihu" },
   { to: "/tools/inventory", label: "Inventúra" },
   { to: "/tools/reports", label: "Reporty" },
   { to: "/tools/class-history", label: "História triedy" },

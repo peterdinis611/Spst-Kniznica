@@ -18,6 +18,7 @@ const FRONTEND = [
 const ADMIN_TOOLS = [
   { to: "/tools/desk", label: "Denný pult (admin)" },
   { to: "/tools/barcode", label: "Skener / čiarový kód" },
+  { to: "/tools/lookup", label: "Dohľadať knihu" },
   { to: "/tools/waitlist", label: "Čakací zoznam" },
   { to: "/tools/emails", label: "E-maily" },
   { to: "/tools/export", label: "Export dát" },

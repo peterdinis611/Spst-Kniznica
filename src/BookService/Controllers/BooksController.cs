@@ -19,6 +19,7 @@ public class BooksController(
     IBooksService books,
     CopyLabelService labels,
     IsbnCatalogLookup isbnLookup,
+    BookExistenceLookupService existenceLookup,
     TurnstileVerifier turnstile,
     IAuditLogger audit,
     ILogger<BooksController> logger) : ControllerBase
@@ -134,6 +135,24 @@ public class BooksController(
     {
         var result = await isbnLookup.LookupAsync(isbn, cancellationToken);
         return result is null ? NotFound() : Ok(result);
+    }
+
+    /// <summary>
+    /// Staff: does this ISBN / title exist in the fond, and can it be found online?
+    /// </summary>
+    [HttpGet("lookup/exist")]
+    [Authorize(Policy = AuthPolicies.Staff)]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.PublicReadPolicy)]
+    [ProducesResponseType(typeof(BookExistenceLookupResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<BookExistenceLookupResult>> LookupExistence(
+        [FromQuery] string q,
+        CancellationToken cancellationToken)
+    {
+        var result = await existenceLookup.LookupAsync(q, cancellationToken);
+        return Ok(result);
     }
 
     /// <summary>

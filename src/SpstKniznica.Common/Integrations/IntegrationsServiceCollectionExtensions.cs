@@ -14,7 +14,13 @@ public static class IntegrationsServiceCollectionExtensions
         services.Configure<WorldCatOptions>(configuration.GetSection(WorldCatOptions.SectionName));
         services.Configure<TurnstileOptions>(configuration.GetSection(TurnstileOptions.SectionName));
 
-        services.AddHttpClient<OpenLibraryClient>().AddSpstResilienceExternal();
+        services.AddHttpClient<OpenLibraryClient>(c =>
+            {
+                c.DefaultRequestHeaders.TryAddWithoutValidation(
+                    "User-Agent",
+                    "SPST-Kniznica/1.0 (school-library)");
+            })
+            .AddSpstResilienceExternal();
         services.AddHttpClient<WorldCatClient>().AddSpstResilienceExternal();
         services.AddHttpClient<WikidataClient>(c =>
             {

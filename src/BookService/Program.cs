@@ -53,6 +53,7 @@ try
     builder.Services.AddScoped<InventoryService>();
     builder.Services.AddScoped<CopyLabelService>();
     builder.Services.AddScoped<CatalogReportService>();
+    builder.Services.AddScoped<BookExistenceLookupService>();
     builder.Services.AddScoped<CatalogDenormalizationService>();
     builder.Services.AddScoped<BookingCopyDenormalizationService>();
     builder.Services.AddValidatorsFromAssemblyContaining<Program>();

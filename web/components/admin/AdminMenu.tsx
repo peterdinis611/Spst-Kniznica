@@ -22,6 +22,7 @@ import DeskIcon from "@mui/icons-material/DesktopWindows";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
 import GroupIcon from "@mui/icons-material/Group";
 import InventoryIcon from "@mui/icons-material/Inventory2";
+import SearchIcon from "@mui/icons-material/Search";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import GroupsIcon from "@mui/icons-material/Groups";
 import NotificationImportantIcon from "@mui/icons-material/NotificationImportant";
@@ -45,6 +46,11 @@ export function AdminMenu() {
         to="/tools/barcode"
         primaryText="Skener / kód"
         leftIcon={<QrCodeScannerIcon />}
+      />
+      <Menu.Item
+        to="/tools/lookup"
+        primaryText="Dohľadať knihu"
+        leftIcon={<SearchIcon />}
       />
       <Menu.Item
         to="/tools/inventory"

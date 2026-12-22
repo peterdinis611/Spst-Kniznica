@@ -5,6 +5,12 @@ import { useNotify } from "react-admin";
 import { useFormContext } from "react-hook-form";
 import Button from "@mui/material/Button";
 import { adminHttp } from "@/lib/admin/http";
+import {
+  existenceVerdict,
+  lookupExistPath,
+  type BookExistenceLookupResult,
+  type OnlineBookHit,
+} from "@/lib/admin/book-existence";
 
 type IsbnLookupResult = {
   isbn: string;
@@ -20,6 +26,35 @@ type IsbnLookupResult = {
   source?: string;
 };
 
+function fillFromOnline(
+  data: IsbnLookupResult | OnlineBookHit,
+  setValue: ReturnType<typeof useFormContext>["setValue"],
+) {
+  if ("title" in data && data.title) {
+    setValue("title", data.title, { shouldDirty: true });
+  }
+  if ("subtitle" in data && data.subtitle) {
+    setValue("subtitle", data.subtitle, { shouldDirty: true });
+  }
+  if ("publisher" in data && data.publisher) {
+    setValue("publisher", data.publisher, { shouldDirty: true });
+  }
+  if ("publishedYear" in data && data.publishedYear != null) {
+    setValue("publishedYear", data.publishedYear, { shouldDirty: true });
+  }
+  if ("language" in data && data.language) {
+    setValue("language", data.language, { shouldDirty: true });
+  }
+  if ("pageCount" in data && data.pageCount != null) {
+    setValue("pageCount", data.pageCount, { shouldDirty: true });
+  }
+  if ("description" in data && data.description) {
+    setValue("description", data.description, { shouldDirty: true });
+  }
+  if (data.coverUrl) setValue("coverUrl", data.coverUrl, { shouldDirty: true });
+  if (data.isbn) setValue("isbn", data.isbn, { shouldDirty: true });
+}
+
 export function IsbnLookupButton() {
   const notify = useNotify();
   const { getValues, setValue } = useFormContext();
@@ -33,25 +68,42 @@ export function IsbnLookupButton() {
     }
     setBusy(true);
     try {
-      const data = await adminHttp<IsbnLookupResult>(
-        `/api/books/lookup/isbn/${encodeURIComponent(isbn)}`,
+      const existence = await adminHttp<BookExistenceLookupResult>(
+        lookupExistPath(isbn),
       );
-      if (data.title) setValue("title", data.title, { shouldDirty: true });
-      if (data.subtitle) setValue("subtitle", data.subtitle, { shouldDirty: true });
-      if (data.publisher) setValue("publisher", data.publisher, { shouldDirty: true });
-      if (data.publishedYear != null) {
-        setValue("publishedYear", data.publishedYear, { shouldDirty: true });
+      const verdict = existenceVerdict(existence);
+
+      if (existence.catalogExists) {
+        const hit = existence.catalogMatches[0];
+        notify(
+          hit
+            ? `Vo fonde už je: ${hit.title}`
+            : "Táto kniha už je v katalógu",
+          { type: "warning" },
+        );
       }
-      if (data.language) setValue("language", data.language, { shouldDirty: true });
-      if (data.pageCount != null) {
-        setValue("pageCount", data.pageCount, { shouldDirty: true });
+
+      try {
+        const data = await adminHttp<IsbnLookupResult>(
+          `/api/books/lookup/isbn/${encodeURIComponent(isbn)}`,
+        );
+        fillFromOnline(data, setValue);
+        notify(
+          existence.catalogExists
+            ? `Online nájdené (${data.source ?? "Open Library"}) · vo fonde už je`
+            : `Načítané z ${data.source ?? "Open Library"} · vo fonde zatiaľ nie je`,
+          { type: existence.catalogExists ? "warning" : "success" },
+        );
+      } catch {
+        const online = existence.onlineMatches[0];
+        if (online) fillFromOnline(online, setValue);
+        notify(
+          existence.onlineExists
+            ? verdict.detail
+            : "Online sa táto kniha nenašla",
+          { type: existence.onlineExists ? "info" : "warning" },
+        );
       }
-      if (data.description) {
-        setValue("description", data.description, { shouldDirty: true });
-      }
-      if (data.coverUrl) setValue("coverUrl", data.coverUrl, { shouldDirty: true });
-      if (data.isbn) setValue("isbn", data.isbn, { shouldDirty: true });
-      notify(`Načítané z ${data.source ?? "Open Library"}`, { type: "success" });
     } catch (err) {
       notify(err instanceof Error ? err.message : "Vyhľadanie ISBN zlyhalo", {
         type: "error",
@@ -69,7 +121,7 @@ export function IsbnLookupButton() {
       onClick={() => void lookup()}
       sx={{ borderRadius: 0, mt: 1 }}
     >
-      {busy ? "Hľadám…" : "Načítať z Open Library"}
+      {busy ? "Hľadám…" : "Načítať a overiť online"}
     </Button>
   );
 }

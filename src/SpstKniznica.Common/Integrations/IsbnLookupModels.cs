@@ -37,3 +37,15 @@ public sealed class GeocodeResult
     public double Lon { get; init; }
     public string? OsmUrl { get; init; }
 }
+
+public sealed class OnlineBookHit
+{
+    public string? Isbn { get; init; }
+    public string? Title { get; init; }
+    public string? Authors { get; init; }
+    public string? Publisher { get; init; }
+    public int? PublishedYear { get; init; }
+    public string? CoverUrl { get; init; }
+    public string Source { get; init; } = "OpenLibrary";
+    public string? SourceUrl { get; init; }
+}

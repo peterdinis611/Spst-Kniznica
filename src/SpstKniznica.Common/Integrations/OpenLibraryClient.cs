@@ -88,4 +88,112 @@ public sealed class OpenLibraryClient(HttpClient http, ILogger<OpenLibraryClient
             return null;
         }
     }
+
+    /// <summary>Title / author / free-text search against Open Library.</summary>
+    public async Task<IReadOnlyList<OnlineBookHit>> SearchAsync(
+        string query,
+        int limit = 8,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmed = query.Trim();
+        if (trimmed.Length is < 2 or > 120) return [];
+
+        limit = Math.Clamp(limit, 1, 12);
+
+        try
+        {
+            var url =
+                $"https://openlibrary.org/search.json?q={Uri.EscapeDataString(trimmed)}&limit={limit}&fields=key,title,author_name,isbn,first_publish_year,cover_i,publisher";
+            using var response = await http.GetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogDebug("Open Library search returned {Status} for {Query}", (int)response.StatusCode, trimmed);
+                return [];
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            if (!doc.RootElement.TryGetProperty("docs", out var docs) || docs.ValueKind != JsonValueKind.Array)
+            {
+                return [];
+            }
+
+            var hits = new List<OnlineBookHit>(limit);
+            foreach (var item in docs.EnumerateArray())
+            {
+                var title = Clip(ReadString(item, "title"), 240);
+                if (string.IsNullOrWhiteSpace(title)) continue;
+
+                var authors = item.TryGetProperty("author_name", out var authorsEl) && authorsEl.ValueKind == JsonValueKind.Array
+                    ? Clip(string.Join(", ", authorsEl.EnumerateArray()
+                        .Select(a => a.GetString())
+                        .Where(s => !string.IsNullOrWhiteSpace(s))), 240)
+                    : null;
+
+                var publisher = item.TryGetProperty("publisher", out var pubs) && pubs.ValueKind == JsonValueKind.Array
+                    ? Clip(pubs.EnumerateArray().Select(p => p.GetString()).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)), 160)
+                    : null;
+
+                string? isbn = null;
+                if (item.TryGetProperty("isbn", out var isbnEl) && isbnEl.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var candidate in isbnEl.EnumerateArray())
+                    {
+                        isbn = OpenLibraryCovers.NormalizeIsbn(candidate.GetString());
+                        if (isbn is not null) break;
+                    }
+                }
+
+                int? year = null;
+                if (item.TryGetProperty("first_publish_year", out var yearEl) && yearEl.TryGetInt32(out var y) && y is >= 1000 and <= 2100)
+                {
+                    year = y;
+                }
+
+                string? cover = isbn is not null ? OpenLibraryCovers.ForIsbn(isbn, 'M') : null;
+                if (cover is null && item.TryGetProperty("cover_i", out var coverEl) && coverEl.TryGetInt32(out var coverId) && coverId > 0)
+                {
+                    cover = $"https://covers.openlibrary.org/b/id/{coverId}-M.jpg";
+                }
+
+                var key = ReadString(item, "key");
+                string? sourceUrl = null;
+                if (!string.IsNullOrWhiteSpace(key) && key.StartsWith("/works/", StringComparison.Ordinal) && key.Length < 80)
+                {
+                    sourceUrl = "https://openlibrary.org" + key;
+                }
+
+                hits.Add(new OnlineBookHit
+                {
+                    Isbn = isbn,
+                    Title = title,
+                    Authors = authors,
+                    Publisher = publisher,
+                    PublishedYear = year,
+                    CoverUrl = cover,
+                    Source = "OpenLibrary",
+                    SourceUrl = sourceUrl,
+                });
+
+                if (hits.Count >= limit) break;
+            }
+
+            return hits;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Open Library search failed for {Query}", trimmed);
+            return [];
+        }
+    }
+
+    private static string? ReadString(JsonElement el, string name)
+        => el.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+
+    private static string? Clip(string? value, int max)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        return trimmed.Length <= max ? trimmed : trimmed[..max];
+    }
 }

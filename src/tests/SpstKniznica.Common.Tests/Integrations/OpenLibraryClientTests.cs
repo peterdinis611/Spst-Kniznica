@@ -65,6 +65,51 @@ public class OpenLibraryClientTests
         (await client.LookupByIsbnAsync("abc")).Should().BeNull();
     }
 
+    [Fact]
+    public async Task SearchAsync_maps_open_library_docs()
+    {
+        var json =
+            """
+            {
+              "docs": [
+                {
+                  "key": "/works/OL45804W",
+                  "title": "The Hobbit",
+                  "author_name": ["J. R. R. Tolkien"],
+                  "isbn": ["9780261102217"],
+                  "first_publish_year": 1937,
+                  "publisher": ["Allen & Unwin"],
+                  "cover_i": 6979861
+                }
+              ]
+            }
+            """;
+
+        var client = new OpenLibraryClient(
+            new HttpClient(new FixedJsonHandler(json)),
+            NullLogger<OpenLibraryClient>.Instance);
+
+        var hits = await client.SearchAsync("hobbit");
+
+        hits.Should().ContainSingle();
+        hits[0].Title.Should().Be("The Hobbit");
+        hits[0].Authors.Should().Contain("Tolkien");
+        hits[0].Isbn.Should().Be("9780261102217");
+        hits[0].PublishedYear.Should().Be(1937);
+        hits[0].SourceUrl.Should().Be("https://openlibrary.org/works/OL45804W");
+        hits[0].CoverUrl.Should().Contain("9780261102217");
+    }
+
+    [Fact]
+    public async Task SearchAsync_returns_empty_for_short_query()
+    {
+        var client = new OpenLibraryClient(
+            new HttpClient(new FixedJsonHandler("""{"docs":[]}""")),
+            NullLogger<OpenLibraryClient>.Instance);
+
+        (await client.SearchAsync("a")).Should().BeEmpty();
+    }
+
     private sealed class FixedJsonHandler(string json) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(

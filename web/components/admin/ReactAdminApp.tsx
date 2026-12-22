@@ -51,6 +51,7 @@ import {
   LazyAlertsToolsPage,
   LazyAuthSettingsPage,
   LazyBarcodeToolsPage,
+  LazyBookExistenceLookupPage,
   LazyBookImportPage,
   LazyCacheToolsPage,
   LazyClassHistoryToolsPage,
@@ -165,6 +166,10 @@ export default function ReactAdminApp() {
             <Route
               path="/tools/barcode"
               element={tool(<LazyBarcodeToolsPage />)}
+            />
+            <Route
+              path="/tools/lookup"
+              element={tool(<LazyBookExistenceLookupPage />)}
             />
             <Route
               path="/tools/inventory"

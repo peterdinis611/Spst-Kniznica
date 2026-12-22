@@ -35,6 +35,11 @@ export const LazyBarcodeToolsPage = lazy(() =>
     default: m.BarcodeToolsPage,
   })),
 );
+export const LazyBookExistenceLookupPage = lazy(() =>
+  import("@/components/admin/tools/BookExistenceLookupPage").then((m) => ({
+    default: m.BookExistenceLookupPage,
+  })),
+);
 export const LazyGatewayToolsPage = lazy(() =>
   import("@/components/admin/tools/GatewayToolsPage").then((m) => ({
     default: m.GatewayToolsPage,
