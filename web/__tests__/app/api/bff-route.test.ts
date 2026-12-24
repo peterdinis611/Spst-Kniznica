@@ -68,6 +68,45 @@ describe("BFF route", () => {
     expect(res.status).toBe(401);
   });
 
+  it("requires session for staff book lookup", async () => {
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/books/lookup/exist?q=1984"),
+      {
+        params: Promise.resolve({
+          path: ["api", "books", "lookup", "exist"],
+        }),
+      },
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it("keeps public catalog summaries open without a session", async () => {
+    const upstream = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+
+    const { POST } = await loadHandlers();
+    const res = await POST(
+      fakeRequest("http://localhost/api/bff/api/books/summaries", {
+        method: "POST",
+        body: JSON.stringify({ ids: [] }),
+        headers: {
+          "content-type": "application/json",
+          host: "localhost",
+          origin: "http://localhost",
+          "sec-fetch-site": "same-origin",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books", "summaries"] }) },
+    );
+    expect(res.status).toBe(200);
+  });
+
   it("rejects CSRF-unsafe mutations in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.resetModules();

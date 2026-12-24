@@ -1,5 +1,29 @@
 import { isSafeHttpUrl } from "@/lib/security/safe-url";
 
+/** Hosts allowed for stored / rendered cover images. Keep in sync with API HtmlSafety and CSP. */
+export const ALLOWED_COVER_HOSTS = [
+  "covers.openlibrary.org",
+  "openlibrary.org",
+  "upload.wikimedia.org",
+] as const;
+
+function hostAllowed(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if ((ALLOWED_COVER_HOSTS as readonly string[]).includes(host)) return true;
+  return host.endsWith(".openlibrary.org");
+}
+
+/** HTTPS cover URL on a pinned host — blocks javascript:/http:/arbitrary CDNs in img sinks. */
+export function isAllowedCoverUrl(value: string | null | undefined): boolean {
+  const raw = value?.trim();
+  if (!raw || !isSafeHttpUrl(raw, { allowHttp: false })) return false;
+  try {
+    return hostAllowed(new URL(raw).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Open Library cover URL helper (mirrors backend OpenLibraryCovers). */
 export function openLibraryCoverUrl(
   isbn: string | null | undefined,
@@ -16,6 +40,6 @@ export function resolveBookCoverUrl(book: {
   isbn?: string | null;
 }): string | null {
   const cover = book.coverUrl?.trim();
-  if (cover && isSafeHttpUrl(cover)) return cover;
+  if (cover && isAllowedCoverUrl(cover)) return cover;
   return openLibraryCoverUrl(book.isbn);
 }

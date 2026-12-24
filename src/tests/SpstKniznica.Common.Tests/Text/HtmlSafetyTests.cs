@@ -49,6 +49,26 @@ public class HtmlSafetyTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
+    [InlineData("https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg")]
+    [InlineData("https://upload.wikimedia.org/wikipedia/commons/5/51/1984_first_edition_cover.jpg")]
+    public void IsSafeCoverUrl_accepts_https_allowlisted_hosts_or_blank(string? value)
+    {
+        HtmlSafety.IsSafeCoverUrl(value).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("http://covers.openlibrary.org/b/id/1-L.jpg")]
+    [InlineData("https://cdn.example/cover.jpg")]
+    [InlineData("https://evilcovers.openlibrary.org.attacker.test/x.jpg")]
+    [InlineData("javascript:alert(1)")]
+    public void IsSafeCoverUrl_rejects_http_and_unknown_hosts(string value)
+    {
+        HtmlSafety.IsSafeCoverUrl(value).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
     [InlineData("<p>Hello <strong>reader</strong></p>")]
     public void IsSafeHtmlFragment_allows_simple_markup(string? html)
     {

@@ -21,6 +21,8 @@ const book = {
   availableCopies: 2,
   totalCopies: 3,
   description: "Dystópia.",
+  formatLabel: "Viazaná",
+  pageCount: 328,
   accent: "#000",
   secondary: "#fff",
   motif: "forest",
@@ -55,6 +57,8 @@ describe("entity markdown", () => {
     expect(md).toContain("George Orwell");
     expect(md).toContain("/books/book-1");
     expect(md).toContain("ISBN");
+    expect(md).toContain("Viazaná");
+    expect(md).toContain("328");
   });
 
   it("buildAuthorMarkdown lists titles", () => {

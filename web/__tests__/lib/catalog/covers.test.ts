@@ -19,13 +19,28 @@ describe("openLibraryCoverUrl", () => {
 });
 
 describe("resolveBookCoverUrl", () => {
-  it("prefers explicit coverUrl", () => {
+  it("prefers explicit coverUrl on an allowed host", () => {
     expect(
       resolveBookCoverUrl({
-        coverUrl: " https://cdn.example/cover.jpg ",
+        coverUrl: " https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg ",
         isbn: "9780131103627",
       }),
-    ).toBe("https://cdn.example/cover.jpg");
+    ).toBe("https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg");
+  });
+
+  it("ignores http and unknown cover hosts", () => {
+    expect(
+      resolveBookCoverUrl({
+        coverUrl: "http://covers.openlibrary.org/b/isbn/9780131103627-L.jpg",
+        isbn: "9780131103627",
+      }),
+    ).toBe("https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg");
+    expect(
+      resolveBookCoverUrl({
+        coverUrl: "https://cdn.example/cover.jpg",
+        isbn: null,
+      }),
+    ).toBeNull();
   });
 
   it("falls back to Open Library", () => {

@@ -6,7 +6,8 @@ Smoke and flow tests against the Next.js app. They do not require Entra login.
 
 - `/`, `/books`, `/authors`, `/categories`, `/bookings` — public chrome (or offline Slovak copy)
 - Catalog URL filters (`?year=` / `?lang=`), search, book / author / category detail
-- `/login`, `/library`, `/library/calendar`, `/desk` — sign-in gate or signed-in chrome
+- `/login`, `/library`, `/library/calendar` — sign-in gate or signed-in chrome
+- `/desk` — staff proxy gate (`/401` when anonymous)
 - `/401`, `/404`, `/429`, `/500`, `/502`, `/503` — Slovak status copy
 - Next BFF allowlist, staff cookie gate, book existence lookup proxy
 - Admin shell and `/admin#/tools/lookup` (form when a staff session exists)

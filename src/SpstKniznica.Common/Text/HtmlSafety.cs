@@ -52,6 +52,17 @@ public static partial class HtmlSafety
     }
 
     /// <summary>
+    /// Hosts allowed for stored book covers. Keep in sync with web CSP img-src and cover resolver.
+    /// Open Library image URLs redirect to Internet Archive; those hosts are CSP-only.
+    /// </summary>
+    private static readonly HashSet<string> CoverHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "covers.openlibrary.org",
+        "openlibrary.org",
+        "upload.wikimedia.org",
+    };
+
+    /// <summary>
     /// Absolute http(s) URLs only — blocks javascript:, data:, and relative injection into img/href sinks.
     /// Null/blank is allowed (optional fields).
     /// </summary>
@@ -74,6 +85,47 @@ public static partial class HtmlSafety
 
         return allowHttp &&
                uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Cover images: HTTPS only, pinned hosts. Null/blank is allowed (optional field).
+    /// </summary>
+    public static bool IsSafeCoverUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return true;
+        }
+
+        if (!IsSafeHttpUrl(value, allowHttp: false))
+        {
+            return false;
+        }
+
+        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        var host = uri.IdnHost;
+        if (CoverHosts.Contains(host))
+        {
+            return true;
+        }
+
+        return host.EndsWith(".openlibrary.org", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Returns a trimmed cover URL, or null when the value is blank or not an allowed cover.</summary>
+    public static string? NormalizeCoverUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return IsSafeCoverUrl(trimmed) ? trimmed : null;
     }
 
     /// <summary>

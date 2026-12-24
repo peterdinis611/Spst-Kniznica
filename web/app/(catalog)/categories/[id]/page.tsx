@@ -18,7 +18,7 @@ import {
   searchBooksAction,
 } from "@/lib/catalog/actions";
 import { breadcrumbJsonLd, collectionJsonLd } from "@/lib/seo/json-ld";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildNotFoundMetadata, buildPageMetadata } from "@/lib/seo/metadata";
 
 type CategoryDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -33,22 +33,26 @@ export async function generateMetadata({
   const category = result?.data?.category;
 
   if (!category) {
-    return {
-      title: "Kategória nenájdená",
-      robots: { index: false, follow: false },
-    };
+    return buildNotFoundMetadata(
+      "Kategória nenájdená",
+      "Táto kategória v katalógu SPST Knižnice nie je.",
+    );
   }
 
-  const description =
+  const baseDescription =
     category.description !== "Bez popisu."
       ? category.description
       : `${category.name} — tematická rada vo fonde SPST Knižnice.`;
+  const description =
+    category.bookCount > 0
+      ? `${baseDescription} ${category.bookCount} titulov vo fonde.`
+      : baseDescription;
 
   return buildPageMetadata({
     title: category.name,
     description,
     path: `/categories/${category.id}`,
-    keywords: [category.name],
+    keywords: [category.name, `${category.bookCount} kníh`],
   });
 }
 
@@ -84,6 +88,7 @@ async function CategoryDetailContent({
             id: category.id,
             name: category.name,
             description: category.description,
+            bookCount: totalInFond,
           }),
           breadcrumbJsonLd([
             { name: "Domov", path: "/" },

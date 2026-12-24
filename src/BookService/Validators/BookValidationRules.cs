@@ -54,8 +54,8 @@ public static class BookValidationRules
 
         validator.RuleFor(x => x.CoverUrl)
             .MaximumLength(500)
-            .Must(url => HtmlSafety.IsSafeHttpUrl(url))
-            .WithMessage("CoverUrl must be an absolute http(s) URL.");
+            .Must(HtmlSafety.IsSafeCoverUrl)
+            .WithMessage("CoverUrl must be an https URL on an allowed cover host.");
 
         validator.RuleFor(x => x.ShelfLocation)
             .MaximumLength(50)
@@ -121,7 +121,7 @@ public static class BookValidationRules
             CategoryId = request.CategoryId,
             CategoryName = null,
             Description = NormalizeOptional(request.Description),
-            CoverUrl = NormalizeOptional(request.CoverUrl),
+            CoverUrl = HtmlSafety.NormalizeCoverUrl(request.CoverUrl),
             PageCount = request.PageCount,
             Format = request.Format,
             ShelfLocation = NormalizeOptional(request.ShelfLocation),

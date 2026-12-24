@@ -150,7 +150,7 @@ const BookForm = () => (
       source="coverUrl"
       label="URL obálky"
       fullWidth
-      helperText="Obálka z Open Library alebo vlastná URL"
+      helperText="HTTPS URL z Open Library alebo Wikimedia"
     />
 
     <SectionTitle>Fond a umiestnenie</SectionTitle>

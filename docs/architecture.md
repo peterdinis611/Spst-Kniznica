@@ -206,11 +206,11 @@ Defense in depth (browser + API):
 | Layer | Mechanism |
 |-------|-----------|
 | React | Default text escaping; no `innerHTML` |
-| API | `HtmlSafety.IsPlainText` / `IsSafeHttpUrl` on catalog fields |
-| FE URLs | `isSafeHttpUrl`, `safeNextPath`, cover resolver |
+| API | `HtmlSafety.IsPlainText` / `IsSafeHttpUrl` on catalog fields; CoverUrl is `IsSafeCoverUrl` (https + pinned hosts) |
+| FE URLs | `isSafeHttpUrl`, `isAllowedCoverUrl`, `safeNextPath`, cover resolver |
 | JSON-LD | `serializeJsonLd` escapes `<>&` before `dangerouslySetInnerHTML` |
 | Email | Template tokens `HtmlEncode`; client `BodyHtml` off in Production |
-| CSP | Middleware: `script-src-attr 'none'` + lockdown (`object-src`, `frame-ancestors`, …). `script-src` keeps `'unsafe-inline'` so **Cache Components** stay enabled (nonce CSP is incompatible with PPR shells). |
+| CSP | Middleware: `script-src-attr 'none'` + lockdown (`object-src`, `frame-ancestors`, …). `script-src` keeps `'unsafe-inline'` so **Cache Components** stay enabled (nonce CSP is incompatible with PPR shells). `img-src` is pinned to cover / auth / Turnstile hosts. |
 | SRI | `experimental.sri` sha256 on bundled scripts |
 
 Perf note: do **not** put `await connection()` in root `layout.tsx` — it forces every page dynamic and feels like “slow loading”. Data fetches belong in Suspense boundaries (`LandingContent`, footer tips, catalog pages).
@@ -224,4 +224,4 @@ Perf note: do **not** put `await connection()` in root `layout.tsx` — it force
 3. **Production:** Postgres + Redis require + metrics key + email template key for raw send.  
 4. **DB-per-service** — žiadny shared schema medzi Book a Booking.  
 5. **react-email HTML** sa commituje do `EmailService/Templates/` po `npm run emails:build`.  
-6. **Do not re-add `script-src 'unsafe-inline'`** without a security review — CSP is set in `web/proxy.ts`.
+6. **CSP `script-src 'unsafe-inline'` stays until Cache Components can carry nonces or per-page hashes** — policy is set in `web/proxy.ts`. Do not loosen it further without a security review.

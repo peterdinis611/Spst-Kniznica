@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { BooksCatalog } from "@/components/catalog/BooksCatalog";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   searchAuthorsAction,
   searchBooksAction,
@@ -13,6 +14,7 @@ import {
   BOOKS_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
 } from "@/lib/seo/catalog-query-index";
+import { breadcrumbJsonLd, listCollectionJsonLd } from "@/lib/seo/json-ld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 type BooksPageProps = {
@@ -46,13 +48,14 @@ async function BooksPageContent() {
     searchAuthorsAction({ page: 1, pageSize: 40 }),
   ]);
 
+  const books = booksResult?.data?.items ?? [];
   const shelfZones = shelfZonesFromShelfCodes(
-    (booksResult?.data?.items ?? []).map((book) => book.shelfLocation),
+    books.map((book) => book.shelfLocation),
   );
 
   return (
     <BooksCatalog
-      initialBooks={booksResult?.data?.items ?? []}
+      initialBooks={books}
       initialCategories={categoriesResult?.data?.items ?? []}
       initialAuthors={authorsResult?.data?.items ?? []}
       shelfZones={shelfZones}
@@ -63,6 +66,20 @@ async function BooksPageContent() {
 export default function BooksPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+      <JsonLd
+        data={[
+          listCollectionJsonLd({
+            path: "/books",
+            name: "Katalóg kníh",
+            description:
+              "Prehliadajte školský fond SPST — vyhľadávanie podľa názvu, autora a kategórie.",
+          }),
+          breadcrumbJsonLd([
+            { name: "Domov", path: "/" },
+            { name: "Knihy", path: "/books" },
+          ]),
+        ]}
+      />
       <Suspense fallback={<CatalogSkeleton rows={6} variant="books" />}>
         <BooksPageContent />
       </Suspense>

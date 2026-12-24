@@ -10,6 +10,7 @@ export const metadata: Metadata = buildPageMetadata({
     "Rezervácie, aktívne výpožičky a vrátenia — pult SPST Knižnice pre čitateľov a službu.",
   path: "/bookings",
   noIndex: true,
+  keywords: ["rezervácie", "výpožičný pult"],
 });
 
 export default function BookingsPage() {

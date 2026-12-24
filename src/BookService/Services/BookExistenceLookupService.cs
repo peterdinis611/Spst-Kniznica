@@ -112,7 +112,7 @@ public sealed class BookExistenceLookupService(
         Authors = result.Authors,
         Publisher = result.Publisher,
         PublishedYear = result.PublishedYear,
-        CoverUrl = result.CoverUrl,
+        CoverUrl = HtmlSafety.NormalizeCoverUrl(result.CoverUrl),
         Source = result.Source,
         SourceUrl = SafeSourceUrl(result.SourceUrl, result.Isbn),
     };

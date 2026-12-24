@@ -24,7 +24,7 @@ import {
   breadcrumbJsonLd,
   personJsonLd,
 } from "@/lib/seo/json-ld";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildNotFoundMetadata, buildPageMetadata } from "@/lib/seo/metadata";
 
 type AuthorDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -39,25 +39,31 @@ export async function generateMetadata({
   const author = result?.data?.author;
 
   if (!author) {
-    return {
-      title: "Autor nenájdený",
-      robots: { index: false, follow: false },
-    };
+    return buildNotFoundMetadata(
+      "Autor nenájdený",
+      "Tento autor v katalógu SPST Knižnice nie je.",
+    );
   }
 
-  const description =
+  const bioBit =
     author.bio !== "Bez biografie."
       ? author.bio
       : `${author.name} vo fonde SPST Knižnice.`;
+  const countBit =
+    author.bookCount > 0 ? ` Vo fonde je ${author.bookCount} titulov.` : "";
+  const description = `${bioBit}${countBit}`.slice(0, 300);
 
   return buildPageMetadata({
     title: author.name,
     description,
     path: `/authors/${author.id}`,
     type: "profile",
-    keywords: [author.name, author.nationality].filter(
-      (value) => value && value !== "—",
-    ),
+    keywords: [
+      author.name,
+      author.nationality,
+      author.birthYear ? String(author.birthYear) : "",
+      author.wikidataId ?? "",
+    ].filter((value) => value && value !== "—"),
   });
 }
 

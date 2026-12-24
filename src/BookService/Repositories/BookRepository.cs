@@ -68,7 +68,8 @@ public class BookRepository(BookDbContext db) : IBookRepository
         var page = await projected.ToPagedResultAsync(filter, cancellationToken);
         foreach (var item in page.Items)
         {
-            item.CoverUrl ??= SpstKniznica.Common.Integrations.OpenLibraryCovers.ForIsbn(item.Isbn);
+            item.CoverUrl = HtmlSafety.NormalizeCoverUrl(item.CoverUrl)
+                ?? SpstKniznica.Common.Integrations.OpenLibraryCovers.ForIsbn(item.Isbn);
         }
 
         return page;
@@ -135,7 +136,8 @@ public class BookRepository(BookDbContext db) : IBookRepository
         var page = await projected.ToCursorPageAsync(filter.Limit, item => item.Id, cancellationToken);
         foreach (var item in page.Items)
         {
-            item.CoverUrl ??= SpstKniznica.Common.Integrations.OpenLibraryCovers.ForIsbn(item.Isbn);
+            item.CoverUrl = HtmlSafety.NormalizeCoverUrl(item.CoverUrl)
+                ?? SpstKniznica.Common.Integrations.OpenLibraryCovers.ForIsbn(item.Isbn);
         }
 
         return page;

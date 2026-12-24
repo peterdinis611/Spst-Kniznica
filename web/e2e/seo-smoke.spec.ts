@@ -18,6 +18,16 @@ test.describe("SEO / AI discovery smoke", () => {
     expect(body).toMatch(/Sitemap:\s*https?:\/\//i);
     expect(body).toContain("llms.txt");
     expect(body).toContain("Disallow: /admin");
+    expect(body).toContain("Disallow: /429");
+  });
+
+  test("status page exposes noindex metadata", async ({ request }) => {
+    const res = await request.get("/429");
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).toMatch(/name="robots"[^>]*noindex/i);
+    expect(html).toMatch(/429 · Spomaľ na chvíľu/);
+    expect(html).toMatch(/rel="canonical"/i);
   });
 
   test("llms.txt is markdown with H1", async ({ request }) => {

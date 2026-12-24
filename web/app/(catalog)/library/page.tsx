@@ -13,6 +13,7 @@ export const metadata: Metadata = buildPageMetadata({
   description: "Tvoje výpožičky, kalendár termínov, história a čakací zoznam.",
   path: "/library",
   noIndex: true,
+  keywords: ["výpožičky", "čakací zoznam"],
 });
 
 async function LibraryContent() {

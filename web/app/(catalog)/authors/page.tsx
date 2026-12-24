@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { AuthorsCatalog } from "@/components/catalog/AuthorsCatalog";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { searchAuthorsAction } from "@/lib/catalog/actions";
 import {
   AUTHORS_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
 } from "@/lib/seo/catalog-query-index";
+import { breadcrumbJsonLd, listCollectionJsonLd } from "@/lib/seo/json-ld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 type AuthorsPageProps = {
@@ -47,6 +49,20 @@ async function AuthorsPageContent() {
 export default function AuthorsPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+      <JsonLd
+        data={[
+          listCollectionJsonLd({
+            path: "/authors",
+            name: "Autori",
+            description:
+              "Abecedný prehľad autorov vo fonde SPST Knižnice s biografiami a národnosťou.",
+          }),
+          breadcrumbJsonLd([
+            { name: "Domov", path: "/" },
+            { name: "Autori", path: "/authors" },
+          ]),
+        ]}
+      />
       <Suspense fallback={<CatalogSkeleton rows={5} />}>
         <AuthorsPageContent />
       </Suspense>

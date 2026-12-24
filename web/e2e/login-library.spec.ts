@@ -47,21 +47,10 @@ test.describe("login and reader library", () => {
     ).toBeVisible({ timeout: 45_000 });
   });
 
-  test("desk is gated for anonymous readers or shows staff board", async ({
-    page,
-  }) => {
+  test("desk is gated for anonymous readers", async ({ page }) => {
     await page.goto("/desk");
     await expect(
-      page
-        .getByRole("heading", {
-          name: /Prihlásenie je povinné|Denná tabuľa/i,
-        })
-        .or(page.getByText(/len pre personál knižnice/i))
-        .or(
-          page.getByRole("heading", {
-            name: /API brána neodpovedá|Služba dočasne mimo/i,
-          }),
-        ),
+      page.getByRole("heading", { name: /Nie si prihlásený/i }),
     ).toBeVisible({ timeout: 45_000 });
   });
 });

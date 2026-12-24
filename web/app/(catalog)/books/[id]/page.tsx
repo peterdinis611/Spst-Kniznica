@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { getBookAction } from "@/lib/catalog/actions";
 import { bookJsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
-import { buildBookMetadata } from "@/lib/seo/metadata";
+import { buildBookMetadata, buildNotFoundMetadata } from "@/lib/seo/metadata";
 
 type BookDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -33,10 +33,7 @@ export async function generateMetadata({
   const book = result?.data?.book;
 
   if (!book) {
-    return {
-      title: "Kniha nenájdená",
-      robots: { index: false, follow: false },
-    };
+    return buildNotFoundMetadata("Kniha nenájdená");
   }
 
   const description =
@@ -50,12 +47,22 @@ export async function generateMetadata({
     authors: [book.author],
     isbn: book.isbn,
     releaseDate: book.year ? String(book.year) : null,
+    publisher: book.publisher,
+    language: book.language,
+    subtitle: book.subtitle,
+    pageCount: book.pageCount,
+    formatLabel: book.formatLabel,
+    coverUrl: book.coverUrl,
+    tags: [book.categoryName, book.formatLabel].filter(
+      (value): value is string => Boolean(value),
+    ),
     keywords: [
       book.title,
       book.author,
       book.categoryName ?? "",
       book.isbn ?? "",
       book.publisher ?? "",
+      book.language ?? "",
     ].filter(Boolean),
   });
 }
@@ -84,11 +91,17 @@ async function BookDetailContent({
             id: book.id,
             title: book.title,
             author: book.author,
+            authorId: book.authorId,
+            subtitle: book.subtitle,
             description: book.description,
             isbn: book.isbn,
             publishedYear: book.year,
             language: book.language,
             coverUrl: book.coverUrl,
+            publisher: book.publisher,
+            pageCount: book.pageCount,
+            genre: book.categoryName,
+            formatLabel: book.formatLabel,
           }),
           breadcrumbJsonLd([
             { name: "Domov", path: "/" },

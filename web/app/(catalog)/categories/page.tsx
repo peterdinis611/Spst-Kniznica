@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { CategoriesCatalog } from "@/components/catalog/CategoriesCatalog";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { searchCategoriesAction } from "@/lib/catalog/actions";
 import {
   CATEGORIES_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
 } from "@/lib/seo/catalog-query-index";
+import { breadcrumbJsonLd, listCollectionJsonLd } from "@/lib/seo/json-ld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 type CategoriesPageProps = {
@@ -45,6 +47,20 @@ async function CategoriesPageContent() {
 export default function CategoriesPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+      <JsonLd
+        data={[
+          listCollectionJsonLd({
+            path: "/categories",
+            name: "Kategórie",
+            description:
+              "Tematické rady školského fondu — elektrotechnika, strojárstvo a ďalšie odbory.",
+          }),
+          breadcrumbJsonLd([
+            { name: "Domov", path: "/" },
+            { name: "Kategórie", path: "/categories" },
+          ]),
+        ]}
+      />
       <Suspense fallback={<CatalogSkeleton rows={5} />}>
         <CategoriesPageContent />
       </Suspense>

@@ -3,15 +3,9 @@ import {
   HttpStatusPageShell,
   HttpStatusPanel,
 } from "@/components/routing/HttpStatusPanel";
-import { HTTP_STATUS_COPY } from "@/lib/routing/http-status";
+import { buildStatusMetadata } from "@/lib/seo/metadata";
 
-const copy = HTTP_STATUS_COPY[503];
-
-export const metadata: Metadata = {
-  title: `${copy.code} · ${copy.title}`,
-  description: copy.description,
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = buildStatusMetadata(503);
 
 export default function ServiceUnavailablePage() {
   return (

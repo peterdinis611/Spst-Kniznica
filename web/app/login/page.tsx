@@ -7,21 +7,16 @@ import { BrandLogo } from "@/components/brand-logo";
 import { AppOnboarding } from "@/components/onboarding/AppOnboarding";
 import { RuleDotGrid } from "@/components/styled/primitives";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Prihlásenie",
-  description: "Prihlásenie do SPST Knižnica a sprievodca použitím.",
-  alternates: { canonical: "/login" },
-  robots: {
-    index: false,
-    follow: false,
-  },
-  openGraph: {
-    title: "Prihlásenie",
-    description: "Prihlásenie do SPST Knižnica cez školský Microsoft Entra účet.",
-    url: "/login",
-  },
-};
+  description:
+    "Prihlásenie do SPST Knižnica cez školský Microsoft Entra účet a sprievodca použitím.",
+  path: "/login",
+  noIndex: true,
+  keywords: ["prihlásenie", "Entra"],
+});
 
 export default function LoginPage() {
   return (

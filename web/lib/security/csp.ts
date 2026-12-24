@@ -11,7 +11,7 @@
  *  - object-src / base-uri / frame-ancestors lockdown
  *  - SRI on bundled scripts (next.config experimental.sri)
  *  - script-src 'unsafe-inline' only for framework/theme inline scripts
- *  - img-src keeps https: because staff can store arbitrary cover URLs
+ *  - img-src is pinned: CoverUrl is https + allowlisted hosts
  */
 
 export type CspEnv = {
@@ -55,6 +55,10 @@ const IMG_HOSTS = [
   "https://covers.openlibrary.org",
   "https://*.openlibrary.org",
   "https://upload.wikimedia.org",
+  // Open Library cover URLs 302 to Internet Archive.
+  "https://archive.org",
+  "https://*.archive.org",
+  "https://*.us.archive.org",
   "https://*.microsoftonline.com",
   "https://graph.microsoft.com",
   "https://challenges.cloudflare.com",
@@ -75,8 +79,7 @@ export function buildAppCsp(env: CspEnv): string {
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
-    // Keep broad https: in enforce mode — CoverUrl may point at any https host.
-    "img-src 'self' data: blob: https:",
+    `img-src ${IMG_HOSTS.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${buildConnectSrc(env).join(" ")}`,
     "worker-src 'self' blob:",

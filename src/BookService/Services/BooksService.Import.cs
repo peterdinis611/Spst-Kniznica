@@ -10,6 +10,7 @@ using CsvHelper;
 using CsvHelper.Configuration;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
+using SpstKniznica.Common.Text;
 
 namespace BookService.Services;
 
@@ -389,9 +390,8 @@ public partial class BooksService
     }
 
     private static string? ResolveCoverUrl(Book book)
-        => string.IsNullOrWhiteSpace(book.CoverUrl)
-            ? OpenLibraryCovers.ForIsbn(book.Isbn)
-            : book.CoverUrl;
+        => HtmlSafety.NormalizeCoverUrl(book.CoverUrl)
+            ?? OpenLibraryCovers.ForIsbn(book.Isbn);
 
     private static BookDetailDto MapDetail(Book book)
     {

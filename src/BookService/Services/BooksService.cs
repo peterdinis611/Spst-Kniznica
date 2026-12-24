@@ -15,6 +15,7 @@ using SpstKniznica.Caching;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
 using SpstKniznica.Common.Pagination;
+using SpstKniznica.Common.Text;
 
 namespace BookService.Services;
 
@@ -211,7 +212,8 @@ public partial class BooksService(
                 CategoryId = b.CategoryId,
                 CategoryName = b.CategoryName,
                 Format = b.Format,
-                CoverUrl = b.CoverUrl ?? OpenLibraryCovers.ForIsbn(b.Isbn),
+                CoverUrl = HtmlSafety.NormalizeCoverUrl(b.CoverUrl)
+                    ?? OpenLibraryCovers.ForIsbn(b.Isbn),
                 ShelfLocation = b.ShelfLocation,
                 IsTextbook = b.IsTextbook,
                 TotalCopies = b.TotalCopies,

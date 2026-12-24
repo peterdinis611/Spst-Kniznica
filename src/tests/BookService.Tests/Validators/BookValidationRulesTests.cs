@@ -132,4 +132,33 @@ public class BookValidationRulesTests
         result.Errors.Should().Contain(e => e.PropertyName == "Title");
         result.Errors.Should().Contain(e => e.PropertyName == "CoverUrl");
     }
+
+    [Fact]
+    public async Task CreateBookRequestValidator_rejects_http_and_unknown_cover_hosts()
+    {
+        var books = Substitute.For<IBookRepository>();
+        var validator = new CreateBookRequestValidator(books);
+
+        var http = await validator.ValidateAsync(new CreateBookRequest
+        {
+            Title = "Test",
+            AuthorId = Guid.NewGuid(),
+            CoverUrl = "http://covers.openlibrary.org/b/isbn/9780131103627-L.jpg",
+            TotalCopies = 1,
+            AvailableCopies = 1,
+        });
+        http.IsValid.Should().BeFalse();
+        http.Errors.Should().Contain(e => e.PropertyName == "CoverUrl");
+
+        var foreign = await validator.ValidateAsync(new CreateBookRequest
+        {
+            Title = "Test",
+            AuthorId = Guid.NewGuid(),
+            CoverUrl = "https://cdn.example/cover.jpg",
+            TotalCopies = 1,
+            AvailableCopies = 1,
+        });
+        foreign.IsValid.Should().BeFalse();
+        foreign.Errors.Should().Contain(e => e.PropertyName == "CoverUrl");
+    }
 }

@@ -7,7 +7,7 @@ import {
 } from "@/lib/security/csp";
 
 const AUTHENTICATED_PREFIXES = ["/bookings"];
-const STAFF_PREFIXES = ["/admin"];
+const STAFF_PREFIXES = ["/admin", "/desk"];
 
 function applyCsp(response: NextResponse) {
   const env = {

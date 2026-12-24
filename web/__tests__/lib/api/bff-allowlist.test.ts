@@ -3,6 +3,7 @@ import {
   BFF_ALLOWED_PREFIXES,
   isBffAllowedPath,
   isBffStaffOnlyPath,
+  isBffStaffOnlyRequest,
 } from "@/lib/api/bff-allowlist";
 
 describe("isBffAllowedPath", () => {
@@ -66,6 +67,16 @@ describe("isBffStaffOnlyPath", () => {
       "api/orders/queue",
       "api/emails",
       "api/gateway/routes",
+      "api/books/lookup/exist",
+      "api/books/lookup/isbn/9780131103627",
+      "api/books/copies/lookup",
+      "api/books/export",
+      "api/books/inventory",
+      "api/books/inventory/sessions/open",
+      "api/books/reports",
+      "api/books/labels",
+      "api/books/import",
+      "api/books/11111111-1111-1111-1111-111111111111/copies/22222222-2222-2222-2222-222222222222",
     ]) {
       expect(isBffStaffOnlyPath(path)).toBe(true);
     }
@@ -74,8 +85,18 @@ describe("isBffStaffOnlyPath", () => {
   it("keeps reader-facing prefixes open (server enforces)", () => {
     expect(isBffStaffOnlyPath("api/bookings")).toBe(false);
     expect(isBffStaffOnlyPath("api/books/summaries")).toBe(false);
-    expect(isBffStaffOnlyPath("api/books/lookup/exist")).toBe(false);
+    expect(isBffStaffOnlyPath("api/books")).toBe(false);
     expect(isBffStaffOnlyPath("api/auth/me")).toBe(false);
     expect(isBffStaffOnlyPath("api/administrator")).toBe(false);
+  });
+
+  it("requires a session for catalog writes but not public summaries", () => {
+    expect(isBffStaffOnlyRequest("api/books", "POST")).toBe(true);
+    expect(isBffStaffOnlyRequest("api/authors", "PUT")).toBe(true);
+    expect(isBffStaffOnlyRequest("api/categories/x", "DELETE")).toBe(true);
+    expect(isBffStaffOnlyRequest("api/books/summaries", "POST")).toBe(false);
+    expect(isBffStaffOnlyRequest("api/books/lookup/exist", "GET")).toBe(true);
+    expect(isBffStaffOnlyRequest("api/books", "GET")).toBe(false);
+    expect(isBffStaffOnlyRequest("api/bookings", "POST")).toBe(false);
   });
 });

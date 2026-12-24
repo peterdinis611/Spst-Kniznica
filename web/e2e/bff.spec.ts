@@ -57,21 +57,14 @@ test.describe("Next BFF allowlist", () => {
     }
   });
 
-  test("book existence lookup is on the allowlist", async ({ request }) => {
+  test("book existence lookup requires a session cookie", async ({
+    request,
+  }) => {
     const res = await request.get("/api/bff/api/books/lookup/exist?q=1984", {
       timeout: 25_000,
     });
-    expect(res.status()).not.toBe(404);
-    expect([200, 400, 401, 403, 502]).toContain(res.status());
-    if (res.status() === 403) {
-      const body = await res.json();
-      expect(String(body.detail ?? "")).not.toMatch(/nie je povolená cez BFF/i);
-    }
-    if (res.status() === 200) {
-      const body = await res.json();
-      expect(body).toHaveProperty("catalogExists");
-      expect(body).toHaveProperty("onlineLinks");
-      expect(Array.isArray(body.onlineLinks)).toBe(true);
-    }
+    expect(res.status()).toBe(401);
+    const body = await res.json();
+    expect(body.detail).toMatch(/vyžaduje prihlásenie/i);
   });
 });

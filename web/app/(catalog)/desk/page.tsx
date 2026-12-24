@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { DeskDailyBoard } from "@/components/catalog/DeskDailyBoard";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Denná tabuľa",
   description:
     "Po termíne, blížiace sa termíny a rezervácie na vyzdvihnutie — pult knihovníka.",
-  alternates: { canonical: "/desk" },
-  robots: { index: false, follow: false },
-};
+  path: "/desk",
+  noIndex: true,
+});
 
 export default function DeskPage() {
   return (

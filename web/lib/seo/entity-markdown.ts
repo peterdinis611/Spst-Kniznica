@@ -3,6 +3,7 @@ import type {
   CatalogBook,
   CatalogCategory,
 } from "@/lib/catalog/mappers";
+import { authorSameAsLinks } from "@/lib/seo/json-ld";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 
 /** Escape user/catalog text for markdown sinks (no raw HTML / link breakout). */
@@ -33,6 +34,8 @@ export function buildBookMarkdown(book: CatalogBook): string {
     book.publisher ? `- **Vydavateľ:** ${mdEscape(book.publisher)}` : null,
     book.isbn ? `- **ISBN:** ${book.isbn}` : null,
     book.language ? `- **Jazyk:** ${mdEscape(book.language)}` : null,
+    book.formatLabel ? `- **Formát:** ${mdEscape(book.formatLabel)}` : null,
+    book.pageCount ? `- **Počet strán:** ${book.pageCount}` : null,
     `- **Dostupnosť:** ${book.availableCopies} / ${book.totalCopies} exemplárov`,
     book.shelfLocation
       ? `- **Umiestnenie:** ${mdEscape(book.shelfLocation)}`
@@ -91,6 +94,10 @@ export function buildAuthorMarkdown(
     typeof author.bookCount === "number"
       ? `- **Počet titulov:** ${author.bookCount}`
       : null,
+    author.wikidataId
+      ? `- **Wikidata:** ${mdEscape(author.wikidataId)}`
+      : null,
+    author.viafId ? `- **VIAF:** ${mdEscape(author.viafId)}` : null,
     "",
     "## Biografia",
     "",
@@ -102,6 +109,7 @@ export function buildAuthorMarkdown(
     `- [HTML stránka](${html})`,
     `- [Autori](${absoluteUrl("/authors")})`,
     `- [llms.txt](${absoluteUrl("/llms.txt")})`,
+    ...authorSameAsLinks(author).map((link) => `- [Externý odkaz](${link})`),
     "",
   ]
     .filter((line) => line !== null)

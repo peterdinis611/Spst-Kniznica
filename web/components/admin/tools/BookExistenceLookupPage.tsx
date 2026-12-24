@@ -13,6 +13,7 @@ import {
   lookupExistPath,
   type BookExistenceLookupResult,
 } from "@/lib/admin/book-existence";
+import { isAllowedCoverUrl } from "@/lib/catalog/covers";
 import { isSafeHttpUrl } from "@/lib/security/safe-url";
 import { cn } from "@/lib/utils";
 
@@ -197,7 +198,7 @@ export function BookExistenceLookupPage() {
                       key={`${hit.sourceUrl ?? hit.isbn ?? hit.title}-${index}`}
                       className="flex gap-3 py-3 first:pt-0 last:pb-0"
                     >
-                      {hit.coverUrl && isSafeHttpUrl(hit.coverUrl) ? (
+                      {hit.coverUrl && isAllowedCoverUrl(hit.coverUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={hit.coverUrl}

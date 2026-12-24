@@ -51,11 +51,16 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   applicationName: siteConfig.name,
   keywords: [...siteConfig.keywords],
-  authors: [{ name: siteConfig.name }],
+  authors: [{ name: siteConfig.name, url: siteConfig.schoolUrl }],
   creator: siteConfig.name,
   publisher: siteConfig.name,
   category: "education",
   classification: "Školský katalóg kníh",
+  appleWebApp: {
+    capable: true,
+    title: siteConfig.shortName,
+    statusBarStyle: "default",
+  },
   referrer: "origin-when-cross-origin",
   alternates: {
     canonical: "/",
@@ -105,8 +110,10 @@ export const metadata: Metadata = {
     telephone: false,
   },
   other: {
-    "geo.region": "SK",
+    "geo.region": "SK-PV",
+    "geo.placename": siteConfig.city,
     "llms-txt": absoluteUrl("/llms.txt"),
+    "llms-full-txt": absoluteUrl("/llms-full.txt"),
   },
 };
 

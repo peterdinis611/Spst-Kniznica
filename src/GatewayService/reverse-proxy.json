@@ -92,6 +92,17 @@
           ]
         }
       },
+      "books-copies-lookup": {
+        "ClusterId": "books",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/books/copies/lookup",
+          "Methods": [
+            "GET"
+          ]
+        }
+      },
       "books-api": {
         "ClusterId": "books",
         "Order": 1,

@@ -42,5 +42,7 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:books-isbn-lookup:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:books-isbn-lookup:Match:Path"].Should().Be("/api/books/lookup/{**catch-all}");
         config["ReverseProxy:Routes:books-isbn-lookup:ClusterId"].Should().Be("books");
+        config["ReverseProxy:Routes:books-copies-lookup:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:books-copies-lookup:Match:Path"].Should().Be("/api/books/copies/lookup");
     }
 }

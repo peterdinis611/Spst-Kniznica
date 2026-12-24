@@ -17,13 +17,16 @@ type CacheEntry = { at: number; identity: SessionIdentity };
 const identityCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 20_000;
 
-function cacheKey(sealed: string): string {
-  // Avoid storing raw sealed blobs as map keys forever — short hash.
-  let h = 0;
-  for (let i = 0; i < sealed.length; i++) {
-    h = (h * 31 + sealed.charCodeAt(i)) | 0;
-  }
-  return `${sealed.length}:${h}`;
+async function cacheKey(sealed: string): Promise<string> {
+  // SHA-256 of the sealed cookie — a 32-bit hash can collide and leak another
+  // session's isStaff/isAdmin for the cache TTL.
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(sealed),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 export async function resolveSessionIdentity(
@@ -32,7 +35,7 @@ export async function resolveSessionIdentity(
   const sealed = request.cookies.get(SESSION_COOKIE)?.value?.trim();
   if (!sealed) return null;
 
-  const key = cacheKey(sealed);
+  const key = await cacheKey(sealed);
   const cached = identityCache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     return cached.identity;

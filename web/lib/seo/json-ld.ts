@@ -1,3 +1,5 @@
+import { isAllowedCoverUrl } from "@/lib/catalog/covers";
+import { libraryFaqs } from "@/lib/content/faq";
 import { isSafeHttpUrl } from "@/lib/security/safe-url";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 
@@ -23,6 +25,18 @@ export function libraryJsonLd(): JsonLd {
     telephone: siteConfig.phone,
     email: siteConfig.email,
     sameAs: [siteConfig.schoolUrl],
+    logo: absoluteUrl("/icon"),
+    image: absoluteUrl("/opengraph-image"),
+    areaServed: {
+      "@type": "City",
+      name: siteConfig.city,
+    },
+    parentOrganization: {
+      "@type": "School",
+      name: "Stredná priemyselná škola technická",
+      url: siteConfig.schoolUrl,
+      address: siteConfig.address,
+    },
     isAccessibleForFree: true,
     potentialAction: {
       "@type": "SearchAction",
@@ -41,9 +55,12 @@ export function websiteJsonLd(): JsonLd {
     "@type": "WebSite",
     "@id": `${absoluteUrl("/")}#website`,
     name: siteConfig.name,
+    alternateName: siteConfig.shortName,
+    description: siteConfig.description,
     url: absoluteUrl("/"),
     inLanguage: siteConfig.language,
     publisher: { "@id": `${absoluteUrl("/")}#library` },
+    image: absoluteUrl("/opengraph-image"),
     potentialAction: {
       "@type": "SearchAction",
       target: `${absoluteUrl("/books")}?q={search_term_string}`,
@@ -69,21 +86,39 @@ export function breadcrumbJsonLd(
   };
 }
 
+const BOOK_FORMAT_SCHEMA: Record<string, string> = {
+  Brožovaná: "https://schema.org/Paperback",
+  Viazaná: "https://schema.org/Hardcover",
+  "E-kniha": "https://schema.org/EBook",
+  Iné: "https://schema.org/Book",
+};
+
 export function bookJsonLd(book: {
   id: string;
   title: string;
   author: string;
+  authorId?: string | null;
+  subtitle?: string | null;
   description?: string | null;
   isbn?: string | null;
   publishedYear?: number | null;
   language?: string | null;
   coverUrl?: string | null;
+  publisher?: string | null;
+  pageCount?: number | null;
+  genre?: string | null;
+  formatLabel?: string | null;
 }): JsonLd {
+  const format = book.formatLabel
+    ? BOOK_FORMAT_SCHEMA[book.formatLabel]
+    : undefined;
+
   return {
     "@context": "https://schema.org",
     "@type": "Book",
     "@id": absoluteUrl(`/books/${book.id}`),
     name: book.title,
+    ...(book.subtitle?.trim() ? { alternativeHeadline: book.subtitle.trim() } : {}),
     url: absoluteUrl(`/books/${book.id}`),
     description:
       book.description?.trim() ||
@@ -92,15 +127,34 @@ export function bookJsonLd(book: {
     author: {
       "@type": "Person",
       name: book.author,
+      ...(book.authorId
+        ? { url: absoluteUrl(`/authors/${book.authorId}`) }
+        : {}),
     },
     ...(book.isbn ? { isbn: book.isbn } : {}),
     ...(book.publishedYear
       ? { datePublished: String(book.publishedYear) }
       : {}),
-    ...(book.coverUrl
+    ...(book.publisher?.trim()
+      ? {
+          publisher: {
+            "@type": "Organization",
+            name: book.publisher.trim(),
+          },
+        }
+      : {}),
+    ...(book.pageCount && book.pageCount > 0
+      ? { numberOfPages: book.pageCount }
+      : {}),
+    ...(book.genre?.trim() ? { genre: book.genre.trim() } : {}),
+    ...(format ? { bookFormat: format } : {}),
+    ...(book.coverUrl && isAllowedCoverUrl(book.coverUrl)
       ? { image: book.coverUrl }
       : { image: absoluteUrl(`/books/${book.id}/opengraph-image`) }),
     isPartOf: { "@id": `${absoluteUrl("/")}#library` },
+    ...(book.publisher?.trim()
+      ? {}
+      : { publisher: { "@id": `${absoluteUrl("/")}#library` } }),
   };
 }
 
@@ -127,6 +181,8 @@ export function personJsonLd(author: {
       ? { birthDate: String(author.birthYear) }
       : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
+    affiliation: { "@id": `${absoluteUrl("/")}#library` },
+    inLanguage: siteConfig.language,
   };
 }
 
@@ -152,6 +208,7 @@ export function collectionJsonLd(category: {
   id: string;
   name: string;
   description?: string;
+  bookCount?: number;
 }): JsonLd {
   return {
     "@context": "https://schema.org",
@@ -160,6 +217,59 @@ export function collectionJsonLd(category: {
     name: category.name,
     description: category.description,
     url: absoluteUrl(`/categories/${category.id}`),
+    inLanguage: siteConfig.language,
     isPartOf: { "@id": `${absoluteUrl("/")}#library` },
+    ...(typeof category.bookCount === "number"
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: category.bookCount,
+          },
+        }
+      : {}),
+  };
+}
+
+export function listCollectionJsonLd(input: {
+  path: string;
+  name: string;
+  description: string;
+  numberOfItems?: number;
+}): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": absoluteUrl(input.path),
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    inLanguage: siteConfig.language,
+    isPartOf: { "@id": `${absoluteUrl("/")}#library` },
+    ...(typeof input.numberOfItems === "number"
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: input.numberOfItems,
+          },
+        }
+      : {}),
+  };
+}
+
+export function faqJsonLd(): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${absoluteUrl("/")}#faq`,
+    url: absoluteUrl("/#faq"),
+    inLanguage: siteConfig.language,
+    mainEntity: libraryFaqs.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
   };
 }

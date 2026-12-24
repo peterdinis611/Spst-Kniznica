@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import net from "node:net";
-import { isBffAllowedPath, isBffStaffOnlyPath } from "@/lib/api/bff-allowlist";
+import { isBffAllowedPath, isBffStaffOnlyRequest } from "@/lib/api/bff-allowlist";
 import {
   catalogResponseCacheControl,
   isPublicCatalogGet,
@@ -73,7 +73,8 @@ async function proxy(request: Request, pathParts: string[]) {
 
   // Student/anonymous narrowing: staff-only gateway prefixes need a valid session.
   // api/bookings stays open at the BFF — BookingService enforces reader vs staff.
-  if (isBffStaffOnlyPath(path) && !sessionToken) {
+  // Catalog GETs stay public; staff book tooling and catalog writes need a session.
+  if (isBffStaffOnlyRequest(path, method) && !sessionToken) {
     return NextResponse.json(
       {
         title: "Unauthorized",
