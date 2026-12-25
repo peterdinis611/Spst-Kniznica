@@ -9,6 +9,7 @@ import {
   isHttpStatusCode,
   type HttpStatusCode,
 } from "@/lib/routing/http-status";
+import { reportClientError } from "@/lib/ops/report-client-error";
 
 type RouteErrorProps = {
   error: Error & { digest?: string };
@@ -36,9 +37,17 @@ export function RouteError({
   const code = statusFromError(error);
 
   useEffect(() => {
-    if (code === 500) {
-      console.error("[route-error]", error.digest ?? error.name, error.message);
-    }
+    if (code !== 500) return;
+    console.error("[route-error]", error.digest ?? error.name, error.message);
+    const path =
+      typeof window === "undefined" ? undefined : window.location.pathname;
+    reportClientError({
+      message: error.message || "Neočakávaná chyba stránky",
+      path,
+      digest: error.digest,
+      name: error.name,
+      source: path?.startsWith("/admin") ? "admin" : "web",
+    });
   }, [error, code]);
 
   return (

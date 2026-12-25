@@ -66,6 +66,15 @@ public class InternalEmailsController(IEmailDispatchService emails) : Controller
         CancellationToken cancellationToken)
         => SendTemplate(request, emails.SendWaitlistPromotionAsync, cancellationToken);
 
+    [HttpPost("templates/ops-alert")]
+    [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<EmailMessageDto>> OpsAlert(
+        [FromBody] OpsAlertEmailRequest request,
+        CancellationToken cancellationToken)
+        => Ok(await emails.SendOpsAlertAsync(request, cancellationToken));
+
     [HttpPost("templates/staff-overdue-digest")]
     [ProducesResponseType(typeof(EmailMessageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

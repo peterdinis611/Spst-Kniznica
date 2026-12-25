@@ -89,14 +89,15 @@ public sealed class AdminAlertNotifyService(
             var result = await downstream.PostJsonAsync<AlertEmailRequest, AlertEmailResponse>(
                 "Services:EmailService",
                 "http://127.0.0.1:5212",
-                "/api/internal/emails/send",
+                "/api/internal/emails/templates/ops-alert",
                 new AlertEmailRequest
                 {
                     To = recipient,
                     ToName = opts.NotifyName,
                     Subject = subject,
                     BodyText = body,
-                    TemplateKey = "ops-alert",
+                    Reason = reason,
+                    SummaryText = TruncateSummary(snapshot),
                     CorrelationId = $"ops-alert-{fingerprint[..12]}",
                 },
                 cancellationToken,
@@ -189,13 +190,23 @@ public sealed class AdminAlertNotifyService(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    private static string TruncateSummary(AdminAlertsDto snapshot)
+    {
+        var lines = snapshot.Alerts
+            .Take(6)
+            .Select(alert => $"{alert.Severity}: {alert.Title} — {alert.Message}");
+        var text = string.Join("\n", lines);
+        return text.Length <= 4000 ? text : text[..4000];
+    }
+
     private sealed class AlertEmailRequest
     {
         public string To { get; set; } = string.Empty;
         public string? ToName { get; set; }
         public string Subject { get; set; } = string.Empty;
         public string BodyText { get; set; } = string.Empty;
-        public string? TemplateKey { get; set; }
+        public string? Reason { get; set; }
+        public string? SummaryText { get; set; }
         public string? CorrelationId { get; set; }
     }
 

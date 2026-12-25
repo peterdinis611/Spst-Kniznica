@@ -90,6 +90,28 @@ public class HtmlSafetyTests
     }
 
     [Fact]
+    public void IsSafeTrustedEmailDocument_allows_charset_meta_and_tables()
+    {
+        const string html =
+            """
+            <html><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/></head>
+            <body><table><tr><td>Alert</td></tr></table></body></html>
+            """;
+
+        HtmlSafety.IsSafeTrustedEmailDocument(html).Should().BeTrue();
+        HtmlSafety.IsSafeHtmlFragment(html).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("<meta http-equiv=refresh content=0;url=https://evil>")]
+    [InlineData("<html><body><script>alert(1)</script></body></html>")]
+    [InlineData("<table><tr><td onclick=\"alert(1)\">x</td></tr></table>")]
+    public void IsSafeTrustedEmailDocument_rejects_active_content(string html)
+    {
+        HtmlSafety.IsSafeTrustedEmailDocument(html).Should().BeFalse();
+    }
+
+    [Fact]
     public void Encode_escapes_angle_brackets()
     {
         HtmlSafety.Encode("<b>x</b>").Should().Be("&lt;b&gt;x&lt;/b&gt;");

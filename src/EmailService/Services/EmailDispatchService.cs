@@ -94,11 +94,25 @@ public sealed class EmailDispatchService(
                     "BodyHtml contains disallowed active content (script/iframe/event handlers).");
             }
 
-            bodyHtml = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
-            if (string.IsNullOrWhiteSpace(bodyHtml) || !HtmlSafety.IsSafeHtmlFragment(bodyHtml))
+            if (trustServerHtml)
             {
-                throw new ArgumentException(
-                    "BodyHtml contains disallowed active content (script/iframe/event handlers).");
+                // Built-in react-email layout uses tables/meta; sanitizer would flatten it.
+                if (!HtmlSafety.IsSafeTrustedEmailDocument(request.BodyHtml))
+                {
+                    throw new ArgumentException(
+                        "BodyHtml contains disallowed active content (script/iframe/event handlers).");
+                }
+
+                bodyHtml = request.BodyHtml;
+            }
+            else
+            {
+                bodyHtml = HtmlSafety.SanitizeEmailHtml(request.BodyHtml);
+                if (string.IsNullOrWhiteSpace(bodyHtml) || !HtmlSafety.IsSafeHtmlFragment(bodyHtml))
+                {
+                    throw new ArgumentException(
+                        "BodyHtml contains disallowed active content (script/iframe/event handlers).");
+                }
             }
         }
 
@@ -285,6 +299,40 @@ public sealed class EmailDispatchService(
             trustServerHtml: bodyHtml is not null);
     }
 
+    public Task<EmailMessageDto> SendOpsAlertAsync(
+        OpsAlertEmailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var site = (dispatchOptions.Value.PublicSiteUrl ?? "http://localhost:3000").TrimEnd('/');
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Reason"] = string.IsNullOrWhiteSpace(request.Reason)
+                ? "Nastala prevádzková chyba."
+                : request.Reason.Trim(),
+            ["SummaryText"] = string.IsNullOrWhiteSpace(request.SummaryText)
+                ? request.BodyText.Trim()
+                : request.SummaryText.Trim(),
+            ["AlertsUrl"] = $"{site}/admin#/tools/alerts",
+            ["CatalogUrl"] = $"{site}/books",
+            ["MyLibraryUrl"] = $"{site}/admin#/tools/alerts",
+        };
+
+        var bodyHtml = htmlTemplates.TryRender("ops-alert", tokens);
+        return SendAsync(
+            new SendEmailRequest
+            {
+                To = request.To.Trim(),
+                ToName = string.IsNullOrWhiteSpace(request.ToName) ? "Admin" : request.ToName.Trim(),
+                Subject = request.Subject.Trim(),
+                BodyText = request.BodyText.Trim(),
+                BodyHtml = bodyHtml,
+                TemplateKey = "ops-alert",
+                CorrelationId = request.CorrelationId,
+            },
+            cancellationToken,
+            trustServerHtml: bodyHtml is not null);
+    }
+
     private Task<EmailMessageDto> SendTemplatedAsync(
         LoanEmailTemplateRequest request,
         string templateKey,
@@ -406,7 +454,7 @@ public sealed class EmailDispatchService(
 
     private static bool IsKnownLoanTemplate(string? templateKey) => templateKey is
         "loan-borrowed" or "loan-returned" or "loan-due-reminder" or "waitlist-promotion"
-        or "staff-overdue-digest";
+        or "staff-overdue-digest" or "ops-alert";
 
     public async Task<bool> RetryFailedInPlaceAsync(Guid id, CancellationToken cancellationToken = default)
     {

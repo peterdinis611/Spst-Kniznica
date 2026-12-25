@@ -27,7 +27,7 @@ public sealed class LoanEmailHtmlRenderer(IHostEnvironment env, ILogger<LoanEmai
                 StringComparison.Ordinal);
         }
 
-        if (!HtmlSafety.IsSafeHtmlFragment(html))
+        if (!HtmlSafety.IsSafeTrustedEmailDocument(html))
         {
             logger.LogWarning("Rendered template {TemplateKey} failed HTML safety check", templateKey);
             return null;
@@ -50,6 +50,7 @@ public sealed class LoanEmailHtmlRenderer(IHostEnvironment env, ILogger<LoanEmai
             "loan-due-reminder" => "loan-due-reminder.html",
             "waitlist-promotion" => "waitlist-promotion.html",
             "staff-overdue-digest" => "staff-overdue-digest.html",
+            "ops-alert" => "ops-alert.html",
             _ => null,
         };
 

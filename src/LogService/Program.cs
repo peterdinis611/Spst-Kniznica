@@ -41,6 +41,11 @@ try
         options.UseSpstDatabase(builder.Configuration, "logs.db")
             .ConfigureSpstMigrations());
 
+    builder.Services.AddHttpClient(LogService.Services.ErrorAlertNotifier.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+        });
+    builder.Services.AddSingleton<LogService.Services.ErrorAlertNotifier>();
     builder.Services.AddScoped<ApplicationLogService>();
     builder.Services.Configure<RetentionOptions>(builder.Configuration.GetSection(RetentionOptions.SectionName));
     builder.Services.AddHostedService<LogRetentionHostedService>();

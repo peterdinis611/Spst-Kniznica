@@ -69,6 +69,30 @@ public sealed class StaffOverdueDigestRequest
     public DateTimeOffset GeneratedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+public sealed class OpsAlertEmailRequest
+{
+    [Required, EmailAddress, MaxLength(320)]
+    public string To { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string? ToName { get; set; }
+
+    [Required, MaxLength(500)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Required, MaxLength(50_000)]
+    public string BodyText { get; set; } = string.Empty;
+
+    [MaxLength(500)]
+    public string? Reason { get; set; }
+
+    [MaxLength(8_000)]
+    public string? SummaryText { get; set; }
+
+    [MaxLength(100)]
+    public string? CorrelationId { get; set; }
+}
+
 public sealed class EmailMessageDto
 {
     public Guid Id { get; set; }

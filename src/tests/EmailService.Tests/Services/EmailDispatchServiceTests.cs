@@ -267,7 +267,9 @@ public class EmailDispatchServiceTests : IAsyncLifetime
         recent[0].TemplateKey.Should().Be("second");
     }
 
-    private EmailDispatchService CreateSut(EmailDispatchOptions dispatch) =>
+    private EmailDispatchService CreateSut(
+        EmailDispatchOptions dispatch,
+        string? contentRoot = null) =>
         new(
             _db,
             _transport,
@@ -280,10 +282,27 @@ public class EmailDispatchServiceTests : IAsyncLifetime
             }),
             Microsoft.Extensions.Options.Options.Create(dispatch),
             new LoanEmailHtmlRenderer(
-                new TestHostEnvironment(),
+                new TestHostEnvironment { ContentRootPath = contentRoot ?? Path.GetTempPath() },
                 NullLogger<LoanEmailHtmlRenderer>.Instance),
             _audit,
             NullLogger<EmailDispatchService>.Instance);
+
+    private static string? FindEmailTemplatesDir()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "EmailService");
+            if (File.Exists(Path.Combine(candidate, "Templates", "ops-alert.html")))
+            {
+                return candidate;
+            }
+
+            dir = dir.Parent;
+        }
+
+        return null;
+    }
 
     private sealed class TestHostEnvironment : IHostEnvironment
     {
@@ -304,6 +323,60 @@ public class EmailDispatchServiceTests : IAsyncLifetime
 
         await act.Should().ThrowAsync<ArgumentException>()
             .WithMessage("*BodyHtml*");
+    }
+
+    [Fact]
+    public async Task SendOpsAlertAsync_persists_ops_alert_template()
+    {
+        var dto = await _sut.SendOpsAlertAsync(new OpsAlertEmailRequest
+        {
+            To = "admin@spst.sk",
+            ToName = "Admin",
+            Subject = "[SPST] Prevádzkový alert",
+            BodyText = "Ahoj admin,\n\nNastala chyba.",
+            Reason = "Pribudol alert logs.errors.",
+            SummaryText = "warning: Chybové záznamy v logoch",
+            CorrelationId = "ops-alert-test",
+        });
+
+        dto.TemplateKey.Should().Be("ops-alert");
+        dto.ToAddress.Should().Be("admin@spst.sk");
+        dto.Status.Should().Be(EmailDeliveryStatus.LoggedOnly);
+    }
+
+    [Fact]
+    public async Task SendOpsAlertAsync_keeps_trusted_html_layout_when_templates_exist()
+    {
+        var templates = FindEmailTemplatesDir();
+        templates.Should().NotBeNull("ops-alert.html must be built into EmailService/Templates");
+
+        _sut = CreateSut(
+            new EmailDispatchOptions
+            {
+                RequireTemplateKeyForRawSend = true,
+                MaxSendsPerMinute = 30,
+                AllowedRecipientDomains = ["spst.sk"],
+            },
+            templates);
+
+        var dto = await _sut.SendOpsAlertAsync(new OpsAlertEmailRequest
+        {
+            To = "admin@spst.sk",
+            ToName = "Admin",
+            Subject = "[SPST] Prevádzkový alert",
+            BodyText = "Ahoj admin,\n\nNastala chyba.",
+            Reason = "Pribudol alert logs.errors.",
+            SummaryText = "warning: Chybové záznamy v logoch",
+            CorrelationId = "ops-alert-html",
+        });
+
+        dto.TemplateKey.Should().Be("ops-alert");
+        var stored = await _db.Messages.SingleAsync(x => x.CorrelationId == "ops-alert-html");
+        stored.BodyHtml.Should().NotBeNullOrWhiteSpace();
+        stored.BodyHtml.Should().Contain("Automatické upozornenie na chybu");
+        stored.BodyHtml.Should().Contain("Pribudol alert logs.errors.");
+        stored.BodyHtml.Should().NotContain("{{Reason}}");
+        stored.BodyHtml.Should().Contain("<table");
     }
 
     [Fact]

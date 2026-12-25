@@ -140,7 +140,7 @@ function NotifyStatus({ notify }: { notify: AdminAlertNotify }) {
     <ToolCard title="Upozornenie adminovi">
       <p className="text-sm text-ink">
         {notify.enabled
-          ? `Pri novom alebo rozvinutom probléme ide e-mail na ${recipients}.`
+          ? `Pri chybe (služba, log Error/Fatal, pád adminu alebo webu) ide e-mail na ${recipients}.`
           : "Automatický e-mail adminovi je vypnutý."}
       </p>
       <p className="mt-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">

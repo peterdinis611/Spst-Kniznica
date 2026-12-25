@@ -143,6 +143,21 @@ public static partial class HtmlSafety
     }
 
     /// <summary>
+    /// Built-in react-email documents include charset <c>meta</c> tags. Those are
+    /// allowed; refresh/redirect meta and other active content stay blocked.
+    /// </summary>
+    public static bool IsSafeTrustedEmailDocument(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return true;
+        }
+
+        var withoutSafeMeta = SafeEmailMetaRegex().Replace(html, string.Empty);
+        return !DangerousHtmlRegex().IsMatch(withoutSafeMeta);
+    }
+
+    /// <summary>
     /// Strip active content from email HTML (scripts, event handlers, dangerous URIs)
     /// while keeping TipTap-safe tags/attrs and <c>{{Token}}</c> href placeholders.
     /// </summary>
@@ -231,6 +246,11 @@ public static partial class HtmlSafety
         @"<script\b|</script\b|javascript:|data\s*:|vbscript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|<link\b|<meta\b|<base\b|<form\b|<input\b|<button\b|<textarea\b|<select\b|<style\b|</style\b|\bon\w+\s*=|expression\s*\(",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DangerousHtmlRegex();
+
+    [GeneratedRegex(
+        @"<meta\b(?![^>]*\bhttp-equiv\s*=\s*[""']?refresh)[^>]*/?>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SafeEmailMetaRegex();
 
     [GeneratedRegex(
         @"href\s*=\s*([""'])\{\{([A-Za-z][A-Za-z0-9]{0,40})\}\}\1",

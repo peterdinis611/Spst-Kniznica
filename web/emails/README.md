@@ -20,7 +20,9 @@ Po úprave šablóny vždy spusti `emails:build` a commituj vygenerované HTML (
 | `LoanReturned` | Vrátenie knihy |
 | `LoanDueReminder` | Pripomienka termínu |
 | `WaitlistReady` | Waitlist → rezervácia ready |
+| `StaffOverdueDigest` | Týždenný digest pre personál |
+| `OpsAlert` | Automatický e-mail adminovi pri prevádzkovej chybe |
 
 ## Tokeny
 
-`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`
+`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`, `Reason`, `SummaryText`, `AlertsUrl`

@@ -13,6 +13,7 @@ import { createElement, type ComponentType } from "react";
 import LoanBorrowed from "./LoanBorrowed";
 import LoanDueReminder from "./LoanDueReminder";
 import LoanReturned from "./LoanReturned";
+import OpsAlert from "./OpsAlert";
 import StaffOverdueDigest from "./StaffOverdueDigest";
 import WaitlistReady from "./WaitlistReady";
 
@@ -48,6 +49,10 @@ const templates: { file: string; Component: ComponentType }[] = [
   {
     file: "staff-overdue-digest.html",
     Component: asComponent(StaffOverdueDigest, "StaffOverdueDigest"),
+  },
+  {
+    file: "ops-alert.html",
+    Component: asComponent(OpsAlert, "OpsAlert"),
   },
 ];
 

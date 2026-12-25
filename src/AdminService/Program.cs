@@ -61,6 +61,7 @@ try
     builder.Services.Configure<AdminService.Options.AlertNotifyOptions>(
         builder.Configuration.GetSection(AdminService.Options.AlertNotifyOptions.SectionName));
     builder.Services.AddSingleton<AdminService.Services.AdminAlertNotifyService>();
+    builder.Services.AddSingleton<AdminService.Services.AdminClientErrorService>();
     builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AdminDbContext>("database");

@@ -12,7 +12,7 @@ public sealed class AdminAlertNotifyHostedService(
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
         }
         catch (OperationCanceledException)
         {

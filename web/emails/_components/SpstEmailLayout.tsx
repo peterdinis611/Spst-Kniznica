@@ -26,6 +26,7 @@ type SpstEmailLayoutProps = {
   children: ReactNode;
   catalogUrl?: string;
   myLibraryUrl?: string;
+  secondaryLabel?: string;
 };
 
 /** Editorial school-library chrome — web-safe type, no scripts. */
@@ -34,6 +35,7 @@ export function SpstEmailLayout({
   children,
   catalogUrl = "{{CatalogUrl}}",
   myLibraryUrl = "{{MyLibraryUrl}}",
+  secondaryLabel = "Moja knižnica",
 }: SpstEmailLayoutProps) {
   return (
     <Html lang="sk">
@@ -54,7 +56,7 @@ export function SpstEmailLayout({
               </Link>
               {" · "}
               <Link href={myLibraryUrl} style={footerLink}>
-                Moja knižnica
+                {secondaryLabel}
               </Link>
             </Text>
             <Text style={footerMute}>

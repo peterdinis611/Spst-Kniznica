@@ -11,7 +11,9 @@ namespace LogService.Controllers;
 [Route("api/internal/logs")]
 [Produces("application/json")]
 [Authorize(Policy = AuthPolicies.InternalService)]
-public class InternalLogsController(ApplicationLogService logs) : ControllerBase
+public class InternalLogsController(
+    ApplicationLogService logs,
+    ErrorAlertNotifier errorAlerts) : ControllerBase
 {
     [HttpGet("stats")]
     [ProducesResponseType(typeof(ApplicationLogStatsDto), StatusCodes.Status200OK)]
@@ -44,6 +46,7 @@ public class InternalLogsController(ApplicationLogService logs) : ControllerBase
         }
 
         await logs.IngestBatchAsync(request, cancellationToken);
+        errorAlerts.RequestEvaluateIfNeeded(request.Entries.Select(entry => entry.Level));
         return NoContent();
     }
 }
