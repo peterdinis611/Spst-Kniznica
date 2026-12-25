@@ -29,19 +29,37 @@ async function cacheKey(sealed: string): Promise<string> {
   ).join("");
 }
 
-export async function resolveSessionIdentity(
-  request: NextRequest,
-): Promise<SessionIdentity | null> {
-  const sealed = request.cookies.get(SESSION_COOKIE)?.value?.trim();
-  if (!sealed) return null;
+export function readSealedSessionCookie(cookieHeader: string | null): string | null {
+  if (!cookieHeader) return null;
+  const match = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find(
+      (part) =>
+        part.startsWith(`${SESSION_COOKIE}=`) &&
+        part.length > SESSION_COOKIE.length + 1,
+    );
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match.slice(SESSION_COOKIE.length + 1)).trim() || null;
+  } catch {
+    return null;
+  }
+}
 
-  const key = await cacheKey(sealed);
+export async function resolveSessionIdentityFromSealed(
+  sealed: string | null | undefined,
+): Promise<SessionIdentity | null> {
+  const value = sealed?.trim();
+  if (!value) return null;
+
+  const key = await cacheKey(value);
   const cached = identityCache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     return cached.identity;
   }
 
-  const token = await unsealAccessToken(sealed);
+  const token = await unsealAccessToken(value);
   if (!token) return null;
 
   if (token === DEV_SESSION_PLACEHOLDER) {
@@ -82,4 +100,19 @@ export async function resolveSessionIdentity(
   } catch {
     return null;
   }
+}
+
+export async function resolveSessionIdentity(
+  request: NextRequest,
+): Promise<SessionIdentity | null> {
+  const sealed = request.cookies.get(SESSION_COOKIE)?.value?.trim();
+  return resolveSessionIdentityFromSealed(sealed);
+}
+
+export async function resolveSessionIdentityFromRequest(
+  request: Request,
+): Promise<SessionIdentity | null> {
+  return resolveSessionIdentityFromSealed(
+    readSealedSessionCookie(request.headers.get("cookie")),
+  );
 }

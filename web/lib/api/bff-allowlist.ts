@@ -18,7 +18,7 @@ export const BFF_ALLOWED_PREFIXES = [
 ] as const;
 
 /**
- * Prefixes meant for staff tooling only. The BFF requires a session cookie for these
+ * Prefixes meant for staff tooling only. The BFF requires a staff session cookie
  * (not a browser-supplied Bearer); the API remains the source of truth for roles.
  * `api/bookings` is intentionally excluded — readers use it for their own loans.
  */
@@ -31,6 +31,7 @@ export const BFF_STAFF_ONLY_PREFIXES = [
   "api/orders",
   "api/emails",
   "api/gateway",
+  "api/relations/summary",
 ] as const;
 
 /**

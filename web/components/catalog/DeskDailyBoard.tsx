@@ -143,15 +143,12 @@ export function DeskDailyBoard() {
   }
 
   async function downloadCsv() {
-    const accessToken = await resolveActionAccessToken({
+    await resolveActionAccessToken({
       entraEnabled,
       getAccessToken,
     });
     const response = await fetch(apiUrl("/api/bookings/desk/daily.csv"), {
       credentials: "same-origin",
-      headers: accessToken
-        ? { Authorization: `Bearer ${accessToken}` }
-        : undefined,
     });
     if (!response.ok) {
       setError(`CSV export zlyhal (${response.status})`);

@@ -95,11 +95,13 @@ async function readErrorMessage(
   if (!text) return fallback;
 
   const body = parseProblemDetails(text);
-  if (body) {
-    return sanitizeErrorText(messageFromProblemDetails(body, fallback));
-  }
-
-  return sanitizeErrorText(text);
+  const detail = body
+    ? sanitizeErrorText(messageFromProblemDetails(body, fallback))
+    : sanitizeErrorText(text);
+  if (!detail) return fallback;
+  // Keep the status in the message so RSC error boundaries can classify 429 vs 500.
+  if (detail.includes(`API ${response.status}`)) return detail;
+  return `API ${response.status}: ${detail}`;
 }
 
 async function parseJson<T>(response: Response, path: string): Promise<T> {

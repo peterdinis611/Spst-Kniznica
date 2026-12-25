@@ -103,14 +103,20 @@ else
   fi
 fi
 
-if [[ "${TURNSTILE_ENABLED:-}" != "true" && "${TURNSTILE_ENABLED:-}" != "1" && "${Turnstile__Enabled:-}" != "true" ]]; then
-  echo "  · tip: Turnstile not enabled — set TURNSTILE_ENABLED=true + secrets for login bot resistance"
+if [[ "${Entra__Enabled:-}" != "true" ]]; then
+  fail "Entra__Enabled must be true for Production deploy"
+elif [[ -z "${Entra__TenantId:-}" || -z "${Entra__ClientId:-}" ]]; then
+  fail "Entra__TenantId and Entra__ClientId are required"
 else
-  if [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
-    fail "Turnstile enabled but site/secret key missing"
-  else
-    ok "Turnstile enabled"
-  fi
+  ok "Entra enabled"
+fi
+
+if [[ "${TURNSTILE_ENABLED:-}" != "true" && "${TURNSTILE_ENABLED:-}" != "1" && "${Turnstile__Enabled:-}" != "true" ]]; then
+  fail "Turnstile must be enabled for Production deploy (TURNSTILE_ENABLED / Turnstile__Enabled)"
+elif [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
+  fail "Turnstile enabled but site/secret key missing"
+else
+  ok "Turnstile enabled"
 fi
 
 if [[ "${InternalApi__AllowInsecureDefaultKey:-false}" == "true" ]]; then
@@ -153,6 +159,79 @@ if [[ "${Smtp__Enabled:-false}" != "true" ]]; then
 else
   ok "Smtp__Enabled=true"
 fi
+
+if [[ "${Smtp__UseSsl:-false}" != "true" && "${Smtp__UseSsl:-}" != "1" ]]; then
+  fail "Smtp__UseSsl must be true (STARTTLS) for Production deploy"
+else
+  ok "Smtp__UseSsl=true"
+fi
+
+BACKUP_KEY="${SPST_BACKUP_KEY:-${BACKUP_ENCRYPTION_KEY:-}}"
+if [[ ${#BACKUP_KEY} -lt 16 ]]; then
+  fail "SPST_BACKUP_KEY must be set (≥16) so Postgres dumps are encrypted"
+else
+  ok "Postgres backup encryption key set"
+fi
+
+# NotifyEmails must be deliverable under EmailDispatch allowed domains.
+allowed_domains=()
+idx=0
+while true; do
+  var="EmailDispatch__AllowedRecipientDomains__${idx}"
+  val="${!var:-}"
+  [[ -z "$val" ]] && break
+  allowed_domains+=("$val")
+  idx=$((idx + 1))
+done
+if [[ ${#allowed_domains[@]} -eq 0 ]]; then
+  fail "EmailDispatch__AllowedRecipientDomains__0 must be set"
+else
+  notify_idx=0
+  notify_ok=1
+  while true; do
+    nvar="Alerts__NotifyEmails__${notify_idx}"
+    nemail="${!nvar:-}"
+    [[ -z "$nemail" ]] && break
+    domain="${nemail##*@}"
+    match=0
+    for allowed in "${allowed_domains[@]}"; do
+      if [[ "$(printf '%s' "$domain" | tr '[:upper:]' '[:lower:]')" == "$(printf '%s' "$allowed" | tr '[:upper:]' '[:lower:]')" ]]; then
+        match=1
+        break
+      fi
+    done
+    if [[ "$match" -eq 0 ]]; then
+      fail "Alerts__NotifyEmails__${notify_idx}=$nemail is outside AllowedRecipientDomains"
+      notify_ok=0
+    fi
+    notify_idx=$((notify_idx + 1))
+  done
+  if [[ "$notify_idx" -eq 0 ]]; then
+    fail "Alerts__NotifyEmails__0 must be set for ops alerts"
+  elif [[ "$notify_ok" -eq 1 ]]; then
+    ok "NotifyEmails match AllowedRecipientDomains"
+  fi
+fi
+
+# If the stack is already listening, refuse public binds on app ports (Caddy owns 80/443).
+check_loopback_listen() {
+  local port="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    if lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | grep -Eq '\*:|0\.0\.0\.0:|\[::\]:'; then
+      fail "port $port is listening on a public bind — keep app ports on 127.0.0.1 (firewall 80/443 only)"
+      return
+    fi
+  elif command -v ss >/dev/null 2>&1; then
+    if ss -lnt 2>/dev/null | grep -E ":${port}\\b" | grep -Eq '0\.0\.0\.0:|\[::\]:|\*:'; then
+      fail "port $port is listening on a public bind — keep app ports on 127.0.0.1 (firewall 80/443 only)"
+      return
+    fi
+  fi
+}
+for port in 3000 5200 5203 5204 5205 5206 5207 5208 5209 5210 5211 5212 5213 5214; do
+  check_loopback_listen "$port"
+done
+ok "App ports stay off public binds when listening (or stack is down)"
 
 TEMPLATES="$ROOT/src/EmailService/Templates"
 for f in loan-borrowed.html loan-returned.html loan-due-reminder.html waitlist-promotion.html; do

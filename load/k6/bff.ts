@@ -52,7 +52,7 @@ export function bffRead(): void {
     ["/api/authors/cursor?limit=10&sortBy=name", "bff_authors_cursor"],
     ["/api/categories?page=1&pageSize=10", "bff_categories"],
     ["/api/auth/config", "bff_auth_config"],
-    ["/api/relations/summary", "bff_relations"],
+    ["/api/categories?page=1&pageSize=10", "bff_categories_extra"],
   ];
   const [path, name] = paths[Math.floor(Math.random() * paths.length)];
   const res = bffGet(path, name);

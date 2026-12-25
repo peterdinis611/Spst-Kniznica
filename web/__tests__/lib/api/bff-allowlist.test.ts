@@ -77,6 +77,7 @@ describe("isBffStaffOnlyPath", () => {
       "api/books/labels",
       "api/books/import",
       "api/books/11111111-1111-1111-1111-111111111111/copies/22222222-2222-2222-2222-222222222222",
+      "api/relations/summary",
     ]) {
       expect(isBffStaffOnlyPath(path)).toBe(true);
     }

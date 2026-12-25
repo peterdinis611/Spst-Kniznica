@@ -393,7 +393,7 @@ public class BooksController(
         [FromForm] string? turnstileToken,
         CancellationToken cancellationToken)
     {
-        if (!IsValidUpload(file, ".csv", ".xml", ".xlsx"))
+        if (!await IsValidUploadAsync(file, cancellationToken, ".csv", ".xml", ".xlsx"))
         {
             return InvalidFile(".csv, .xml or .xlsx");
         }
@@ -436,7 +436,7 @@ public class BooksController(
         [FromForm] string? turnstileToken,
         CancellationToken cancellationToken)
     {
-        if (!IsValidUpload(file, ".csv"))
+        if (!await IsValidUploadAsync(file, cancellationToken, ".csv"))
         {
             return InvalidFile(".csv");
         }
@@ -480,7 +480,7 @@ public class BooksController(
         [FromForm] string? turnstileToken,
         CancellationToken cancellationToken)
     {
-        if (!IsValidUpload(file, ".xml"))
+        if (!await IsValidUploadAsync(file, cancellationToken, ".xml"))
         {
             return InvalidFile(".xml");
         }
@@ -525,7 +525,10 @@ public class BooksController(
         }
     }
 
-    private static bool IsValidUpload(IFormFile? file, params string[] allowedExtensions)
+    private static async Task<bool> IsValidUploadAsync(
+        IFormFile? file,
+        CancellationToken cancellationToken,
+        params string[] allowedExtensions)
     {
         if (file is null || file.Length <= 0)
         {
@@ -539,8 +542,12 @@ public class BooksController(
 
         var name = file.FileName ?? string.Empty;
         var ext = Path.GetExtension(name);
-        return allowedExtensions.Any(a =>
-            ext.Equals(a, StringComparison.OrdinalIgnoreCase));
+        if (!allowedExtensions.Any(a => ext.Equals(a, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return await BookUploadContent.MatchesExtensionAsync(file, ext, cancellationToken);
     }
 
     private BadRequestObjectResult InvalidFile(string formats)

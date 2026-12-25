@@ -66,6 +66,15 @@ try
         }
     }
 
+    if (smtpEnabled && builder.Environment.IsProduction())
+    {
+        if (!builder.Configuration.GetValue("Smtp:UseSsl", false))
+        {
+            throw new InvalidOperationException(
+                "Smtp:UseSsl must be true in Production (STARTTLS).");
+        }
+    }
+
     if (smtpEnabled)
     {
         builder.Services.AddSingleton<IEmailTransport, SmtpEmailTransport>();

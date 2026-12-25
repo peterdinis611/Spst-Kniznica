@@ -26,7 +26,7 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 ## Záloha
 
 ```bash
-./scripts/pg-backup.sh
+SPST_BACKUP_KEY=… ./scripts/pg-backup.sh
 ./scripts/pg-restore.sh .backups/pg-YYYYMMDD-HHMMSS
 ```
 

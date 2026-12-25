@@ -80,8 +80,8 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 ## Frontend (Next.js)
 
 - **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`), `/admin`, `/login`, status pages  
-- **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
-- **Auth cookie:** `spst_at` HttpOnly; BFF pridá `Authorization: Bearer`  
+- **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`; staff cesty padajú closed bez staff cookie (401/403)  
+- **Auth cookie:** HttpOnly `spst_sid` / `__Host-spst_sid`; BFF po logine berie len cookie, nie browser `Authorization`  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
 - **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, retencia, dohľadanie knihy)  
 - **Pult `/bookings`:** história čitateľa (`/api/bookings/history`) a triedy (`/history/class`)  
@@ -142,7 +142,7 @@ In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/
 
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
-AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → `POST /api/admin/client-errors`.  
+AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails` musí sedieť s `EmailDispatch:AllowedRecipientDomains`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → Admin `POST /api/admin/client-errors` s `X-Internal-Api-Key`.  
 Admin UI: `/admin#/tools/alerts`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 
 ### Checkout / return
@@ -193,7 +193,7 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 |--------|-----|
 | `./start.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
 | `./scripts/status.sh` | Health snapshot |
-| `./scripts/backup-sqlite.sh` / `pg-backup.sh` | Backups |
+| `./scripts/backup-sqlite.sh` / `pg-backup.sh` | Backups (`pg-backup.sh` šifruje dumpy cez `SPST_BACKUP_KEY`) |
 | `./scripts/sqlite-to-postgres.sh` | ETL |
 | `./scripts/check-production-*.sh` | Prod gates |
 
@@ -219,7 +219,7 @@ Perf note: do **not** put `await connection()` in root `layout.tsx` — it force
 
 ## Invariants (do not break casually)
 
-1. **BFF never proxies `api/internal`.**  
+1. **BFF never proxies `api/internal`.** Staff BFF prefixes require a staff session; cookie is the only browser credential after login.  
 2. **Loan lifecycle must not fail on email/SMTP** (notifications are fail-open).  
 3. **Production:** Postgres + Redis require + metrics key + email template key for raw send.  
 4. **DB-per-service** — žiadny shared schema medzi Book a Booking.  

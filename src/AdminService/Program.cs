@@ -63,6 +63,36 @@ try
     builder.Services.AddSingleton<AdminService.Services.AdminAlertNotifyService>();
     builder.Services.AddSingleton<AdminService.Services.AdminClientErrorService>();
     builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
+
+    var alerts = builder.Configuration.GetSection(AdminService.Options.AlertNotifyOptions.SectionName)
+        .Get<AdminService.Options.AlertNotifyOptions>() ?? new AdminService.Options.AlertNotifyOptions();
+    var allowedDomains = builder.Configuration.GetSection("EmailDispatch:AllowedRecipientDomains").Get<string[]>()
+        ?? [];
+    if (builder.Environment.IsProduction() && alerts.NotifyEnabled)
+    {
+        if (allowedDomains.Length == 0)
+        {
+            throw new InvalidOperationException(
+                "EmailDispatch:AllowedRecipientDomains must be set so Alerts:NotifyEmails can be validated.");
+        }
+
+        foreach (var raw in alerts.NotifyEmails ?? [])
+        {
+            var email = raw.Trim();
+            var at = email.LastIndexOf('@');
+            if (at <= 0 || at == email.Length - 1)
+            {
+                throw new InvalidOperationException($"Alerts:NotifyEmails contains an invalid address '{email}'.");
+            }
+
+            var domain = email[(at + 1)..];
+            if (!allowedDomains.Any(d => domain.Equals(d.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException(
+                    $"Alerts:NotifyEmails '{email}' is outside EmailDispatch:AllowedRecipientDomains.");
+            }
+        }
+    }
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AdminDbContext>("database");
 

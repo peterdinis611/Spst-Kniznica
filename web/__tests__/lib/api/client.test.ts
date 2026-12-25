@@ -131,6 +131,32 @@ describe("apiGet", () => {
     );
   });
 
+  it("keeps 429 status in the error message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            title: "Too Many Requests",
+            detail: "Prekročený limit požiadaviek. Skús to o chvíľu znova.",
+            status: 429,
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    await expect(
+      apiGet("/api/books", undefined, undefined, { skipStatusRedirect: true }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof ApiHttpError &&
+        err.status === 429 &&
+        err.message.includes("API 429") &&
+        /prekročený limit/i.test(err.message),
+    );
+  });
+
   it("maps network failures to 502 Slovak error", async () => {
     vi.stubGlobal(
       "fetch",

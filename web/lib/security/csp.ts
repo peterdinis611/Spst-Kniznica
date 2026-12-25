@@ -5,6 +5,8 @@
  * Next.js documents that Partial Prerendering cannot carry a per-request nonce on the
  * static shell. SRI hashes external bundles; inline Next hydration + next-themes scripts
  * still need a script exception until hashes can be emitted for those payloads.
+ * Dropping `'unsafe-inline'` from the enforcing policy would blank Cache Components
+ * shells; the stricter Report-Only policy stays on so violations remain visible.
  *
  * Enforce therefore keeps:
  *  - script-src-attr 'none'  → blocks onclick/onerror XSS
