@@ -1,5 +1,6 @@
 import type { Decorator } from "@storybook/nextjs-vite";
 import type { ReactNode } from "react";
+import { FormProvider, useForm } from "react-hook-form";
 import {
   Admin,
   RecordContextProvider,
@@ -65,4 +66,23 @@ export function withAdminRecord(record: RaRecord): Decorator {
     );
   }
   return AdminRecordDecorator;
+}
+
+/** react-admin + RHF shell for ISBN / Wikidata lookup buttons. */
+export function withAdminForm(
+  defaultValues: Record<string, unknown> = {},
+): Decorator {
+  function AdminFormDecorator(Story: Parameters<Decorator>[0]) {
+    const methods = useForm({ defaultValues });
+    return (
+      <AdminStoryShell>
+        <FormProvider {...methods}>
+          <div className="p-6">
+            <Story />
+          </div>
+        </FormProvider>
+      </AdminStoryShell>
+    );
+  }
+  return AdminFormDecorator;
 }

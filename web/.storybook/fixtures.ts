@@ -2,7 +2,9 @@ import type { CarouselBook, CatalogAuthor, CatalogBook, CatalogCategory } from "
 import type { AuthUser } from "@/lib/auth/types";
 import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
 import type { AdminOverview } from "@/lib/admin/ops";
+import type { AdminAlertOverview } from "@/lib/admin/staff-ops";
 import type { DeskBooking, FavoriteBook } from "@/lib/bookings";
+import type { ReaderCalendar } from "@/lib/bookings/calendar";
 import { BOOKING_STATUS } from "@/lib/bookings/status";
 
 export const guestUser: AuthUser | null = null;
@@ -471,4 +473,126 @@ export const adminBookStockEmpty = {
   id: "book-process",
   availableCopies: 0,
   totalCopies: 2,
+};
+
+function isoAtNoon(offsetDays: number): string {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + offsetDays);
+  return date.toISOString();
+}
+
+const pickupSoon = isoAtNoon(1);
+const dueInTwoDays = isoAtNoon(2);
+const dueToday = isoAtNoon(0);
+const overdueThreeDays = isoAtNoon(-3);
+
+export const sampleReaderCalendar: ReaderCalendar = {
+  openCount: 3,
+  borrowedCount: 2,
+  reservedCount: 1,
+  overdueCount: 1,
+  items: [
+    {
+      id: "cal-reserved",
+      bookId: "book-1984",
+      bookTitle: "1984",
+      bookAuthor: "George Orwell",
+      status: BOOKING_STATUS.reserved,
+      dueDate: dueInTwoDays,
+      reservedAt: isoAtNoon(-1),
+      borrowedAt: null,
+      pickupBy: pickupSoon,
+      renewalCount: 0,
+      canRenew: false,
+    },
+    {
+      id: "cal-active",
+      bookId: "book-prince",
+      bookTitle: "Malý princ",
+      bookAuthor: "Antoine de Saint-Exupéry",
+      status: BOOKING_STATUS.active,
+      dueDate: dueToday,
+      reservedAt: isoAtNoon(-10),
+      borrowedAt: isoAtNoon(-8),
+      pickupBy: null,
+      renewalCount: 0,
+      canRenew: true,
+    },
+    {
+      id: "cal-overdue",
+      bookId: "book-process",
+      bookTitle: "Process",
+      bookAuthor: "Franz Kafka",
+      status: BOOKING_STATUS.overdue,
+      dueDate: overdueThreeDays,
+      reservedAt: isoAtNoon(-20),
+      borrowedAt: isoAtNoon(-18),
+      pickupBy: null,
+      renewalCount: 1,
+      canRenew: false,
+    },
+  ],
+};
+
+export const emptyReaderCalendar: ReaderCalendar = {
+  openCount: 0,
+  borrowedCount: 0,
+  reservedCount: 0,
+  overdueCount: 0,
+  items: [],
+};
+
+function hourAgo(hours: number): string {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+}
+
+export const sampleAlertOverview: AdminAlertOverview = {
+  healthyCount: 8,
+  unhealthyCount: 1,
+  emailsAvailable: true,
+  smtpEnabled: true,
+  emailHost: "smtp.spst.sk",
+  emailPort: 587,
+  emailRecentCount: 24,
+  failedEmailCount: 1,
+  logsAvailable: true,
+  logTotal: 1820,
+  logLast24Hours: 96,
+  errorsLast24Hours: 7,
+  logErrorWarningThreshold: 5,
+  logErrorCriticalThreshold: 20,
+  diskName: "/",
+  diskFreeRatio: 0.42,
+  diskFreeBytes: 42_000_000_000,
+  diskTotalBytes: 100_000_000_000,
+  minFreeDiskRatio: 0.15,
+  criticalFreeDiskRatio: 0.08,
+  errorsByHour: Array.from({ length: 12 }, (_, index) => ({
+    label: `${String(index * 2).padStart(2, "0")}:00`,
+    at: hourAgo(24 - index * 2),
+    count: index === 4 || index === 9 ? 3 : index % 3 === 0 ? 1 : 0,
+  })),
+  errorsBySource: [
+    { label: "BookService", count: 4 },
+    { label: "Gateway", count: 2 },
+    { label: "EmailService", count: 1 },
+  ],
+};
+
+export const sampleAlertOverviewDiskCritical: AdminAlertOverview = {
+  ...sampleAlertOverview,
+  diskFreeRatio: 0.05,
+  diskFreeBytes: 5_000_000_000,
+  errorsLast24Hours: 28,
+};
+
+export const sampleAlertOverviewNoDisk: AdminAlertOverview = {
+  ...sampleAlertOverview,
+  diskName: null,
+  diskFreeRatio: null,
+  diskFreeBytes: null,
+  diskTotalBytes: null,
+  errorsByHour: [],
+  errorsBySource: [],
 };
