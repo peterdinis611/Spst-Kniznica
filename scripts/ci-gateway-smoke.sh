@@ -10,7 +10,8 @@ curl -fsS --max-time 3 "${BASE}/health" >/dev/null
 echo "  ✓ live"
 
 echo "==> Gateway ready ${BASE}/health/ready"
-if curl -fsS --max-time 5 "${BASE}/health/ready" >/dev/null; then
+# Ready probes every downstream (2s each, in parallel). Degraded catalog is still HTTP 200.
+if curl -fsS --max-time 15 "${BASE}/health/ready" >/dev/null; then
   echo "  ✓ ready (book + booking)"
 else
   echo "  ✗ ready failed — BookService or BookingService not healthy"
@@ -18,7 +19,7 @@ else
 fi
 
 echo "==> Gateway metrics ${BASE}/metrics"
-if curl -fsS --max-time 5 "${BASE}/metrics" >/dev/null; then
+if curl -fsS --max-time 8 "${BASE}/metrics" >/dev/null; then
   echo "  ✓ metrics"
 else
   echo "  ✗ metrics missing"

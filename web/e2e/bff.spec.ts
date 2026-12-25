@@ -44,6 +44,18 @@ test.describe("Next BFF allowlist", () => {
     expect(body.detail).toMatch(/vyžaduje prihlásenie/i);
   });
 
+  test("staff path ignores a browser Authorization header without cookie", async ({
+    request,
+  }) => {
+    const res = await request.get("/api/bff/api/admin/dashboard", {
+      timeout: 15_000,
+      headers: { Authorization: "Bearer forged-e2e-token" },
+    });
+    expect(res.status()).toBe(401);
+    const body = await res.json();
+    expect(body.detail).toMatch(/vyžaduje prihlásenie/i);
+  });
+
   test("public catalog GET is proxied or 502 when gateway is down", async ({
     request,
   }) => {

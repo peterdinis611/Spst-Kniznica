@@ -219,11 +219,19 @@ GitHub Actions (`.github/workflows/ci.yml`) na `push` / PR:
 
 - **Hardening** — Production overlay gate + secrets script (soft v Development)
 - **Backend** — restore, build, test (.NET 10)
-- **Frontend** — `npm ci`, typecheck, lint, vitest
-- **E2E** — Playwright Next-only (bez gateway)
-- **Stack smoke** — Book + Booking + Gateway + Redis + **Postgres**
+- **Frontend** — `npm ci`, typecheck, lint, vitest, **production build** + `next start` smoke
+- **E2E** — Playwright Next-only (verejné stránky, BFF, ops, admin lookup shell)
+- **Stack smoke** — Author + Category + Book + Booking + Auth + Gateway + Redis + **Postgres**, curl API smoke + k6
 - **Gateway API smoke** — `workflow_dispatch` s `gateway_url`
 - **Load smoke (k6)** — `workflow_dispatch` s `run_load_smoke=true` + `gateway_url`
+
+Lokálne smoke:
+
+```bash
+./scripts/ci-gateway-smoke.sh
+./scripts/ci-api-smoke.sh          # katalóg + auth + policy (bežiaci gateway)
+cd web && npm run build && ../scripts/ci-next-smoke.sh
+```
 
 ## Licencia / škola
 

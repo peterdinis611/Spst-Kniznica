@@ -19,6 +19,9 @@ on:
         required: false
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -27,8 +30,9 @@ jobs:
   hardening:
     name: Production overlays + secrets script
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Static Production overlay gate
         run: ./scripts/check-production-overlays.sh
@@ -41,14 +45,15 @@ jobs:
   backend:
     name: Backend (.NET)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
 
@@ -64,14 +69,15 @@ jobs:
   frontend:
     name: Frontend (Next.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -89,17 +95,33 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:5200
+          GATEWAY_URL: http://127.0.0.1:5200
+          SPST_SESSION_SECRET: ci-session-secret-at-least-32chars
+        run: npm run build
+
+      - name: Production smoke (next start)
+        working-directory: .
+        env:
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          SPST_SESSION_SECRET: ci-session-secret-at-least-32chars
+        run: ./scripts/ci-next-smoke.sh
+
   e2e:
     name: E2E smoke (Playwright / Next only)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -112,10 +134,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run smoke E2E
-        # Next-only: no gateway/microservices in default CI.
+        # Next-only: gateway specs skip unless PLAYWRIGHT_REQUIRE_GATEWAY=1.
         # Full-stack locally: ./scripts/start-all.sh && PLAYWRIGHT_NO_WEB_SERVER=1 PLAYWRIGHT_REQUIRE_GATEWAY=1 npm run test:e2e
-        # Or workflow_dispatch with gateway_url → gateway-api-smoke job.
-        run: npm run test:e2e -- e2e/smoke.spec.ts e2e/seo-smoke.spec.ts e2e/public-pages.spec.ts e2e/status-pages.spec.ts e2e/admin-shell.spec.ts e2e/security-headers.spec.ts e2e/catalog-filters.spec.ts e2e/catalog-search-url.spec.ts e2e/bff.spec.ts e2e/login-library.spec.ts e2e/catalog-detail.spec.ts e2e/book-lookup.spec.ts
+        run: npm run test:e2e
         env:
           CI: "true"
           PLAYWRIGHT_REQUIRE_GATEWAY: "0"
@@ -125,14 +146,12 @@ jobs:
     name: Gateway API smoke (manual / external stack)
     if: github.event_name == 'workflow_dispatch' && inputs.gateway_url != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Gateway live + ready
-        run: ./scripts/ci-gateway-smoke.sh "${{ inputs.gateway_url }}"
-
-      - name: Gateway metrics endpoint
-        run: curl -fsS --max-time 5 "${{ inputs.gateway_url }}/metrics" | head -c 200
+      - name: Gateway + catalog API smoke
+        run: ./scripts/ci-api-smoke.sh "${{ inputs.gateway_url }}"
 
   load-smoke:
     name: Load smoke (k6 / manual + weekly)
@@ -140,16 +159,12 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.run_load_smoke && inputs.gateway_url != '') ||
       (github.event_name == 'schedule' && vars.GATEWAY_URL != '')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install k6
-        run: |
-          sudo gpg -k
-          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
-          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
-          sudo apt-get update
-          sudo apt-get install -y k6
+        run: ./scripts/ci-install-k6.sh
 
       - name: Resolve gateway URL
         id: gw
@@ -174,8 +189,9 @@ jobs:
         run: ./scripts/load-test.sh authenticated "${{ steps.gw.outputs.url }}"
 
   stack-smoke:
-    name: Stack smoke (Book + Booking + Gateway + Redis + Postgres)
+    name: Stack smoke (catalog + Booking + Gateway + Redis + Postgres)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [backend, hardening]
     services:
       redis:
@@ -201,10 +217,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
 
@@ -219,122 +235,33 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client
-          for db in spst_book spst_booking; do
+          for db in spst_book spst_booking spst_author spst_category spst_auth; do
             psql -h 127.0.0.1 -U spst -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1 \
               || psql -h 127.0.0.1 -U spst -d postgres -c "CREATE DATABASE $db OWNER spst;"
           done
 
-      - name: Start Book / Booking / Gateway
-        working-directory: src
-        env:
-          ASPNETCORE_ENVIRONMENT: Development
-          Database__Provider: PostgreSql
-          Database__Postgres__Host: 127.0.0.1
-          Database__Postgres__Port: "5432"
-          Database__Postgres__Username: spst
-          Database__Postgres__Password: spst
-          Database__Postgres__SslMode: Disable
-          Kafka__Enabled: "false"
-          RabbitMq__Enabled: "false"
-          Cache__Enabled: "true"
-          Cache__ConnectionString: localhost:6379
-          Cache__RequireRedis: "false"
-          Cache__AllowMemoryFallback: "true"
-          RateLimiting__UseRedis: "false"
-          Metrics__RequireKey: "false"
-          InternalApi__SharedKey: spst-dev-internal-key-change-me
-          InternalApi__AllowInsecureDefaultKey: "true"
-          BookService__HttpEventSync: "true"
-          BookService__BaseUrl: http://127.0.0.1:5203
-          Services__BookService: http://127.0.0.1:5203
-          Services__BookingService: http://127.0.0.1:5208
-          Entra__Enabled: "false"
-          SPST_DEV_ADMIN: "1"
-        run: |
-          set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/.run/logs"
-          # DB names come from each service appsettings (spst_book / spst_booking).
-          # Stagger starts so MigrateAsync + fold() DDL do not stampede Postgres.
-          dotnet run --project BookService -c Release --no-build --urls http://127.0.0.1:5203 \
-            >"$GITHUB_WORKSPACE/.run/logs/book.log" 2>&1 &
-          echo $! >"$GITHUB_WORKSPACE/.run/book.pid"
-          for i in $(seq 1 60); do
-            curl -fsS http://127.0.0.1:5203/health >/dev/null 2>&1 && break
-            if ! kill -0 "$(cat "$GITHUB_WORKSPACE/.run/book.pid")" 2>/dev/null; then
-              echo "BookService exited early" >&2
-              tail -n 160 "$GITHUB_WORKSPACE/.run/logs/book.log" || true
-              exit 1
-            fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:5203/health >/dev/null
+      - name: Start catalog stack
+        run: ./scripts/ci-start-stack.sh
 
-          dotnet run --project BookingService -c Release --no-build --urls http://127.0.0.1:5208 \
-            >"$GITHUB_WORKSPACE/.run/logs/booking.log" 2>&1 &
-          echo $! >"$GITHUB_WORKSPACE/.run/booking.pid"
-          for i in $(seq 1 60); do
-            curl -fsS http://127.0.0.1:5208/health >/dev/null 2>&1 && break
-            if ! kill -0 "$(cat "$GITHUB_WORKSPACE/.run/booking.pid")" 2>/dev/null; then
-              echo "BookingService exited early" >&2
-              tail -n 160 "$GITHUB_WORKSPACE/.run/logs/booking.log" || true
-              exit 1
-            fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:5208/health >/dev/null
-
-          dotnet run --project GatewayService -c Release --no-build --urls http://127.0.0.1:5200 \
-            >"$GITHUB_WORKSPACE/.run/logs/gateway.log" 2>&1 &
-          echo $! >"$GITHUB_WORKSPACE/.run/gateway.pid"
-          for i in $(seq 1 45); do
-            if curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1; then
-              echo "services ready"
-              exit 0
-            fi
-            if ! kill -0 "$(cat "$GITHUB_WORKSPACE/.run/gateway.pid")" 2>/dev/null; then
-              echo "GatewayService exited early" >&2
-              tail -n 160 "$GITHUB_WORKSPACE/.run/logs/gateway.log" || true
-              exit 1
-            fi
-            sleep 2
-          done
-          echo "timeout waiting for gateway" >&2
-          tail -n 160 "$GITHUB_WORKSPACE/.run/logs/"*.log || true
-          exit 1
-
-      - name: Gateway smoke
-        run: ./scripts/ci-gateway-smoke.sh http://127.0.0.1:5200
-
-      - name: Prometheus metrics text
-        run: curl -fsS "http://127.0.0.1:5200/metrics?format=prom" | head -n 20
-
-      - name: Booking lendability path (catalog availability)
-        run: |
-          set -euo pipefail
-          # Anonymous catalog list proves BookService↔PG is live
-          curl -fsS "http://127.0.0.1:5200/api/books?page=1&pageSize=1" | head -c 200
-          echo
+      - name: API smoke
+        run: ./scripts/ci-api-smoke.sh http://127.0.0.1:5200
 
       - name: Install k6
-        run: |
-          sudo gpg -k
-          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
-          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq k6
+        run: ./scripts/ci-install-k6.sh
 
-      - name: k6 stack smoke (Book + Booking + Gateway)
+      - name: k6 stack smoke
         env:
           BASE_URL: http://127.0.0.1:5200
           PROFILE: smoke
           TOKEN: ""
         run: ./scripts/load-test.sh stack-smoke http://127.0.0.1:5200
 
+      - name: Dump service logs
+        if: failure()
+        run: |
+          echo "---- CI stack logs ----"
+          tail -n 200 .run/logs/*.log || true
+
       - name: Stop services
         if: always()
-        run: |
-          for f in book booking gateway; do
-            if [[ -f "$GITHUB_WORKSPACE/.run/$f.pid" ]]; then
-              kill "$(cat "$GITHUB_WORKSPACE/.run/$f.pid")" 2>/dev/null || true
-            fi
-          done
+        run: ./scripts/ci-stop-stack.sh

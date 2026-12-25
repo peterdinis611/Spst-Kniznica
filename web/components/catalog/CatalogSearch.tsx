@@ -158,6 +158,7 @@ export function CatalogSearch({
               onValueChange={handleQueryChange}
               placeholder={placeholder}
               autoComplete="off"
+              aria-label="Vyhľadávanie v katalógu"
               className="h-12 rounded-none border-0 bg-transparent pr-3 pl-11 shadow-none focus-visible:ring-0"
             />
           </div>
