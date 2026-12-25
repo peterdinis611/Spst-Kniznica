@@ -67,4 +67,13 @@ test.describe("Next BFF allowlist", () => {
     const body = await res.json();
     expect(body.detail).toMatch(/vyžaduje prihlásenie/i);
   });
+
+  test("relations summary requires a session cookie", async ({ request }) => {
+    const res = await request.get("/api/bff/api/relations/summary", {
+      timeout: 15_000,
+    });
+    expect(res.status()).toBe(401);
+    const body = await res.json();
+    expect(body.detail).toMatch(/vyžaduje prihlásenie/i);
+  });
 });

@@ -104,13 +104,11 @@ else
 fi
 
 if [[ "${TURNSTILE_ENABLED:-}" != "true" && "${TURNSTILE_ENABLED:-}" != "1" && "${Turnstile__Enabled:-}" != "true" ]]; then
-  echo "  · tip: Turnstile not enabled — set TURNSTILE_ENABLED=true + secrets for login bot resistance"
+  fail "Turnstile must be enabled for Production deploy (TURNSTILE_ENABLED / Turnstile__Enabled)"
+elif [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
+  fail "Turnstile enabled but site/secret key missing"
 else
-  if [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
-    fail "Turnstile enabled but site/secret key missing"
-  else
-    ok "Turnstile enabled"
-  fi
+  ok "Turnstile enabled"
 fi
 
 if [[ "${InternalApi__AllowInsecureDefaultKey:-false}" == "true" ]]; then
@@ -153,6 +151,62 @@ if [[ "${Smtp__Enabled:-false}" != "true" ]]; then
 else
   ok "Smtp__Enabled=true"
 fi
+
+if [[ "${Smtp__UseSsl:-false}" != "true" ]]; then
+  fail "Smtp__UseSsl must be true for Production deploy (STARTTLS / TLS)"
+else
+  ok "Smtp__UseSsl=true"
+fi
+
+BACKUP_KEY="${SPST_BACKUP_KEY:-${BACKUP_ENCRYPTION_KEY:-}}"
+if [[ -z "$BACKUP_KEY" || ${#BACKUP_KEY} -lt 32 ]]; then
+  fail "SPST_BACKUP_KEY must be set (≥32) so Postgres dumps are encrypted"
+elif [[ -n "${Database__Postgres__Password:-}" && "$BACKUP_KEY" == "${Database__Postgres__Password}" ]]; then
+  fail "SPST_BACKUP_KEY must differ from the Postgres password"
+else
+  ok "SPST_BACKUP_KEY set"
+fi
+
+notify_ok=1
+allowed_domains=""
+idx=0
+while true; do
+  var="EmailDispatch__AllowedRecipientDomains__${idx}"
+  val="${!var:-}"
+  [[ -z "$val" ]] && break
+  allowed_domains+=" ${val#@}"
+  idx=$((idx + 1))
+done
+if [[ -z "${allowed_domains// }" && -n "${EmailDispatch__AllowedRecipientDomains:-}" ]]; then
+  allowed_domains=" ${EmailDispatch__AllowedRecipientDomains}"
+fi
+if [[ -z "${allowed_domains// }" ]]; then
+  fail "EmailDispatch__AllowedRecipientDomains must be set"
+  notify_ok=0
+fi
+
+nidx=0
+saw_notify=0
+while true; do
+  var="Alerts__NotifyEmails__${nidx}"
+  email="${!var:-}"
+  [[ -z "$email" ]] && break
+  saw_notify=1
+  domain="${email##*@}"
+  if [[ " ${allowed_domains} " != *" ${domain} "* ]]; then
+    fail "Alerts__NotifyEmails__${nidx}=$email is outside EmailDispatch allowed domains"
+    notify_ok=0
+  fi
+  nidx=$((nidx + 1))
+done
+if [[ "$saw_notify" -eq 0 ]]; then
+  fail "Alerts__NotifyEmails__0 must be set for ops-alert mail"
+  notify_ok=0
+elif [[ "$notify_ok" -eq 1 ]]; then
+  ok "Ops-alert recipients match allowed domains"
+fi
+
+echo "  · Firewall go-live: expose only 80/443 (Caddy). Gateway and services stay on 127.0.0.1."
 
 TEMPLATES="$ROOT/src/EmailService/Templates"
 for f in loan-borrowed.html loan-returned.html loan-due-reminder.html waitlist-promotion.html; do

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import net from "node:net";
 import { isBffAllowedPath, isBffStaffOnlyRequest } from "@/lib/api/bff-allowlist";
 import {
   catalogResponseCacheControl,
@@ -7,26 +6,15 @@ import {
 } from "@/lib/api/catalog-cache";
 import { resolveGatewayBase } from "@/lib/auth/gateway-base";
 import { SESSION_COOKIE } from "@/lib/auth/session-constants";
+import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
 import { unsealAccessToken } from "@/lib/auth/session-seal";
+import { lastForwardedIp } from "@/lib/security/client-ip";
 
 const API_BASE = resolveGatewayBase();
 
 const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
-
-/** Last X-Forwarded-For hop is the address Caddy appended. Earlier hops are client-controlled. */
-function clientIpFromForwarded(request: Request): string | null {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (!forwarded) return null;
-  const hops = forwarded
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const last = hops[hops.length - 1];
-  if (!last || net.isIP(last) === 0) return null;
-  return last;
-}
 
 function readSealedSession(request: Request): string | null {
   const cookieHeader = request.headers.get("cookie") ?? "";
@@ -71,18 +59,40 @@ async function proxy(request: Request, pathParts: string[]) {
   const sealed = readSealedSession(request);
   const sessionToken = sealed ? await unsealAccessToken(sealed) : null;
 
-  // Student/anonymous narrowing: staff-only gateway prefixes need a valid session.
-  // api/bookings stays open at the BFF — BookingService enforces reader vs staff.
-  // Catalog GETs stay public; staff book tooling and catalog writes need a session.
-  if (isBffStaffOnlyRequest(path, method) && !sessionToken) {
-    return NextResponse.json(
-      {
-        title: "Unauthorized",
-        detail: "Táto cesta vyžaduje prihlásenie.",
-        status: 401,
-      },
-      { status: 401 },
-    );
+  // Staff-only gateway prefixes fail closed at the BFF, like /admin.
+  // api/bookings stays open — BookingService enforces reader vs staff.
+  if (isBffStaffOnlyRequest(path, method)) {
+    if (!sessionToken) {
+      return NextResponse.json(
+        {
+          title: "Unauthorized",
+          detail: "Táto cesta vyžaduje prihlásenie.",
+          status: 401,
+        },
+        { status: 401 },
+      );
+    }
+    const identity = await resolveSessionIdentityFromSealed(sealed);
+    if (!identity?.authenticated) {
+      return NextResponse.json(
+        {
+          title: "Unauthorized",
+          detail: "Táto cesta vyžaduje prihlásenie.",
+          status: 401,
+        },
+        { status: 401 },
+      );
+    }
+    if (!identity.isStaff) {
+      return NextResponse.json(
+        {
+          title: "Forbidden",
+          detail: "Táto cesta vyžaduje personál knižnice.",
+          status: 403,
+        },
+        { status: 403 },
+      );
+    }
   }
 
   const incoming = new URL(request.url);
@@ -93,17 +103,13 @@ async function proxy(request: Request, pathParts: string[]) {
   if (accept) headers.set("accept", accept);
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
-  const clientIp = clientIpFromForwarded(request);
+  const clientIp = lastForwardedIp(request.headers.get("x-forwarded-for"));
   if (clientIp) headers.set("x-forwarded-for", clientIp);
 
-  // Prefer sealed HttpOnly session; Authorization is only a login-bootstrap fallback.
+  // After login the browser holds only the HttpOnly session cookie.
+  // Browser-supplied Authorization is ignored so XSS cannot replay a stolen Bearer.
   if (sessionToken) {
     headers.set("Authorization", `Bearer ${sessionToken}`);
-  } else {
-    const incomingAuth = request.headers.get("authorization");
-    if (incomingAuth) {
-      headers.set("Authorization", incomingAuth);
-    }
   }
 
   const controller = new AbortController();

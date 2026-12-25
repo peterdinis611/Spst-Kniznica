@@ -81,6 +81,65 @@ describe("BFF route", () => {
     expect(res.status).toBe(401);
   });
 
+  it("forbids staff paths when the session is a student", async () => {
+    const { sealAccessToken } = await import("@/lib/auth/session-seal");
+    const { SESSION_COOKIE: cookieName } = await import(
+      "@/lib/auth/session-constants"
+    );
+    const sealed = await sealAccessToken("student-access-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            isAuthenticated: true,
+            isStaff: false,
+            isAdmin: false,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/roles", {
+        headers: {
+          cookie: `${cookieName}=${encodeURIComponent(sealed)}`,
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "roles"] }) },
+    );
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { detail: string };
+    expect(body.detail).toMatch(/personál/i);
+  });
+
+  it("does not forward a browser Authorization header without a session cookie", async () => {
+    const upstream = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+
+    const { GET } = await loadHandlers();
+    const res = await GET(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        headers: {
+          accept: "application/json",
+          authorization: "Bearer stolen-browser-token",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+
+    expect(res.status).toBe(200);
+    const headers = upstream.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers.get("Authorization")).toBeNull();
+  });
+
   it("keeps public catalog summaries open without a session", async () => {
     const upstream = vi.fn().mockResolvedValue(
       new Response(JSON.stringify([]), {

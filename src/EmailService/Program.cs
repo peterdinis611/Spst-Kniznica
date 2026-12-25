@@ -64,6 +64,12 @@ try
             throw new InvalidOperationException(
                 "EmailDispatch:RequireTemplateKeyForRawSend must be true outside Development.");
         }
+
+        if (smtpEnabled && !builder.Configuration.GetValue("Smtp:UseSsl", false))
+        {
+            throw new InvalidOperationException(
+                "Smtp:UseSsl must be true outside Development when Smtp:Enabled is true.");
+        }
     }
 
     if (smtpEnabled)

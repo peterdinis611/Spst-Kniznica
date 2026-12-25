@@ -32,7 +32,15 @@ async function cacheKey(sealed: string): Promise<string> {
 export async function resolveSessionIdentity(
   request: NextRequest,
 ): Promise<SessionIdentity | null> {
-  const sealed = request.cookies.get(SESSION_COOKIE)?.value?.trim();
+  return resolveSessionIdentityFromSealed(
+    request.cookies.get(SESSION_COOKIE)?.value,
+  );
+}
+
+export async function resolveSessionIdentityFromSealed(
+  sealedRaw: string | null | undefined,
+): Promise<SessionIdentity | null> {
+  const sealed = sealedRaw?.trim();
   if (!sealed) return null;
 
   const key = await cacheKey(sealed);

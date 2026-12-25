@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
+import { resolveAdminInternalApiKey } from "@/lib/auth/internal-api-key";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
 import {
   sanitizeClientErrorPayload,
   type ClientErrorPayload,
 } from "@/lib/ops/client-error";
+import { clientIpFromRequest } from "@/lib/security/client-ip";
 
 const MAX_BODY_BYTES = 4_096;
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 12;
+const INTERNAL_HEADER = "X-Internal-Api-Key";
 const hits = new Map<string, { count: number; resetAt: number }>();
-
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const last = forwarded?.split(",").map((part) => part.trim()).filter(Boolean).at(-1);
-  return last || request.headers.get("x-real-ip") || "local";
-}
 
 function allow(key: string): boolean {
   const now = Date.now();
@@ -46,7 +43,7 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status: 204 });
   }
 
-  if (!allow(clientKey(request))) {
+  if (!allow(clientIpFromRequest(request))) {
     return new NextResponse(null, { status: 204 });
   }
 
@@ -62,15 +59,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
-  try {
-    await fetch(`${adminServiceBase()}/api/admin/client-errors`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-    });
-  } catch {
-    // AdminService may be down; the UI already showed the error.
+  const internalKey = resolveAdminInternalApiKey();
+  if (internalKey) {
+    try {
+      await fetch(`${adminServiceBase()}/api/internal/admin/client-errors`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          [INTERNAL_HEADER]: internalKey,
+        },
+        body: JSON.stringify(payload),
+        cache: "no-store",
+      });
+    } catch {
+      // AdminService may be down; the UI already showed the error.
+    }
   }
 
   return new NextResponse(null, { status: 204 });

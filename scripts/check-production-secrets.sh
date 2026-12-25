@@ -94,6 +94,26 @@ else
   ok "Entra__Enabled=$ENTRA"
 fi
 
+if [[ "$ENV_NAME" == "Production" ]]; then
+  TURNSTILE_ON=0
+  if [[ "${TURNSTILE_ENABLED:-}" == "true" || "${TURNSTILE_ENABLED:-}" == "1" || "${Turnstile__Enabled:-}" == "true" ]]; then
+    TURNSTILE_ON=1
+  fi
+  if [[ "$TURNSTILE_ON" -eq 0 ]]; then
+    warn "Turnstile nie je zapnutý (TURNSTILE_ENABLED / Turnstile__Enabled)"
+  elif [[ -z "${TURNSTILE_SECRET_KEY:-${Turnstile__SecretKey:-}}" || -z "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-${Turnstile__SiteKey:-}}" ]]; then
+    warn "Turnstile je zapnutý, ale chýba site/secret key"
+  else
+    ok "Turnstile zapnutý"
+  fi
+
+  if [[ "${Smtp__Enabled:-false}" == "true" && "${Smtp__UseSsl:-false}" != "true" ]]; then
+    warn "Smtp__UseSsl musí byť true pri zapnutom SMTP"
+  elif [[ "${Smtp__Enabled:-false}" == "true" ]]; then
+    ok "Smtp TLS/STARTTLS"
+  fi
+fi
+
 SITE="${SITE_URL:-${NEXT_PUBLIC_SITE_URL:-${Cors__SiteUrl:-}}}"
 if [[ -z "$SITE" || "$SITE" == *"localhost"* ]]; then
   warn "SITE_URL / NEXT_PUBLIC_SITE_URL vyzerá lokálne — CORS pre katalóg (CATALOG_DIRECT) zlyhá vonku"

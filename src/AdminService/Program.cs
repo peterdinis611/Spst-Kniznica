@@ -63,6 +63,25 @@ try
     builder.Services.AddSingleton<AdminService.Services.AdminAlertNotifyService>();
     builder.Services.AddSingleton<AdminService.Services.AdminClientErrorService>();
     builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
+
+    if (!builder.Environment.IsDevelopment())
+    {
+        var notifyEmails = builder.Configuration.GetSection("Alerts:NotifyEmails").Get<string[]>() ?? [];
+        var allowedDomains = builder.Configuration
+            .GetSection("EmailDispatch:AllowedRecipientDomains")
+            .Get<string[]>() ?? [];
+        var kept = AdminService.Services.AlertRecipientGuard.Filter(
+            notifyEmails,
+            allowedDomains,
+            requireAllowlist: true);
+        if (builder.Configuration.GetValue("Alerts:NotifyEnabled", true)
+            && notifyEmails.Length > 0
+            && kept.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "Alerts:NotifyEmails must match EmailDispatch:AllowedRecipientDomains outside Development.");
+        }
+    }
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AdminDbContext>("database");
 

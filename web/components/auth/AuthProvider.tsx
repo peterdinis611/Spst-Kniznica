@@ -70,10 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setError(null);
           return;
         }
+        // Seal the HttpOnly cookie before /me — BFF no longer forwards browser Bearer.
+        await syncBrowserSession(DEV_SESSION_PLACEHOLDER);
         const me = await fetchAuthMe(null);
         setUser(me);
-        // Placeholder so proxy allows /admin|/desk|/bookings in local DevAuth mode
-        await syncBrowserSession(DEV_SESSION_PLACEHOLDER);
         setError(null);
         return;
       }

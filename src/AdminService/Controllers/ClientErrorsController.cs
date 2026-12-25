@@ -2,15 +2,16 @@ using AdminService.DTOs;
 using AdminService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SpstKniznica.Common.Auth;
 
 namespace AdminService.Controllers;
 
 /// <summary>
-/// Browser/admin UI error reports. Anonymous, rate-limited, no stack traces.
+/// UI error reports from Next. Internal key only — browsers post to Next, not Admin.
 /// </summary>
 [ApiController]
-[Route("api/admin/client-errors")]
-[AllowAnonymous]
+[Route("api/internal/admin/client-errors")]
+[Authorize(Policy = AuthPolicies.InternalService)]
 public class ClientErrorsController(AdminClientErrorService errors) : ControllerBase
 {
     [HttpPost]

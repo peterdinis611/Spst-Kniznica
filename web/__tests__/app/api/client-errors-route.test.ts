@@ -70,8 +70,13 @@ describe("POST /api/ops/client-errors", () => {
 
     expect(res.status).toBe(204);
     expect(fetch).toHaveBeenCalledWith(
-      "http://127.0.0.1:5211/api/admin/client-errors",
-      expect.objectContaining({ method: "POST" }),
+      "http://127.0.0.1:5211/api/internal/admin/client-errors",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          "X-Internal-Api-Key": "spst-dev-internal-key-change-me",
+        }),
+      }),
     );
   });
 

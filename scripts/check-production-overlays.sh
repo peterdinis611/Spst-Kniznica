@@ -51,6 +51,9 @@ for f in "${files[@]}"; do
   else
     warn "$name: missing Network:BindLoopbackOnly=true in Production overlay"
   fi
+  if [[ "$name" == "EmailService" ]] && ! grep -q '"UseSsl"[[:space:]]*:[[:space:]]*true' "$f"; then
+    warn "EmailService: Smtp:UseSsl is not true in Production overlay"
+  fi
 done
 
 echo

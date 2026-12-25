@@ -12,6 +12,8 @@ public sealed class AdminAlertNotifyService(
     AdminAlertService alerts,
     AdminDownstreamClient downstream,
     IOptions<AlertNotifyOptions> options,
+    IConfiguration configuration,
+    IHostEnvironment environment,
     ILogger<AdminAlertNotifyService> logger)
 {
     public async Task<AdminAlertNotifyDto> GetStatusAsync(CancellationToken cancellationToken)
@@ -183,12 +185,11 @@ public sealed class AdminAlertNotifyService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static IReadOnlyList<string> Recipients(AlertNotifyOptions opts) =>
-        (opts.NotifyEmails ?? [])
-            .Select(x => x.Trim())
-            .Where(x => x.Contains('@', StringComparison.Ordinal))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+    private IReadOnlyList<string> Recipients(AlertNotifyOptions opts) =>
+        AlertRecipientGuard.Filter(
+            opts.NotifyEmails,
+            configuration.GetSection("EmailDispatch:AllowedRecipientDomains").Get<string[]>(),
+            requireAllowlist: !environment.IsDevelopment());
 
     private static string TruncateSummary(AdminAlertsDto snapshot)
     {

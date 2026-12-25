@@ -34,9 +34,11 @@ public sealed class SmtpEmailTransport(
         using var client = new SmtpClient();
         client.Timeout = Math.Max(5, _options.TimeoutSeconds) * 1000;
 
-        var secure = _options.UseSsl
-            ? SecureSocketOptions.StartTls
-            : SecureSocketOptions.None;
+        var secure = !_options.UseSsl
+            ? SecureSocketOptions.None
+            : _options.Port == 465
+                ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
 
         await client.ConnectAsync(_options.Host, _options.Port, secure, cancellationToken);
 

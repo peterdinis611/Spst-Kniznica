@@ -9,7 +9,7 @@ export async function fetchAuthConfig(): Promise<AuthConfig> {
 export async function fetchAuthMe(
   accessToken?: string | null,
 ): Promise<AuthUser> {
-  // Prefer BFF cookie; explicit token still supported during login bootstrap.
+  // BFF is cookie-only after login; an explicit token is ignored by the browser BFF.
   return apiGet<AuthUser>(
     "/api/auth/me",
     undefined,

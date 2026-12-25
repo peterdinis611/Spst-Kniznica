@@ -171,7 +171,10 @@ export function browseCategories(): ApiResponse {
 
 export function getRelationsSummary(): ApiResponse {
   const res = apiGet("/api/relations/summary", "relations_summary");
-  check(res, { "relations 200": (r) => r.status === 200 });
+  check(res, {
+    "relations 200 or gated": (r) =>
+      r.status === 200 || r.status === 401 || r.status === 403,
+  });
   return res;
 }
 

@@ -26,6 +26,7 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 ## Záloha
 
 ```bash
+# vyžaduje POSTGRES_PASSWORD a SPST_BACKUP_KEY (≥32); výstup sú .dump.enc
 ./scripts/pg-backup.sh
 ./scripts/pg-restore.sh .backups/pg-YYYYMMDD-HHMMSS
 ```
