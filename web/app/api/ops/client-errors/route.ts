@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveAdminInternalApiKey } from "@/lib/auth/internal-api-key";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
-import { clientIpFromTrustedProxy } from "@/lib/http/client-ip";
 import {
   sanitizeClientErrorPayload,
   type ClientErrorPayload,
@@ -11,6 +9,12 @@ const MAX_BODY_BYTES = 4_096;
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 12;
 const hits = new Map<string, { count: number; resetAt: number }>();
+
+function clientKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const last = forwarded?.split(",").map((part) => part.trim()).filter(Boolean).at(-1);
+  return last || request.headers.get("x-real-ip") || "local";
+}
 
 function allow(key: string): boolean {
   const now = Date.now();
@@ -42,7 +46,7 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status: 204 });
   }
 
-  if (!allow(clientIpFromTrustedProxy(request))) {
+  if (!allow(clientKey(request))) {
     return new NextResponse(null, { status: 204 });
   }
 
@@ -58,18 +62,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
-  const internalKey = resolveAdminInternalApiKey();
-  if (!internalKey) {
-    return new NextResponse(null, { status: 204 });
-  }
-
   try {
     await fetch(`${adminServiceBase()}/api/admin/client-errors`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-Api-Key": internalKey,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       cache: "no-store",
     });

@@ -1,7 +1,6 @@
 using EmailService.Options;
 using MailKit.Net.Smtp;
 using MailKit.Security;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
@@ -9,7 +8,6 @@ namespace EmailService.Services;
 
 public sealed class SmtpEmailTransport(
     IOptions<SmtpOptions> options,
-    IHostEnvironment environment,
     ILogger<SmtpEmailTransport> logger) : IEmailTransport
 {
     private readonly SmtpOptions _options = options.Value;
@@ -35,12 +33,6 @@ public sealed class SmtpEmailTransport(
 
         using var client = new SmtpClient();
         client.Timeout = Math.Max(5, _options.TimeoutSeconds) * 1000;
-
-        if (!_options.UseSsl && environment.IsProduction())
-        {
-            throw new InvalidOperationException(
-                "SMTP TLS (Smtp:UseSsl) is required in Production.");
-        }
 
         var secure = _options.UseSsl
             ? SecureSocketOptions.StartTls

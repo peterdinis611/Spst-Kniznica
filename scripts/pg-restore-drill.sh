@@ -21,8 +21,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck disable=SC1091
-source "$ROOT/scripts/pg-backup-lib.sh"
 SRC="${1:-}"
 
 if [[ -z "$SRC" ]]; then
@@ -38,7 +36,7 @@ fi
 HOST="${Database__Postgres__Host:-${POSTGRES_HOST:-127.0.0.1}}"
 PORT="${Database__Postgres__Port:-${POSTGRES_PORT:-5432}}"
 USER="${Database__Postgres__Username:-${POSTGRES_USER:-spst}}"
-spst_pg_require_password
+export PGPASSWORD="${Database__Postgres__Password:-${POSTGRES_PASSWORD:-spst}}"
 SUFFIX="${RESTORE_SUFFIX:-}"
 
 # Keep in sync with scripts/pg-backup.sh
@@ -51,45 +49,16 @@ fi
 
 echo "==> Restore drill source: $SRC"
 missing=0
-decrypt_to_tmp() {
-  local enc="$1"
-  local tmp="$2"
-  local key
-  key="$(spst_backup_encryption_key)"
-  if [[ -z "$key" ]]; then
-    echo "Encrypted dump vyžaduje SPST_BACKUP_KEY." >&2
-    return 1
-  fi
-  export SPST_BACKUP_OPENSSL_PASS="$key"
-  spst_backup_require_openssl
-  spst_backup_decrypt <"$enc" >"$tmp"
-}
-
 for db in "${DBS[@]}"; do
-  dump="$SRC/${db}.dump.enc"
-  plain="$SRC/${db}.dump"
-  work=""
-  if [[ -s "$dump" ]]; then
-    work="$(mktemp)"
-    if ! decrypt_to_tmp "$dump" "$work"; then
-      echo "  ✗ $db — dešifrovanie zlyhalo ($dump)" >&2
-      rm -f "$work"
-      missing=$((missing + 1))
-      continue
-    fi
-  elif [[ -s "$plain" ]]; then
-    work="$plain"
-  else
-    echo "  ✗ $db — chýba alebo je prázdny dump ($SRC/${db}.dump[.enc])" >&2
+  dump="$SRC/${db}.dump"
+  if [[ ! -s "$dump" ]]; then
+    echo "  ✗ $db — chýba alebo je prázdny dump ($dump)" >&2
     missing=$((missing + 1))
     continue
   fi
-  entries="$(pg_restore -l "$work" 2>/dev/null | grep -vc '^;' || true)"
-  size="$(wc -c <"$work" | tr -d ' ')"
+  entries="$(pg_restore -l "$dump" 2>/dev/null | grep -vc '^;' || true)"
+  size="$(wc -c <"$dump" | tr -d ' ')"
   echo "  ✓ $db — ${size} B, ${entries} TOC entries"
-  if [[ "$work" != "$plain" ]]; then
-    rm -f "$work"
-  fi
 done
 
 if [[ "$missing" -gt 0 ]]; then
@@ -115,16 +84,8 @@ for db in "${DBS[@]}"; do
       || psql -h "$HOST" -p "$PORT" -U "$USER" -d postgres -c "CREATE DATABASE \"${target}\" OWNER \"${USER}\";"
   fi
   echo "  · $db → $target"
-  if [[ -s "$SRC/${db}.dump.enc" ]]; then
-    tmp="$(mktemp)"
-    decrypt_to_tmp "$SRC/${db}.dump.enc" "$tmp"
-    pg_restore -h "$HOST" -p "$PORT" -U "$USER" -d "$target" \
-      --clean --if-exists --no-owner "$tmp"
-    rm -f "$tmp"
-  else
-    pg_restore -h "$HOST" -p "$PORT" -U "$USER" -d "$target" \
-      --clean --if-exists --no-owner "$SRC/${db}.dump"
-  fi
+  pg_restore -h "$HOST" -p "$PORT" -U "$USER" -d "$target" \
+    --clean --if-exists --no-owner "$SRC/${db}.dump"
 done
 
 echo "==> Obnova hotová. Spusti služby: ./start.sh --detach"

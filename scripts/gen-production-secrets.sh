@@ -24,7 +24,6 @@ echo "Kafka__SigningSecret=$(rand)"
 echo "RabbitMq__SigningSecret=$(rand)"
 echo "Database__Postgres__Password=$(rand)"
 echo "POSTGRES_PASSWORD=$(rand)"
-echo "SPST_BACKUP_KEY=$(rand)"
 echo "RabbitMq__Password=$(rand)"
 echo "RABBITMQ_DEFAULT_PASS=$(rand)"
 echo

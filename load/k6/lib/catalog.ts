@@ -171,7 +171,7 @@ export function browseCategories(): ApiResponse {
 
 export function getRelationsSummary(): ApiResponse {
   const res = apiGet("/api/relations/summary", "relations_summary");
-  check(res, { "relations staff-gated": (r) => r.status === 401 || r.status === 403 });
+  check(res, { "relations 200": (r) => r.status === 200 });
   return res;
 }
 

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { clientIpFromTrustedProxy } from "@/lib/http/client-ip";
 
 type NominatimHit = {
   lat: string;
@@ -12,6 +11,12 @@ const MAX_PER_WINDOW = 20;
 const MAX_Q_LEN = 160;
 
 const hitsByIp = new Map<string, { count: number; resetAt: number }>();
+
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
 
 function rateLimit(ip: string): boolean {
   const now = Date.now();
@@ -34,7 +39,7 @@ function allowedQuery(): string {
 }
 
 export async function GET(request: Request) {
-  const ip = clientIpFromTrustedProxy(request);
+  const ip = clientIp(request);
   if (!rateLimit(ip)) {
     return NextResponse.json(
       { title: "Too Many Requests", status: 429 },

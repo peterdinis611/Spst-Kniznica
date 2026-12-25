@@ -12,6 +12,7 @@ import {
   getAuthConfig,
   warmCatalogBatch,
   getBooksCursor,
+  getRelationsSummary,
   searchBooks,
 } from "./lib/catalog.ts";
 
@@ -27,5 +28,6 @@ export default function (): void {
   getAuthConfig();
   getBooksCursor(10);
   searchBooks("python", 1, 10);
+  getRelationsSummary();
   sleep(think(0.5, 1));
 }

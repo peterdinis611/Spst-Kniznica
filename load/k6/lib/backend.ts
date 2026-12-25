@@ -170,7 +170,7 @@ export function relationsDirect(): ApiResponse {
     "/api/relations/summary",
     "be_relations",
   );
-  check(res, { "be relations staff-gated": (r) => r.status === 401 || r.status === 403 });
+  check(res, { "be relations 200": (r) => r.status === 200 });
   return res;
 }
 

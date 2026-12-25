@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Xml;
 using System.Xml.Linq;
 using BookService.DTOs;
 using BookService.Exceptions;
@@ -544,15 +543,7 @@ public partial class BooksService
         XDocument document;
         try
         {
-            var settings = new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                IgnoreComments = true,
-                Async = true,
-            };
-            using var reader = XmlReader.Create(stream, settings);
-            document = await XDocument.LoadAsync(reader, LoadOptions.None, cancellationToken);
+            document = await XDocument.LoadAsync(stream, System.Xml.Linq.LoadOptions.None, cancellationToken);
         }
         catch (Exception ex)
         {

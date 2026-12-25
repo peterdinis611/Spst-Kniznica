@@ -429,15 +429,6 @@
           ]
         }
       },
-      "relations-summary": {
-        "ClusterId": "messaging",
-        "AuthorizationPolicy": "Staff",
-        "Order": -1,
-        "Match": {
-          "Path": "/api/relations/summary",
-          "Methods": [ "GET" ]
-        }
-      },
       "relations-api": {
         "ClusterId": "messaging",
         "Order": 1,

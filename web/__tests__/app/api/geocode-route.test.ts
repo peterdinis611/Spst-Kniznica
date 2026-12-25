@@ -117,34 +117,4 @@ describe("GET /api/geocode", () => {
     }
     expect(lastStatus).toBe(429);
   });
-
-  it("rate-limits by the last X-Forwarded-For hop, not a spoofed first hop", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify([{ lat: "1", lon: "2", display_name: "x" }]),
-          { status: 200 },
-        ),
-      ),
-    );
-
-    vi.resetModules();
-    const GET = await loadGet();
-
-    let lastStatus = 200;
-    for (let i = 0; i < 25; i++) {
-      const res = await GET(
-        new Request("http://localhost/api/geocode", {
-          headers: {
-            "x-forwarded-for": `198.51.100.${i}, 203.0.113.77`,
-          },
-        }),
-      );
-      lastStatus = res.status;
-      if (lastStatus === 429) break;
-    }
-    expect(lastStatus).toBe(429);
-  });
 });

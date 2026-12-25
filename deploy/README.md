@@ -94,8 +94,7 @@ sudo systemctl enable --now spst-kniznica.service
 - [ ] Checkout/return pošle e-mail (SMTP) alebo log-only zámerne  
 - [ ] `curl -fsS https://domena/api/bff/...` (nie priamy gateway z internetu)  
 - [ ] Gateway ready: `curl -fsS http://127.0.0.1:5200/health/ready`  
-- [ ] Denný `./scripts/pg-backup.sh` (cron/launchd) so `SPST_BACKUP_KEY`  
-- [ ] `Smtp__UseSsl=true`; `Alerts__NotifyEmails` v `EmailDispatch__AllowedRecipientDomains`  
+- [ ] Denný `./scripts/pg-backup.sh` (cron/launchd)  
 - [ ] Metrics za kľúčom (`X-Metrics-Key`)
 
 ## Súbory
