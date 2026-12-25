@@ -376,11 +376,8 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
                 name="dueDate"
                 type="date"
                 value={dueDate}
-                min={dateInputValue(new Date())}
-                onChange={(event) => setDueDate(event.target.value)}
-                required
+                readOnly
                 disabled={!available || isPending}
-                aria-invalid={Boolean(error) || undefined}
                 aria-describedby={error ? errorId : undefined}
                 className="h-11 rounded-none border-rule bg-paper focus-visible:border-sage focus-visible:ring-sage/30 dark:border-white/15 dark:bg-paper-deep"
               />

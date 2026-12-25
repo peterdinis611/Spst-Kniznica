@@ -150,8 +150,12 @@ public class BookingAppServiceTests : IAsyncLifetime
         saved!.BorrowerName.Should().Be("Eva Nováková");
         saved.BorrowerEmail.Should().Be("eva@spst.sk");
         saved.Notes.Should().BeNull();
+        saved.Status.Should().Be(BookingStatus.Reserved);
+        saved.BookCopyId.Should().BeNull();
         saved.BorrowedAt.Should().BeNull();
         saved.ReturnedAt.Should().BeNull();
+        saved.DueDate.Should().BeAfter(DateTimeOffset.UtcNow.AddDays(12));
+        saved.DueDate.Should().BeBefore(DateTimeOffset.UtcNow.AddDays(16));
         result.BorrowerEmail.Should().Be("eva@spst.sk");
 
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -159,7 +163,7 @@ public class BookingAppServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CreateAsync_sets_borrowed_at_for_active_status()
+    public async Task CreateAsync_forces_reserved_and_ignores_client_status_copy_and_due_date()
     {
         Booking? saved = null;
         _bookings.AddAsync(Arg.Do<Booking>(b => saved = b), Arg.Any<CancellationToken>())
@@ -168,14 +172,18 @@ public class BookingAppServiceTests : IAsyncLifetime
         await _sut.CreateAsync(new CreateBookingRequest
         {
             BookId = Guid.NewGuid(),
+            BookCopyId = Guid.NewGuid(),
             BorrowerName = "Peter",
             BorrowerEmail = "peter@spst.sk",
             Status = BookingStatus.Active,
-            DueDate = DateTimeOffset.UtcNow.AddDays(7)
+            DueDate = DateTimeOffset.UtcNow.AddDays(90)
         });
 
-        saved!.BorrowedAt.Should().NotBeNull();
+        saved!.Status.Should().Be(BookingStatus.Reserved);
+        saved.BookCopyId.Should().BeNull();
+        saved.BorrowedAt.Should().BeNull();
         saved.ReturnedAt.Should().BeNull();
+        saved.DueDate.Should().BeBefore(DateTimeOffset.UtcNow.AddDays(16));
     }
 
     [Fact]
@@ -223,13 +231,16 @@ public class BookingAppServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CreateAsync_rejects_busy_book_copy()
+    public async Task CreateAsync_ignores_client_book_copy_id()
     {
+        Booking? saved = null;
+        _bookings.AddAsync(Arg.Do<Booking>(b => saved = b), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
         var copyId = Guid.NewGuid();
         _bookings.HasActiveBookingForCopyAsync(copyId, null, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var act = async () => await _sut.CreateAsync(new CreateBookingRequest
+        await _sut.CreateAsync(new CreateBookingRequest
         {
             BookId = Guid.NewGuid(),
             BookCopyId = copyId,
@@ -238,29 +249,8 @@ public class BookingAppServiceTests : IAsyncLifetime
             DueDate = DateTimeOffset.UtcNow.AddDays(7)
         });
 
-        await act.Should().ThrowAsync<AppValidationException>()
-            .Where(ex => ex.Errors.ContainsKey("BookCopyId"));
-    }
-
-    [Fact]
-    public async Task CreateAsync_rejects_non_lendable_catalog_copy()
-    {
-        var bookId = Guid.NewGuid();
-        var copyId = Guid.NewGuid();
-        _bookCatalog.GetCopyLendabilityAsync(copyId, Arg.Any<CancellationToken>())
-            .Returns(new BookCopyLendability(copyId, bookId, "Lost", IsLendable: false));
-
-        var act = async () => await _sut.CreateAsync(new CreateBookingRequest
-        {
-            BookId = bookId,
-            BookCopyId = copyId,
-            BorrowerName = "Eva",
-            BorrowerEmail = "eva@spst.sk",
-            DueDate = DateTimeOffset.UtcNow.AddDays(7)
-        });
-
-        await act.Should().ThrowAsync<AppValidationException>()
-            .Where(ex => ex.Errors.ContainsKey("BookCopyId"));
+        saved!.BookCopyId.Should().BeNull();
+        saved.Status.Should().Be(BookingStatus.Reserved);
     }
 
     [Fact]
@@ -412,6 +402,34 @@ public class BookingAppServiceTests : IAsyncLifetime
         booking.RenewalCount.Should().Be(1);
         booking.Status.Should().Be(BookingStatus.Active);
         _events.Events.Should().ContainSingle(e => e is BookingUpdatedEvent);
+    }
+
+    [Fact]
+    public async Task RenewAsync_caps_extra_days_to_policy()
+    {
+        var id = Guid.NewGuid();
+        var due = DateTimeOffset.UtcNow.AddDays(4);
+        var booking = new Booking
+        {
+            Id = id,
+            BookId = Guid.NewGuid(),
+            BorrowerName = "Eva",
+            BorrowerEmail = "eva@spst.sk",
+            Status = BookingStatus.Active,
+            ReservedAt = DateTimeOffset.UtcNow.AddDays(-5),
+            BorrowedAt = DateTimeOffset.UtcNow.AddDays(-5),
+            DueDate = due,
+            RenewalCount = 0,
+            CreatedAt = DateTimeOffset.UtcNow.AddDays(-5),
+            UpdatedAt = DateTimeOffset.UtcNow.AddDays(-5),
+        };
+
+        _bookings.GetTrackedByIdAsync(id, Arg.Any<CancellationToken>()).Returns(booking);
+
+        var result = await _sut.RenewAsync(id, extraDays: 90);
+
+        result.DueDate.Should().Be(due.AddDays(14));
+        result.DueDate.Should().BeBefore(due.AddDays(30));
     }
 
     [Fact]

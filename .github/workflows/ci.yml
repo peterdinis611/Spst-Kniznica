@@ -42,6 +42,35 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Development
         run: ./scripts/check-production-secrets.sh
 
+      - name: Secrets script (Production hard mode, CI fixtures)
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          SPST_FORCE_ENVIRONMENT: Production
+          Entra__Enabled: "true"
+          InternalApi__AllowInsecureDefaultKey: "false"
+          InternalApi__IncomingKey_AdminService: ci-admin-internal-key-32chars-ok
+          InternalApi__IncomingKey_AuthService: ci-auth-internal-key-32chars-xxx
+          InternalApi__IncomingKey_AuthorService: ci-author-internal-key-32chars-x
+          InternalApi__IncomingKey_BookService: ci-book-internal-key-32chars-xxx
+          InternalApi__IncomingKey_BookingService: ci-booking-internal-key-32charsx
+          InternalApi__IncomingKey_CacheService: ci-cache-internal-key-32chars-xx
+          InternalApi__IncomingKey_CategoryService: ci-category-internal-key-32chars
+          InternalApi__IncomingKey_EmailService: ci-email-internal-key-32chars-xx
+          InternalApi__IncomingKey_GatewayService: ci-gateway-internal-key-32charsx
+          InternalApi__IncomingKey_LogService: ci-log-internal-key-32chars-xxxx
+          InternalApi__IncomingKey_MessagingService: ci-messaging-internal-key-32cxxx
+          InternalApi__IncomingKey_RoleService: ci-role-internal-key-32chars-xxx
+          InternalApi__IncomingKey_WorkersService: ci-workers-internal-key-32charsx
+          TURNSTILE_ENABLED: "true"
+          TURNSTILE_SECRET_KEY: ci-turnstile-secret
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ci-turnstile-site
+          SITE_URL: https://kniznica.example.test
+          Kafka__RequireSigning: "true"
+          Kafka__SigningSecret: ci-kafka-signing-secret-32chars-ok
+          RabbitMq__RequireSigning: "true"
+          RabbitMq__SigningSecret: ci-rabbit-signing-secret-32chars-x
+        run: ./scripts/check-production-secrets.sh
+
   backend:
     name: Backend (.NET)
     runs-on: ubuntu-latest

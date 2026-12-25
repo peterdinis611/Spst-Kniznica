@@ -66,22 +66,25 @@ public class BookingAppService(
         CreateBookingRequest request,
         CancellationToken cancellationToken = default)
     {
+        // Readers (and desk create) always open a reservation. Copy + Active belong to checkout.
+        request.Status = BookingStatus.Reserved;
+        request.BookCopyId = null;
+        var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
+        var loanDays = Math.Max(1, policy.DefaultLoanDays);
+        request.DueDate = await schoolCalendar.AdjustDueDateAsync(
+            DateTimeOffset.UtcNow.AddDays(loanDays),
+            cancellationToken);
+
         EnsureValid(await createValidator.ValidateAsync(request, cancellationToken));
         await EnsureNotFrozenAsync(cancellationToken);
 
         var borrowerEmail = NormalizeEmail(request.BorrowerEmail);
         await EnsureNoUnpaidFinesAsync(borrowerEmail, cancellationToken);
         await EnsureReaderUnderLoanLimitAsync(borrowerEmail, excludeBookingId: null, cancellationToken);
-        request.DueDate = await schoolCalendar.AdjustDueDateAsync(request.DueDate, cancellationToken);
 
         await using var transaction =
             await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        await EnsureCopyAvailableAsync(
-            request.BookCopyId,
-            null,
-            cancellationToken,
-            expectedBookId: request.BookId);
         await EnsureBookCanAcceptReservationAsync(
             request.BookId,
             borrowerEmail,
@@ -89,21 +92,18 @@ public class BookingAppService(
             cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
-        var status = request.Status;
         var booking = new Booking
         {
             Id = Guid.NewGuid(),
             BookId = request.BookId,
-            BookCopyId = request.BookCopyId,
+            BookCopyId = null,
             BorrowerName = StringNormalize.Required(request.BorrowerName),
             BorrowerEmail = borrowerEmail,
-            Status = status,
+            Status = BookingStatus.Reserved,
             ReservedAt = now,
-            BorrowedAt = status is BookingStatus.Active or BookingStatus.Overdue
-                ? now
-                : null,
+            BorrowedAt = null,
             DueDate = request.DueDate,
-            ReturnedAt = status == BookingStatus.Returned ? now : null,
+            ReturnedAt = null,
             Notes = StringNormalize.Optional(request.Notes),
             CreatedAt = now,
             UpdatedAt = now
@@ -377,7 +377,8 @@ public class BookingAppService(
             });
         }
 
-        var days = extraDays is > 0 ? extraDays.Value : policy.RenewExtraDays;
+        var maxDays = Math.Max(1, policy.RenewExtraDays);
+        var days = extraDays is > 0 ? Math.Min(extraDays.Value, maxDays) : maxDays;
         var nextDue = await schoolCalendar.AdjustDueDateAsync(booking.DueDate.AddDays(days), cancellationToken);
         if (nextDue <= booking.DueDate)
         {

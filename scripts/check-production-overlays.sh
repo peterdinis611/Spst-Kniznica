@@ -26,6 +26,25 @@ for f in "${files[@]}"; do
   if grep -q '"RequireSigning"[[:space:]]*:[[:space:]]*false' "$f"; then
     warn "$name: RequireSigning=false in Production overlay"
   fi
+  if ! python3 - "$f" "$name" <<'PY'
+import json, sys
+path, name = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as fh:
+    data = json.load(fh)
+ok = True
+for bus in ("Kafka", "RabbitMq"):
+    block = data.get(bus)
+    if isinstance(block, dict) and block.get("RequireSigning") is not True:
+        print(
+            f"{name}: {bus}:RequireSigning must be true in Production overlay",
+            file=sys.stderr,
+        )
+        ok = False
+sys.exit(0 if ok else 1)
+PY
+  then
+    warn "$name: Kafka/RabbitMq RequireSigning must be true in Production overlay"
+  fi
   if grep -q '"AllowMemoryFallback"[[:space:]]*:[[:space:]]*true' "$f"; then
     warn "$name: AllowMemoryFallback=true in Production overlay"
   fi

@@ -49,7 +49,7 @@ const createBookingSchema = z.object({
     .trim()
     .email("Zadaj platný email.")
     .max(256, "Email je príliš dlhý."),
-  dueDate: z.string().trim().min(8, "Vyber termín vrátenia."),
+  dueDate: z.string().trim().min(8, "Vyber termín vrátenia.").optional(),
   notes: z
     .string()
     .trim()
@@ -151,7 +151,6 @@ export const createBookingAction = actionClient
           borrowerName: parsedInput.borrowerName,
           borrowerEmail: parsedInput.borrowerEmail,
           status: BOOKING_STATUS.reserved,
-          dueDate: parsedInput.dueDate,
           notes: parsedInput.notes || null,
         },
         undefined,

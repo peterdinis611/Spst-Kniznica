@@ -218,6 +218,8 @@ describe("BFF route", () => {
       `Bearer ${DEV_SESSION_PLACEHOLDER}`,
     );
     expect(headers.get("x-forwarded-for")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("vary")).toBe("Cookie");
   });
 
   it("forwards only the last X-Forwarded-For hop to the gateway", async () => {

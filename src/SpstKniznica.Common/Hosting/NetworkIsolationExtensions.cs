@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 namespace SpstKniznica.Common.Hosting;
 
@@ -35,11 +36,14 @@ public static class NetworkIsolationExtensions
         var aspnetUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
         if (!string.IsNullOrWhiteSpace(aspnetUrls))
         {
-            // Env wins, but warn when it opens a non-loopback bind while BindLoopbackOnly is on.
-            if (aspnetUrls.Contains("0.0.0.0", StringComparison.Ordinal)
-                || aspnetUrls.Contains("*", StringComparison.Ordinal)
-                || aspnetUrls.Contains("+", StringComparison.Ordinal))
+            if (!AreLoopbackUrls(aspnetUrls))
             {
+                if (!builder.Environment.IsDevelopment())
+                {
+                    throw new InvalidOperationException(
+                        $"Network:BindLoopbackOnly=true but ASPNETCORE_URLS='{aspnetUrls}' binds a non-loopback address.");
+                }
+
                 Console.Error.WriteLine(
                     $"[spst] WARNING: Network:BindLoopbackOnly=true but ASPNETCORE_URLS='{aspnetUrls}' binds non-loopback.");
             }
@@ -54,5 +58,24 @@ public static class NetworkIsolationExtensions
 
         builder.WebHost.UseUrls(network.ListenUrl.Trim());
         return builder;
+    }
+
+    internal static bool AreLoopbackUrls(string aspnetUrls)
+    {
+        foreach (var raw in aspnetUrls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+            {
+                return false;
+            }
+
+            var host = uri.Host.Trim('[', ']');
+            if (host is not ("127.0.0.1" or "localhost" or "::1"))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

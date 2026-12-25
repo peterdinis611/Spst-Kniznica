@@ -206,6 +206,15 @@ elif [[ "$notify_ok" -eq 1 ]]; then
   ok "Ops-alert recipients match allowed domains"
 fi
 
+URLS="${ASPNETCORE_URLS:-}"
+if [[ -n "$URLS" && "$URLS" != *"127.0.0.1"* && "$URLS" != *"localhost"* && "$URLS" != *"[::1]"* ]]; then
+  fail "ASPNETCORE_URLS must stay on loopback in Production (got: $URLS)"
+elif [[ "$URLS" == *"0.0.0.0"* || "$URLS" == *"*"* || "$URLS" == *"+"* ]]; then
+  fail "ASPNETCORE_URLS must not bind a public address (got: $URLS)"
+else
+  ok "ASPNETCORE_URLS loopback / unset"
+fi
+
 echo "  · Firewall go-live: expose only 80/443 (Caddy). Gateway and services stay on 127.0.0.1."
 
 TEMPLATES="$ROOT/src/EmailService/Templates"

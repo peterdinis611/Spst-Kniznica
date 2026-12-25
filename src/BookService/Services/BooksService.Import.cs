@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using BookService.DTOs;
 using BookService.Exceptions;
@@ -16,6 +18,10 @@ namespace BookService.Services;
 
 public partial class BooksService
 {
+    internal const int MaxImportRows = 2_000;
+    internal const int MaxImportUncompressedBytes = 40_000_000;
+    internal const int MaxImportZipEntries = 64;
+
     public Task<BulkImportResult> ImportCsvAsync(Stream fileStream, CancellationToken cancellationToken = default)
         => ImportAsync(fileStream, "import.csv", cancellationToken);
 
@@ -54,6 +60,14 @@ public partial class BooksService
         {
             logger.LogError(ex, "Failed to parse import file {FileName}", fileName);
             throw;
+        }
+
+        if (rows.Count > MaxImportRows)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["file"] = [$"Import môže mať najviac {MaxImportRows} riadkov."]
+            });
         }
 
         logger.LogInformation("Parsed {RowCount} rows from {FileName}", rows.Count, fileName);
@@ -533,6 +547,10 @@ public partial class BooksService
         await foreach (var row in csv.GetRecordsAsync<ImportRow>().WithCancellation(cancellationToken))
         {
             rows.Add(row);
+            if (rows.Count > MaxImportRows)
+            {
+                throw ImportTooManyRows();
+            }
         }
 
         return rows;
@@ -543,7 +561,15 @@ public partial class BooksService
         XDocument document;
         try
         {
-            document = await XDocument.LoadAsync(stream, System.Xml.Linq.LoadOptions.None, cancellationToken);
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersFromEntities = 0,
+                Async = true,
+            };
+            using var xml = XmlReader.Create(stream, settings);
+            document = await XDocument.LoadAsync(xml, System.Xml.Linq.LoadOptions.None, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -617,7 +643,9 @@ public partial class BooksService
 
     private static List<ImportRow> ReadExcel(Stream stream)
     {
-        using var workbook = new XLWorkbook(stream);
+        using var buffered = BufferImportStream(stream);
+        EnsureSafeXlsxArchive(buffered);
+        using var workbook = new XLWorkbook(buffered);
         var worksheet = workbook.Worksheets.First();
         var rows = worksheet.RangeUsed()?.RowsUsed().Skip(1) ?? Enumerable.Empty<IXLRangeRow>();
         var header = worksheet.RangeUsed()?.FirstRow().Cells()
@@ -659,6 +687,74 @@ public partial class BooksService
             Barcode = Cell(row, "barcode")
         }).ToList();
     }
+
+    private static MemoryStream BufferImportStream(Stream stream)
+    {
+        var buffered = new MemoryStream();
+        stream.CopyTo(buffered);
+        if (buffered.Length > MaxImportUncompressedBytes)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["file"] = ["XLSX je príliš veľký."]
+            });
+        }
+
+        buffered.Position = 0;
+        return buffered;
+    }
+
+    private static void EnsureSafeXlsxArchive(Stream stream)
+    {
+        var start = stream.Position;
+        try
+        {
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+            if (zip.Entries.Count > MaxImportZipEntries)
+            {
+                throw new AppValidationException(new Dictionary<string, string[]>
+                {
+                    ["file"] = ["XLSX archív má príliš veľa častí."]
+                });
+            }
+
+            long uncompressed = 0;
+            var buffer = new byte[8192];
+            foreach (var entry in zip.Entries)
+            {
+                using var entryStream = entry.Open();
+                int read;
+                while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    uncompressed += read;
+                    if (uncompressed > MaxImportUncompressedBytes)
+                    {
+                        throw new AppValidationException(new Dictionary<string, string[]>
+                        {
+                            ["file"] = ["XLSX je po rozbalení príliš veľký."]
+                        });
+                    }
+                }
+            }
+        }
+        catch (InvalidDataException)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["file"] = ["Invalid XLSX file."]
+            });
+        }
+        finally
+        {
+            stream.Position = start;
+        }
+    }
+
+    private static AppValidationException ImportTooManyRows() =>
+        new(new Dictionary<string, string[]>
+        {
+            ["file"] = [$"Import môže mať najviac {MaxImportRows} riadkov."]
+        });
 
     private sealed class ImportRow
     {

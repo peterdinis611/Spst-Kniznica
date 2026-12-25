@@ -51,6 +51,33 @@ public class NetworkIsolationExtensionsTests
             });
 
             var act = () => builder.UseSpstNetworkIsolation();
+            act.Should().Throw<InvalidOperationException>()
+                .WithMessage("*non-loopback*");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_URLS", previous);
+        }
+    }
+
+    [Fact]
+    public void UseSpstNetworkIsolation_allows_loopback_ASPNETCORE_URLS_in_production()
+    {
+        var previous = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+        try
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:5200");
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = "Production",
+            });
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Network:BindLoopbackOnly"] = "true",
+                ["Network:ListenUrl"] = "http://127.0.0.1:5200",
+            });
+
+            var act = () => builder.UseSpstNetworkIsolation();
             act.Should().NotThrow();
         }
         finally

@@ -3,16 +3,16 @@ import {
   isSameOriginRequest,
   isSameSiteFetch,
 } from "@/lib/auth/session";
+import { clientIpFromRequest } from "@/lib/security/client-ip";
 import {
   isTurnstileEnforced,
   verifyTurnstileToken,
 } from "@/lib/security/turnstile";
-
-function clientIp(request: Request): string | null {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || null;
-  return request.headers.get("x-real-ip");
-}
+import {
+  mintTurnstileTicket,
+  TURNSTILE_TICKET_COOKIE,
+  turnstileTicketCookieOptions,
+} from "@/lib/security/turnstile-ticket";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request) || !isSameSiteFetch(request)) {
@@ -30,7 +30,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const ok = await verifyTurnstileToken(body.token, clientIp(request));
+  const ip = clientIpFromRequest(request);
+  const ok = await verifyTurnstileToken(
+    body.token,
+    ip === "unknown" ? null : ip,
+  );
   if (!ok) {
     return NextResponse.json(
       { error: "Turnstile verification failed" },
@@ -38,5 +42,11 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(
+    TURNSTILE_TICKET_COOKIE,
+    await mintTurnstileTicket(),
+    turnstileTicketCookieOptions(),
+  );
+  return response;
 }

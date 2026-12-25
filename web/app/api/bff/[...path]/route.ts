@@ -15,6 +15,15 @@ const API_BASE = resolveGatewayBase();
 
 const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_IMPORT_BODY_BYTES = 20 * 1024 * 1024;
+
+function maxBodyBytesFor(path: string): number {
+  const normalized = path.replace(/^\/+/, "").toLowerCase();
+  return normalized === "api/books/import" ||
+    normalized.startsWith("api/books/import/")
+    ? MAX_IMPORT_BODY_BYTES
+    : MAX_BODY_BYTES;
+}
 
 function readSealedSession(request: Request): string | null {
   const cookieHeader = request.headers.get("cookie") ?? "";
@@ -120,12 +129,26 @@ async function proxy(request: Request, pathParts: string[]) {
     headers,
     cache: "no-store",
     signal: controller.signal,
+    redirect: "error",
     duplex: "half",
   } as RequestInit;
 
   if (isMutation) {
+    const maxBytes = maxBodyBytesFor(path);
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (contentLength > maxBytes) {
+      clearTimeout(timer);
+      return NextResponse.json(
+        {
+          title: "Payload Too Large",
+          detail: "Request body exceeds BFF limit.",
+          status: 413,
+        },
+        { status: 413 },
+      );
+    }
     const body = await request.arrayBuffer();
-    if (body.byteLength > MAX_BODY_BYTES) {
+    if (body.byteLength > maxBytes) {
       clearTimeout(timer);
       return NextResponse.json(
         {
@@ -149,12 +172,19 @@ async function proxy(request: Request, pathParts: string[]) {
     if (retryAfter) responseHeaders.set("retry-after", retryAfter);
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) responseHeaders.set("content-disposition", disposition);
-    const cacheControl = upstream.headers.get("cache-control");
-    if (cacheControl) {
-      responseHeaders.set("cache-control", cacheControl);
-    } else if (upstream.ok && isPublicCatalogGet(path, request.method)) {
-      const fallback = catalogResponseCacheControl(path);
-      if (fallback) responseHeaders.set("cache-control", fallback);
+    if (sessionToken) {
+      responseHeaders.set("cache-control", "private, no-store");
+      responseHeaders.set("vary", "Cookie");
+    } else {
+      const cacheControl = upstream.headers.get("cache-control");
+      if (cacheControl) {
+        responseHeaders.set("cache-control", cacheControl);
+      } else if (upstream.ok && isPublicCatalogGet(path, request.method)) {
+        const fallback = catalogResponseCacheControl(path);
+        if (fallback) responseHeaders.set("cache-control", fallback);
+      } else {
+        responseHeaders.set("cache-control", "no-store");
+      }
     }
     const pragma = upstream.headers.get("pragma");
     if (pragma) responseHeaders.set("pragma", pragma);
