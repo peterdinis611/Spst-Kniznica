@@ -20,6 +20,9 @@ WITH_OBSERVABILITY=0
 PRODUCTION=0
 TEST_MODE=0
 FRESH_SQLITE=0
+SKIP_CSV="${SPST_SKIP_CSV:-0}"
+CSV_MAX_COPIES="${SPST_CSV_MAX_COPIES:-3}"
+CSV_IMPORTED=0
 # Development = soft rate limits; LoadTest = Redis limits like production (for k6).
 DOTNET_ENV="${ASPNETCORE_ENVIRONMENT:-Development}"
 DOTNET_CONFIG="Debug"
@@ -38,6 +41,7 @@ Options:
   --skip-docker      nespúšťaj docker compose up -d
   --skip-build       nespúšťaj dotnet build (použi existujúci build)
   --skip-storybook   nespúšťaj Storybook (port 6006)
+  --skip-csv         neimportuj data/knihy_50000.csv do SQLite databáz
   --no-stop          pred štartom nezastavuj bežiace procesy
   --test             Test mode: vynúti SQLite, Development, DevAuth (bez Entra), bez Storybook
   --fresh            s --test: zmaž lokálne *.db pred štartom (čistý seed)
@@ -60,6 +64,7 @@ for arg in "$@"; do
     --skip-docker) SKIP_DOCKER=1 ;;
     --skip-build) SKIP_BUILD=1 ;;
     --skip-storybook) SKIP_STORYBOOK=1 ;;
+    --skip-csv) SKIP_CSV=1 ;;
     --no-stop) NO_STOP=1 ;;
     --test) TEST_MODE=1 ;;
     --fresh) FRESH_SQLITE=1 ;;
@@ -451,6 +456,36 @@ else
   echo
 fi
 
+should_import_csv() {
+  [[ "$SKIP_CSV" -eq 0 ]] \
+    && [[ -f "$ROOT/data/knihy_50000.csv" ]] \
+    && [[ -f "$ROOT/scripts/import-knihy-csv.py" ]] \
+    && command -v python3 >/dev/null 2>&1
+}
+
+is_postgres_provider() {
+  [[ "${Database__Provider:-Sqlite}" =~ ^[Pp]ostgre ]]
+}
+
+sqlite_catalog_dbs_exist() {
+  [[ -f "$SRC/AuthorService/authors.db" ]] \
+    && [[ -f "$SRC/CategoryService/categories.db" ]] \
+    && [[ -f "$SRC/BookService/books.db" ]]
+}
+
+run_csv_import() {
+  echo "==> Import CSV knižného fondu (knihy_50000.csv)"
+  python3 "$ROOT/scripts/import-knihy-csv.py" \
+    --csv "$ROOT/data/knihy_50000.csv" \
+    --max-copies "$CSV_MAX_COPIES"
+  CSV_IMPORTED=1
+  echo
+}
+
+if should_import_csv && ! is_postgres_provider && sqlite_catalog_dbs_exist; then
+  run_csv_import
+fi
+
 echo "==> .NET služby"
 start_dotnet "author"     "AuthorService/AuthorService.csproj"         "http://127.0.0.1:5207"
 start_dotnet "category"   "CategoryService/CategoryService.csproj"     "http://127.0.0.1:5204"
@@ -481,6 +516,12 @@ FAILED=0
 wait_http "author"    "http://127.0.0.1:5207/health" || true
 wait_http "category"  "http://127.0.0.1:5204/health" || true
 wait_http "book"      "http://127.0.0.1:5203/health" 80 1 || FAILED=1
+
+if [[ "$CSV_IMPORTED" -eq 0 ]] && [[ "$FAILED" -eq 0 ]] && should_import_csv; then
+  if is_postgres_provider || sqlite_catalog_dbs_exist; then
+    run_csv_import
+  fi
+fi
 wait_http "booking"   "http://127.0.0.1:5208/health" 80 1 || FAILED=1
 wait_http "workers"   "http://127.0.0.1:5209/health" || true
 wait_http "messaging" "http://127.0.0.1:5205/health" || true

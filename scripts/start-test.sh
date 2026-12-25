@@ -25,6 +25,7 @@ for arg in "$@"; do
     --foreground|-f) ARGS+=("--foreground") ;;
     --skip-docker) ARGS+=("--skip-docker") ;;
     --skip-build) ARGS+=("--skip-build") ;;
+    --skip-csv) ARGS+=("--skip-csv") ;;
     --no-stop) ARGS+=("--no-stop") ;;
     --fresh) ARGS+=("--fresh") ;;
     --observability) ARGS+=("--observability") ;;
@@ -40,6 +41,7 @@ Options:
   --fresh            zmaž lokálne SQLite *.db pred štartom (čistý seed)
   --skip-docker      bez Docker Compose
   --skip-build       bez dotnet build
+  --skip-csv         neimportuj data/knihy_50000.csv do SQLite databáz
   --no-stop          pred štartom nezastavuj bežiace procesy
   --observability    Prometheus + Grafana
 
