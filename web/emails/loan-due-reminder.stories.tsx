@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { EmailPreview } from "@/.storybook/email-preview";
+import { EmailPreview } from "../.storybook/email-preview";
 import LoanDueReminder from "./LoanDueReminder";
 
 const meta = {
@@ -12,7 +12,12 @@ const meta = {
     dueDate: "27. 12. 2026",
     myLibraryUrl: "https://kniznica.spst.sk/library",
   },
-  render: (args) => <EmailPreview email={<LoanDueReminder {...args} />} />,
+  render: (args) => (
+    <EmailPreview
+      cacheKey={JSON.stringify(args)}
+      email={<LoanDueReminder {...args} />}
+    />
+  ),
   parameters: {
     layout: "fullscreen",
   },

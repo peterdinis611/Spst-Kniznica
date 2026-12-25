@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { EmailPreview } from "@/.storybook/email-preview";
+import { EmailPreview } from "../.storybook/email-preview";
 import OpsAlert from "./OpsAlert";
 
 const meta = {
@@ -12,7 +12,9 @@ const meta = {
       "RoleService · Unhealthy\nGateway · Healthy\nChyby za 24 h: 7",
     alertsUrl: "https://kniznica.spst.sk/admin#/tools/alerts",
   },
-  render: (args) => <EmailPreview email={<OpsAlert {...args} />} />,
+  render: (args) => (
+    <EmailPreview cacheKey={JSON.stringify(args)} email={<OpsAlert {...args} />} />
+  ),
   parameters: {
     layout: "fullscreen",
   },

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { EmailPreview } from "@/.storybook/email-preview";
+import { EmailPreview } from "../.storybook/email-preview";
 import WaitlistReady from "./WaitlistReady";
 
 const meta = {
@@ -12,7 +12,9 @@ const meta = {
     dueDate: "28. 12. 2026",
     myLibraryUrl: "https://kniznica.spst.sk/library",
   },
-  render: (args) => <EmailPreview email={<WaitlistReady {...args} />} />,
+  render: (args) => (
+    <EmailPreview cacheKey={JSON.stringify(args)} email={<WaitlistReady {...args} />} />
+  ),
   parameters: {
     layout: "fullscreen",
   },

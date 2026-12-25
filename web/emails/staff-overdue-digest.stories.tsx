@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { EmailPreview } from "@/.storybook/email-preview";
+import { EmailPreview } from "../.storybook/email-preview";
 import StaffOverdueDigest from "./StaffOverdueDigest";
 
 const meta = {
@@ -14,7 +14,12 @@ const meta = {
     deskUrl: "https://kniznica.spst.sk/desk",
     generatedAt: "25. 12. 2026 08:00",
   },
-  render: (args) => <EmailPreview email={<StaffOverdueDigest {...args} />} />,
+  render: (args) => (
+    <EmailPreview
+      cacheKey={JSON.stringify(args)}
+      email={<StaffOverdueDigest {...args} />}
+    />
+  ),
   parameters: {
     layout: "fullscreen",
   },
