@@ -60,6 +60,7 @@ describe("isBffStaffOnlyPath", () => {
   it("flags staff-only prefixes (session cookie required)", () => {
     for (const path of [
       "api/admin/overview",
+      "api/admin/analytics",
       "api/cache",
       "api/messaging/send",
       "/api/roles/assignments",

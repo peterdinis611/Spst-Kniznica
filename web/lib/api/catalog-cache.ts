@@ -1,4 +1,4 @@
-/** Matches <c>PublicCatalogCache</c> max-age on anonymous catalog GETs. */
+/** Matches <c>PublicCatalogCache</c> max-age on anonymous catalog GETs. Next catalog `cacheLife` revalidates on the same 15 s cadence. */
 export const CATALOG_CACHE_SECONDS = 15;
 
 const PUBLIC_CATALOG =

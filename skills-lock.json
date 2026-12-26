@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "next-partial-prefetching-adoption": {
+      "commit": "323db031ba0e13d87bc9f62eb231b3084ca49462",
+      "computedHash": "1a94ef23cbb2966e1745b57a9034f6d8efb22ff01f111ca096ad023b26b862e3",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

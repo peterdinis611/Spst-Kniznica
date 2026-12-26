@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -8,6 +8,7 @@ import Chip from "@mui/material/Chip";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton, useFormPending } from "@/components/forms/form-status";
 
 type AuthSettings = {
   enabled: boolean;
@@ -23,12 +24,20 @@ type AuthSettings = {
   hasOverrides: boolean;
 };
 
+function AuthReloadButton({ onReload }: { onReload: () => void }) {
+  const pending = useFormPending();
+  return (
+    <Button type="button" variant="outlined" onClick={onReload} disabled={pending}>
+      Obnoviť
+    </Button>
+  );
+}
+
 export function AuthSettingsPage() {
   const notify = useNotify();
   const [settings, setSettings] = useState<AuthSettings | null>(null);
   const [redirectUriHint, setRedirectUriHint] = useState("");
   const [loginNotice, setLoginNotice] = useState("");
-  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -50,9 +59,7 @@ export function AuthSettingsPage() {
     void load();
   }, [load]);
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setSaving(true);
+  const [, saveAction] = useActionState(async () => {
     try {
       const data = await adminHttp<AuthSettings>(
         "/api/auth/settings",
@@ -70,10 +77,9 @@ export function AuthSettingsPage() {
       notify(err instanceof Error ? err.message : "Uloženie zlyhalo", {
         type: "error",
       });
-    } finally {
-      setSaving(false);
     }
-  }
+    return null;
+  }, null);
 
   return (
     <ToolShell
@@ -134,7 +140,7 @@ export function AuthSettingsPage() {
           {!settings ? (
             <AdminSkeleton variant="panel" rows={3} />
           ) : (
-            <form className="grid gap-4" onSubmit={handleSubmit}>
+            <form className="grid gap-4" action={saveAction}>
               <TextField
                 label="Redirect URI hint"
                 value={redirectUriHint}
@@ -155,12 +161,12 @@ export function AuthSettingsPage() {
                 helperText="Voliteľný slovenský text pre stránku /login (prázdne = bez oznamu)."
               />
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" variant="contained" disabled={saving}>
-                  {saving ? "Ukladám…" : "Uložiť"}
-                </Button>
-                <Button type="button" variant="outlined" onClick={() => void load()} disabled={saving}>
-                  Obnoviť
-                </Button>
+                <AdminFormSubmitButton
+                  variant="contained"
+                  idle="Uložiť"
+                  pendingLabel="Ukladám…"
+                />
+                <AuthReloadButton onReload={() => void load()} />
               </div>
             </form>
           )}

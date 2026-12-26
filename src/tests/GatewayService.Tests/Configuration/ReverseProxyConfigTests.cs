@@ -59,4 +59,16 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:admin-staff-tickets-item:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:admin-staff-tickets-item:Match:Path"].Should().Be("/api/admin/tickets/{**catch-all}");
     }
+
+    [Fact]
+    public void Frontend_analytics_admin_route_requires_staff()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:admin-staff-analytics:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:admin-staff-analytics:Match:Path"].Should().Be("/api/admin/analytics");
+    }
 }

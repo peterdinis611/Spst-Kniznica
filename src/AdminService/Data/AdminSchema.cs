@@ -58,5 +58,29 @@ public static class AdminSchema
         await db.Database.ExecuteSqlRawAsync(
             """CREATE INDEX IF NOT EXISTS "IX_SupportTickets_CreatedAt" ON "SupportTickets" ("CreatedAt");""",
             cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "FrontendAnalyticsEvents" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_FrontendAnalyticsEvents" PRIMARY KEY,
+                "Kind" TEXT NOT NULL,
+                "Path" TEXT NOT NULL,
+                "Query" TEXT NULL,
+                "BookId" TEXT NULL,
+                "ReferrerHost" TEXT NULL,
+                "VisitorKey" TEXT NULL,
+                "Source" TEXT NOT NULL,
+                "OccurredAt" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_FrontendAnalyticsEvents_OccurredAt" ON "FrontendAnalyticsEvents" ("OccurredAt");""",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_FrontendAnalyticsEvents_Kind" ON "FrontendAnalyticsEvents" ("Kind");""",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_FrontendAnalyticsEvents_Path" ON "FrontendAnalyticsEvents" ("Path");""",
+            cancellationToken);
     }
 }

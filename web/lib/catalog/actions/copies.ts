@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { apiGet, apiPatch, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
+import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
 import { actionClient } from "@/lib/shared";
 import type {
   BookCopyLookup,
@@ -94,6 +95,10 @@ export const updateBookCopyStatusAction = actionClient
       { status: parsedInput.status },
       undefined,
       token,
+    );
+    expireCatalogAfterMutation(
+      `/api/books/${parsedInput.bookId}/copies/${parsedInput.copyId}`,
+      "PATCH",
     );
 
     const status = copyStatusCode(raw.copy.status);

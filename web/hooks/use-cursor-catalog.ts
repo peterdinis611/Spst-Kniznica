@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 
 type CursorResult<TItem> = {
@@ -33,56 +33,54 @@ export function useCursorCatalog<
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const filterKey = JSON.stringify(baseInput);
-  const baseInputRef = useRef(baseInput);
   const first = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false);
+  const baseInputRef = useRef(baseInput);
+  baseInputRef.current = baseInput;
 
-  useEffect(() => {
-    baseInputRef.current = baseInput;
+  const runFirstPage = useEffectEvent(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      const payload = {
+        ...baseInputRef.current,
+        cursor: undefined,
+      } as TInput;
+      const result = (await executeAsync(payload)) as
+        | { data?: CursorResult<TItem> }
+        | undefined;
+      const data = result?.data;
+      if (!data) return;
+      setItems(data.items);
+      setNextCursor(data.nextCursor);
+      setHasMore(data.hasMore);
+    } finally {
+      inFlight.current = false;
+    }
   });
 
   useEffect(() => {
     setItems(initialItems);
   }, [initialItems]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filterKey retriggers fetch; Effect Event reads latest input
   useEffect(() => {
-    const run = async () => {
-      if (inFlight.current) return;
-      inFlight.current = true;
-      try {
-        const payload = {
-          ...baseInputRef.current,
-          cursor: undefined,
-        } as TInput;
-        const result = (await executeAsync(payload)) as
-          | { data?: CursorResult<TItem> }
-          | undefined;
-        const data = result?.data;
-        if (!data) return;
-        setItems(data.items);
-        setNextCursor(data.nextCursor);
-        setHasMore(data.hasMore);
-      } finally {
-        inFlight.current = false;
-      }
-    };
-
     if (first.current) {
       first.current = false;
-      void run();
+      void runFirstPage();
       return;
     }
 
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      void run();
+      void runFirstPage();
     }, delayMs);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [filterKey, executeAsync, delayMs]);
+  }, [filterKey, delayMs]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || !nextCursor || loadingMore || isPending || inFlight.current) {

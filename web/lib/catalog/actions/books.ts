@@ -1,15 +1,17 @@
 "use server";
 
 import { z } from "zod";
-import { apiGet, isApiHttpError, withQuery } from "@/lib/api";
 import { actionClient } from "@/lib/shared";
-import type { CursorPage, PagedResult } from "@/lib/shared";
-import type { CatalogBook } from "../mappers";
+import type {
+  SearchBooksCursorResult,
+  SearchBooksResult,
+} from "../cached-queries";
 import {
-  mapBookDetail,
-  mapBookListItem,
-} from "../mappers";
-import type { BookDetail, BookListItem } from "../types";
+  getCachedBook,
+  getCachedBooksCursor,
+  getCachedBooksPage,
+} from "../cached-queries";
+import type { CatalogBook } from "../mappers";
 
 const optionalId = z
   .string()
@@ -72,104 +74,18 @@ const getBookSchema = z.object({
   id: z.string().trim().min(1),
 });
 
-export type SearchBooksResult = {
-  items: CatalogBook[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-};
-
-export type SearchBooksCursorResult = {
-  items: CatalogBook[];
-  nextCursor: string | null;
-  hasMore: boolean;
-  limit: number;
-};
+export type { SearchBooksCursorResult, SearchBooksResult };
 
 export const searchBooksAction = actionClient
   .inputSchema(searchBooksSchema)
   .action(async ({ parsedInput }): Promise<SearchBooksResult> => {
-    const {
-      search,
-      categoryId,
-      categoryIds,
-      authorId,
-      authorIds,
-      shelfLocation,
-      availableOnly,
-      language,
-      year,
-      page,
-      pageSize,
-    } = parsedInput;
-
-    const result = await apiGet<PagedResult<BookListItem>>(
-      withQuery("/api/books", {
-        page,
-        pageSize,
-        search: search || undefined,
-        categoryId: categoryIds?.length ? undefined : categoryId,
-        categoryIds: categoryIds?.length ? categoryIds : undefined,
-        authorId: authorIds?.length ? undefined : authorId,
-        authorIds: authorIds?.length ? authorIds : undefined,
-        shelfLocation,
-        availableOnly: availableOnly ? true : undefined,
-        language,
-        publishedYear: year,
-        sortBy: "title",
-        sortDir: "asc",
-      }),
-    );
-
-    return {
-      items: (result.items ?? []).map(mapBookListItem),
-      page: result.page,
-      pageSize: result.pageSize,
-      totalCount: result.totalCount,
-    };
+    return getCachedBooksPage(parsedInput);
   });
 
 export const searchBooksCursorAction = actionClient
   .inputSchema(searchBooksCursorSchema)
   .action(async ({ parsedInput }): Promise<SearchBooksCursorResult> => {
-    const {
-      search,
-      categoryId,
-      categoryIds,
-      authorId,
-      authorIds,
-      shelfLocation,
-      availableOnly,
-      language,
-      year,
-      cursor,
-      limit,
-    } = parsedInput;
-
-    const result = await apiGet<CursorPage<BookListItem>>(
-      withQuery("/api/books/cursor", {
-        limit,
-        cursor,
-        search: search || undefined,
-        categoryId: categoryIds?.length ? undefined : categoryId,
-        categoryIds: categoryIds?.length ? categoryIds : undefined,
-        authorId: authorIds?.length ? undefined : authorId,
-        authorIds: authorIds?.length ? authorIds : undefined,
-        shelfLocation,
-        availableOnly: availableOnly ? true : undefined,
-        language,
-        publishedYear: year,
-        sortBy: "title",
-        sortDir: "asc",
-      }),
-    );
-
-    return {
-      items: (result.items ?? []).map(mapBookListItem),
-      nextCursor: result.nextCursor ?? null,
-      hasMore: Boolean(result.hasMore),
-      limit: result.limit ?? limit,
-    };
+    return getCachedBooksCursor(parsedInput);
   });
 
 export type GetBookResult = {
@@ -179,13 +95,5 @@ export type GetBookResult = {
 export const getBookAction = actionClient
   .inputSchema(getBookSchema)
   .action(async ({ parsedInput }): Promise<GetBookResult> => {
-    try {
-      const book = await apiGet<BookDetail>(`/api/books/${parsedInput.id}`);
-      return { book: mapBookDetail(book) };
-    } catch (error) {
-      if (isApiHttpError(error) && error.status === 404) {
-        return { book: null };
-      }
-      throw error;
-    }
+    return { book: await getCachedBook(parsedInput.id) };
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useAction } from "next-safe-action/hooks";
 
 type ExecutableAction<TInput extends object> = (
@@ -26,16 +26,13 @@ export function useDebouncedCatalogAction<TInput extends object, TData>(
   );
   const first = useRef(true);
   const inputKey = JSON.stringify(input);
-  const inputRef = useRef(input);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    inputRef.current = input;
+  const run = useEffectEvent(() => {
+    execute(input);
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: inputKey retriggers fetch; Effect Event reads latest input
   useEffect(() => {
-    const run = () => execute(inputRef.current);
-
     if (first.current) {
       first.current = false;
       run();
@@ -48,7 +45,7 @@ export function useDebouncedCatalogAction<TInput extends object, TData>(
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [inputKey, execute, delayMs]);
+  }, [inputKey, delayMs]);
 
   return {
     data: result.data as TData | undefined,

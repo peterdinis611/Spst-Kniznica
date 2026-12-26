@@ -1,7 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "@/components/icons";
@@ -28,6 +28,29 @@ const KIND_COPY: Record<
 const fieldClass =
   "w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-accent dark:border-white/15 dark:bg-paper-deep";
 
+type TicketFormState = {
+  error: string | null;
+  code: string | null;
+};
+
+function TicketSubmitButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={disabled || pending}
+      className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5 disabled:opacity-60 dark:border-white/35 dark:bg-surface-2 sm:w-auto"
+    >
+      <span className="flex items-center px-6 py-3.5 text-sm font-semibold tracking-wide">
+        {pending ? "Odosielam…" : "Odoslať tiket"}
+      </span>
+      <span className="flex items-center justify-center bg-[#0e1a24] px-4 text-[#f7f3ea] transition group-hover:bg-accent group-hover:text-accent-foreground dark:bg-[#f0ebe3] dark:text-[#0e1a24]">
+        <ArrowRight className="size-4" strokeWidth={2.2} aria-hidden />
+      </span>
+    </button>
+  );
+}
+
 export function SupportTicketForm() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -42,62 +65,64 @@ export function SupportTicketForm() {
   const [reporterEmail, setReporterEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [createdCode, setCreatedCode] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fillReporter = useEffectEvent(() => {
     if (user?.name && !reporterName) setReporterName(user.name);
     if (user?.email && !reporterEmail) setReporterEmail(user.email);
-  }, [user, reporterName, reporterEmail]);
+  });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fill empty reporter fields when the signed-in profile arrives
+  useEffect(() => {
+    fillReporter();
+  }, [user]);
 
   useEffect(() => {
     if (from && !pagePath) setPagePath(from);
   }, [from, pagePath]);
 
-  const canSubmit = useMemo(() => {
-    if (busy) return false;
-    if (turnstileRequired && !turnstileToken) return false;
-    return true;
-  }, [busy, turnstileRequired, turnstileToken]);
+  const canSubmit = !(turnstileRequired && !turnstileToken);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const response = await fetch("/api/ops/support-tickets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind,
-          subject,
-          message,
-          pagePath,
-          reporterName,
-          reporterEmail,
-          source: pagePath.startsWith("/admin") ? "admin" : "web",
-          website,
-          turnstileToken,
-        }),
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        code?: string;
-        detail?: string;
-      };
-      if (!response.ok) {
-        setError(data.detail || "Hlásenie sa nepodarilo odoslať.");
-        return;
+  const [state, submitTicket] = useActionState(
+    async (_prev: TicketFormState, formData: FormData): Promise<TicketFormState> => {
+      try {
+        const nextPath = String(formData.get("pagePath") ?? pagePath);
+        const response = await fetch("/api/ops/support-tickets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: String(formData.get("kind") ?? kind),
+            subject: String(formData.get("subject") ?? subject),
+            message: String(formData.get("message") ?? message),
+            pagePath: nextPath,
+            reporterName: String(formData.get("reporterName") ?? reporterName),
+            reporterEmail: String(formData.get("reporterEmail") ?? reporterEmail),
+            source: nextPath.startsWith("/admin") ? "admin" : "web",
+            website: String(formData.get("website") ?? website),
+            turnstileToken,
+          }),
+        });
+        const data = (await response.json().catch(() => ({}))) as {
+          code?: string;
+          detail?: string;
+        };
+        if (!response.ok) {
+          return {
+            error: data.detail || "Hlásenie sa nepodarilo odoslať.",
+            code: null,
+          };
+        }
+        return { error: null, code: data.code || "T-OK" };
+      } catch {
+        return {
+          error: "Sieť neodpovedá. Skús to znova o chvíľu.",
+          code: null,
+        };
       }
-      setCreatedCode(data.code || "T-OK");
-    } catch {
-      setError("Sieť neodpovedá. Skús to znova o chvíľu.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    },
+    { error: null, code: null },
+  );
 
-  if (createdCode) {
+  if (state.code) {
     return (
       <section className="relative overflow-hidden border border-rule bg-card/60 px-5 py-10 dark:border-white/12 dark:bg-surface-3/40 sm:px-8">
         <p className="font-mono text-[11px] tracking-[0.22em] text-sage uppercase">
@@ -108,7 +133,7 @@ export function SupportTicketForm() {
         </h2>
         <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">
           Číslo hlásenia je{" "}
-          <span className="font-mono text-ink">{createdCode}</span>. Tiket sme
+          <span className="font-mono text-ink">{state.code}</span>. Tiket sme
           uložili a adminovi sme poslali e-mail; ak treba, ozveme sa na uvedenú
           adresu.
         </p>
@@ -154,8 +179,7 @@ export function SupportTicketForm() {
       </aside>
 
       <form
-        method="post"
-        onSubmit={(event) => void onSubmit(event)}
+        action={submitTicket}
         className="relative border border-rule bg-paper p-5 shadow-[0_28px_70px_-52px_rgba(14,26,36,0.45)] dark:border-white/12 dark:bg-paper-deep/70 sm:p-7"
       >
         <RuleDotGrid className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.1]" />
@@ -288,6 +312,7 @@ export function SupportTicketForm() {
               Web
               <input
                 tabIndex={-1}
+                name="website"
                 autoComplete="off"
                 value={website}
                 onChange={(event) => setWebsite(event.target.value)}
@@ -299,24 +324,13 @@ export function SupportTicketForm() {
             <TurnstileWidget onToken={setTurnstileToken} />
           ) : null}
 
-          {error ? (
+          {state.error ? (
             <p className="border border-stair-2/40 bg-stair-2/10 px-3 py-2 text-sm text-ink" role="alert">
-              {error}
+              {state.error}
             </p>
           ) : null}
 
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5 disabled:opacity-60 dark:border-white/35 dark:bg-surface-2 sm:w-auto"
-          >
-            <span className="flex items-center px-6 py-3.5 text-sm font-semibold tracking-wide">
-              {busy ? "Odosielam…" : "Odoslať tiket"}
-            </span>
-            <span className="flex items-center justify-center bg-[#0e1a24] px-4 text-[#f7f3ea] transition group-hover:bg-accent group-hover:text-accent-foreground dark:bg-[#f0ebe3] dark:text-[#0e1a24]">
-              <ArrowRight className="size-4" strokeWidth={2.2} aria-hidden />
-            </span>
-          </button>
+          <TicketSubmitButton disabled={!canSubmit} />
         </div>
       </form>
     </div>

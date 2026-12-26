@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { ArrowUpRight, MapPin } from "@/components/icons";
 import { LibraryMap } from "@/components/landing/LibraryMap";
@@ -28,6 +28,7 @@ const secondary = [
 async function getCurrentYear() {
   "use cache";
   cacheLife("max");
+  cacheTag("site-year");
   return new Date().getFullYear();
 }
 

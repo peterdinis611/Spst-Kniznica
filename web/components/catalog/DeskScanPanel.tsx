@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { useAction } from "next-safe-action/hooks";
 import { Barcode, ScanLine } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
@@ -29,6 +30,19 @@ type DeskScanPanelProps = {
   onBookingsChanged?: () => void;
 };
 
+function ScanSubmitButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      disabled={disabled || pending}
+      className="h-12 rounded-none bg-ink px-6 text-paper hover:bg-ink/90"
+    >
+      {pending ? "Hľadám…" : "Vyhľadať"}
+    </Button>
+  );
+}
+
 function pickReservedBooking(
   items: DeskBooking[],
   bookId: string,
@@ -55,7 +69,7 @@ export function DeskScanPanel({
   const [lookup, setLookup] = useState<BookCopyLookup | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, startBusy] = useTransition();
   const ability = useAbility();
   const { entraEnabled, getAccessToken } = useAuth();
   const canManage = ability.can("manage", "BookingsDesk");
@@ -74,15 +88,13 @@ export function DeskScanPanel({
     if (canManage) inputRef.current?.focus();
   }, [canManage]);
 
-  if (!canManage) return null;
-
   async function resolveToken() {
     return resolveActionAccessToken({ entraEnabled, getAccessToken });
   }
 
-  async function runLookup() {
-    const trimmed = code.trim();
-    if (!trimmed) return;
+  const [, submitLookup] = useActionState(async (_prev: null, formData: FormData) => {
+    const trimmed = String(formData.get("code") ?? code).trim();
+    if (!trimmed) return null;
     setError(null);
     setMessage(null);
     setLookup(null);
@@ -90,24 +102,24 @@ export function DeskScanPanel({
     const result = await lookupCopy.executeAsync({ code: trimmed, accessToken });
     if (result?.serverError) {
       setError(result.serverError);
-      return;
+      return null;
     }
     if (result?.validationErrors) {
       setError("Zadaj platný kód výtlačku.");
-      return;
+      return null;
     }
     if (result?.data) {
       setLookup(result.data);
       setCode("");
     }
-  }
+    return null;
+  }, null);
 
-  async function issueCopy() {
+  function issueCopy() {
     if (!lookup) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
+    startBusy(async () => {
+      setError(null);
+      setMessage(null);
       const accessToken = await resolveToken();
       let booking = pickReservedBooking(deskBookings, lookup.bookId);
       if (!booking) {
@@ -140,17 +152,14 @@ export function DeskScanPanel({
       setMessage(`Vydané: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
       setLookup(null);
       onBookingsChanged?.();
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
-  async function returnCopy() {
+  function returnCopy() {
     if (!lookup) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
+    startBusy(async () => {
+      setError(null);
+      setMessage(null);
       const accessToken = await resolveToken();
       const found = await search.executeAsync({
         accessToken: accessToken ?? undefined,
@@ -183,12 +192,10 @@ export function DeskScanPanel({
       setMessage(`Vrátené: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
       setLookup(null);
       onBookingsChanged?.();
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
-  async function setCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
+  function setCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
     if (!lookup) return;
     if (lookup.status === 1 || lookup.status === 2) {
       setError("Požičaný alebo rezervovaný výtlačok mení len výdaj a vrátenie.");
@@ -206,10 +213,9 @@ export function DeskScanPanel({
       );
       if (!ok) return;
     }
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
+    startBusy(async () => {
+      setError(null);
+      setMessage(null);
       const accessToken = await resolveToken();
       const result = await updateCopyStatus.executeAsync({
         accessToken: accessToken ?? undefined,
@@ -237,10 +243,10 @@ export function DeskScanPanel({
         );
         onBookingsChanged?.();
       }
-    } finally {
-      setBusy(false);
-    }
+    });
   }
+
+  if (!canManage) return null;
 
   return (
     <section
@@ -259,10 +265,7 @@ export function DeskScanPanel({
 
       <form
         className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-stretch"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void runLookup();
-        }}
+        action={submitLookup}
       >
         <label className="relative block min-w-0 flex-1">
           <span className="sr-only">Inventárne číslo alebo čiarový kód</span>
@@ -272,6 +275,7 @@ export function DeskScanPanel({
           />
           <Input
             ref={inputRef}
+            name="code"
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="Inventárne číslo / čiarový kód"
@@ -280,13 +284,7 @@ export function DeskScanPanel({
             className="h-12 rounded-none border-ink bg-paper pr-3 pl-10 font-mono text-sm dark:border-white/20"
           />
         </label>
-        <Button
-          type="submit"
-          disabled={lookupCopy.isPending || !code.trim()}
-          className="h-12 rounded-none bg-ink px-6 text-paper hover:bg-ink/90"
-        >
-          {lookupCopy.isPending ? "Hľadám…" : "Vyhľadať"}
-        </Button>
+        <ScanSubmitButton disabled={!code.trim()} />
       </form>
 
       {error ? (
@@ -332,7 +330,7 @@ export function DeskScanPanel({
               type="button"
               disabled={busy || checkout.isPending}
               className="h-10 rounded-none bg-ink px-4 text-paper hover:bg-ink/85"
-              onClick={() => void issueCopy()}
+              onClick={() => issueCopy()}
             >
               {busy ? "Ukladám…" : "Vydať"}
             </Button>
@@ -341,7 +339,7 @@ export function DeskScanPanel({
               variant="outline"
               disabled={busy || returnLoan.isPending}
               className="h-10 rounded-none border-ink"
-              onClick={() => void returnCopy()}
+              onClick={() => returnCopy()}
             >
               Vrátiť
             </Button>
@@ -358,7 +356,7 @@ export function DeskScanPanel({
                   variant="outline"
                   disabled={busy || updateCopyStatus.isPending}
                   className="h-9 rounded-none border-stair-2 text-stair-2"
-                  onClick={() => void setCopyStatus(3)}
+                  onClick={() => setCopyStatus(3)}
                 >
                   Stratený
                 </Button>
@@ -369,7 +367,7 @@ export function DeskScanPanel({
                   variant="outline"
                   disabled={busy || updateCopyStatus.isPending}
                   className="h-9 rounded-none border-orange-700/50 text-orange-800 dark:text-orange-200"
-                  onClick={() => void setCopyStatus(5)}
+                  onClick={() => setCopyStatus(5)}
                 >
                   Poškodený
                 </Button>
@@ -380,7 +378,7 @@ export function DeskScanPanel({
                   variant="outline"
                   disabled={busy || updateCopyStatus.isPending}
                   className="h-9 rounded-none border-sky-700/50 text-sky-800 dark:text-sky-200"
-                  onClick={() => void setCopyStatus(6)}
+                  onClick={() => setCopyStatus(6)}
                 >
                   Inventúra
                 </Button>
@@ -391,7 +389,7 @@ export function DeskScanPanel({
                   variant="outline"
                   disabled={busy || updateCopyStatus.isPending}
                   className="h-9 rounded-none border-amber-700/50 text-amber-800 dark:text-amber-200"
-                  onClick={() => void setCopyStatus(4)}
+                  onClick={() => setCopyStatus(4)}
                 >
                   Údržba
                 </Button>
@@ -402,7 +400,7 @@ export function DeskScanPanel({
                   variant="outline"
                   disabled={busy || updateCopyStatus.isPending}
                   className="h-9 rounded-none border-sage text-sage"
-                  onClick={() => void setCopyStatus(0)}
+                  onClick={() => setCopyStatus(0)}
                 >
                   Obnoviť dostupný
                 </Button>

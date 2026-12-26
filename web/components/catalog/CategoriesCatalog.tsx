@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useQueryStates } from "nuqs";
@@ -40,6 +40,7 @@ export function CategoriesCatalog({
   });
   const urlQuery = urlState.q ?? "";
   const [liveQuery, setLiveQuery] = useState(urlQuery);
+  const deferredQuery = useDeferredValue(liveQuery);
 
   useEffect(() => {
     setLiveQuery(urlQuery);
@@ -47,14 +48,18 @@ export function CategoriesCatalog({
 
   const input = useMemo(
     () => ({
-      search: liveQuery.trim() || undefined,
+      search: deferredQuery.trim() || undefined,
       limit: 40,
     }),
-    [liveQuery],
+    [deferredQuery],
   );
 
   const { items: results, isPending, hasMore, loadingMore, loadMore } =
     useCursorCatalog(searchCategoriesCursorAction, input, initialCategories);
+  const resultsPending = isPending || deferredQuery !== liveQuery;
+  const loadMoreIfNeeded = useEffectEvent(() => {
+    void loadMore();
+  });
 
   const chips = results.length > 0 ? results : initialCategories;
   const lanes = useCatalogLaneCount();
@@ -62,7 +67,7 @@ export function CategoriesCatalog({
   const scrollMargin = useWindowScrollMargin(gridRef, [
     results.length,
     lanes,
-    liveQuery,
+    deferredQuery,
   ]);
   const virtualizer = useWindowVirtualizer({
     count: results.length,
@@ -76,9 +81,9 @@ export function CategoriesCatalog({
     const last = virtualItems.at(-1);
     if (!last) return;
     if (last.index >= results.length - 4) {
-      void loadMore();
+      loadMoreIfNeeded();
     }
-  }, [virtualItems, results.length, loadMore]);
+  }, [virtualItems, results.length]);
 
   return (
     <>
@@ -86,7 +91,7 @@ export function CategoriesCatalog({
         count={results.length}
         labelSingular="kategória"
         labelPlural="kategórií"
-        pending={isPending}
+        pending={resultsPending}
         query={liveQuery}
       />
 
@@ -123,7 +128,7 @@ export function CategoriesCatalog({
                   · „<span className="text-ink">{liveQuery.trim()}</span>“
                 </>
               ) : null}
-              {isPending ? <span className="ml-2 text-xs">· hľadám…</span> : null}
+              {resultsPending ? <span className="ml-2 text-xs">· hľadám…</span> : null}
             </p>
           </div>
           <Badge
@@ -150,7 +155,7 @@ export function CategoriesCatalog({
         </CatalogChipRow>
       </div>
 
-      {results.length === 0 && isPending ? (
+      {results.length === 0 && resultsPending ? (
         <div className="mt-6">
           <CatalogSkeleton rows={5} />
         </div>
@@ -164,9 +169,9 @@ export function CategoriesCatalog({
       ) : (
         <VirtualList
           ref={gridRef}
-          className={`relative mt-6 border-t border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${isPending ? "opacity-55" : "opacity-100"}`}
+          className={`relative mt-6 border-t border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${resultsPending ? "opacity-55" : "opacity-100"}`}
           $height={virtualizer.getTotalSize()}
-          aria-busy={isPending || undefined}
+          aria-busy={resultsPending || undefined}
           aria-label="Zoznam kategórií"
         >
           {virtualItems.map((virtualItem) => {

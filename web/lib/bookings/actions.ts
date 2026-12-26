@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
+import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
 import { actionClient } from "@/lib/shared";
 import type { PagedResult } from "@/lib/shared";
 import { explainBookingError } from "./errors";
@@ -159,6 +160,8 @@ export const createBookingAction = actionClient
       ),
     );
 
+    expireCatalogAfterMutation("/api/bookings", "POST");
+
     try {
       await apiPost(
         "/api/orders/enqueue",
@@ -190,5 +193,6 @@ export const updateBookingAction = actionClient
         token,
       ),
     );
+    expireCatalogAfterMutation(`/api/bookings/${id}`, "PUT");
     return mapBooking(updated);
   });

@@ -37,6 +37,13 @@ public sealed class AuditRetentionHostedService(
                 {
                     logger.LogInformation("Purged {Count} audit rows older than {Days} days", deleted, opts.KeepDays);
                 }
+
+                var analytics = scope.ServiceProvider.GetRequiredService<FrontendAnalyticsService>();
+                var analyticsDeleted = await analytics.PurgeOlderThanAsync(90, stoppingToken);
+                if (analyticsDeleted > 0)
+                {
+                    logger.LogInformation("Purged {Count} frontend analytics rows older than 90 days", analyticsDeleted);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

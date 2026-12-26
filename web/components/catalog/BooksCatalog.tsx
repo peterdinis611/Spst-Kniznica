@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { X } from "@/components/icons";
 import { ResultsStatus } from "@/components/a11y/ResultsStatus";
@@ -50,6 +50,7 @@ export function BooksCatalog({
   const { filters, setFilters } = useBooksCatalogQuery();
   const urlQuery = filters.q ?? "";
   const [liveQuery, setLiveQuery] = useState(urlQuery);
+  const deferredQuery = useDeferredValue(liveQuery);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
@@ -59,9 +60,9 @@ export function BooksCatalog({
   const activeFilters = useMemo(
     (): BooksCatalogFilters => ({
       ...filters,
-      q: liveQuery.trim() || undefined,
+      q: deferredQuery.trim() || undefined,
     }),
-    [filters, liveQuery],
+    [filters, deferredQuery],
   );
 
   const input = useMemo(
@@ -82,13 +83,17 @@ export function BooksCatalog({
 
   const { items: results, isPending, hasMore, loadingMore, loadMore } =
     useCursorCatalog(searchBooksCursorAction, input, initialBooks);
+  const resultsPending = isPending || deferredQuery !== liveQuery;
+  const loadMoreIfNeeded = useEffectEvent(() => {
+    void loadMore();
+  });
 
   const columns = useCatalogColumnCount();
   const gridRef = useRef<HTMLUListElement>(null);
   const scrollMargin = useWindowScrollMargin(gridRef, [
     results.length,
     columns,
-    activeFilters.q,
+    deferredQuery,
     activeFilters.categories?.join(","),
     activeFilters.authors?.join(","),
     activeFilters.shelf,
@@ -109,9 +114,9 @@ export function BooksCatalog({
     const last = virtualItems.at(-1);
     if (!last) return;
     if (last.index >= results.length - 8) {
-      void loadMore();
+      loadMoreIfNeeded();
     }
-  }, [virtualItems, results.length, loadMore]);
+  }, [virtualItems, results.length]);
   const activeShelf = shelfZones.find((item) => item.id === filters.shelf);
   const advancedCount = countAdvancedFilters(filters);
   const hasAnyFilter =
@@ -155,7 +160,7 @@ export function BooksCatalog({
         count={results.length}
         labelSingular="titul"
         labelPlural="titulov"
-        pending={isPending}
+        pending={resultsPending}
         query={liveQuery}
       />
 
@@ -183,7 +188,7 @@ export function BooksCatalog({
           authors={initialAuthors}
           filterCount={advancedCount}
           resultCount={results.length}
-          resultsPending={isPending}
+          resultsPending={resultsPending}
           onOpenAdvanced={() => setFiltersOpen(true)}
           filtersOpen={filtersOpen}
         />
@@ -217,7 +222,7 @@ export function BooksCatalog({
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-0.5">
-          {isPending ? (
+          {resultsPending ? (
             <p className="text-sm text-sage" role="status" aria-live="polite">
               Hľadám v katalógu…
             </p>
@@ -268,15 +273,17 @@ export function BooksCatalog({
         </div>
       </div>
 
-      <BooksCatalogFiltersDialog
-        open={filtersOpen}
-        onOpenChange={setFiltersOpen}
-        applied={filters}
-        shelfZones={shelfZones}
-        searchQuery={liveQuery}
-      />
+      <Activity mode={filtersOpen ? "visible" : "hidden"}>
+        <BooksCatalogFiltersDialog
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          applied={filters}
+          shelfZones={shelfZones}
+          searchQuery={liveQuery}
+        />
+      </Activity>
 
-      {results.length === 0 && isPending ? (
+      {results.length === 0 && resultsPending ? (
         <div className="mt-8">
           <CatalogSkeleton rows={6} variant="books-grid" />
         </div>
@@ -289,9 +296,9 @@ export function BooksCatalog({
       ) : (
         <VirtualList
           ref={gridRef}
-          className={`relative mt-8 pb-16 transition-opacity duration-200 ${isPending ? "opacity-55" : "opacity-100"}`}
+          className={`relative mt-8 pb-16 transition-opacity duration-200 ${resultsPending ? "opacity-55" : "opacity-100"}`}
           $height={virtualizer.getTotalSize()}
-          aria-busy={isPending || undefined}
+          aria-busy={resultsPending || undefined}
           aria-label="Výsledky kníh"
         >
           {virtualItems.map((virtualItem) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -8,6 +8,7 @@ import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 import type {
   InventoryReport,
   InventoryScan,
@@ -78,11 +79,10 @@ export function InventoryToolsPage() {
     }
   }
 
-  async function scan() {
-    if (!session) return;
-    const trimmed = code.trim();
-    if (!trimmed) return;
-    setBusy(true);
+  const [, scanAction] = useActionState(async (_prev: null, formData: FormData) => {
+    if (!session) return null;
+    const trimmed = String(formData.get("code") ?? code).trim();
+    if (!trimmed) return null;
     try {
       const next = await scanInventorySession(session.id, trimmed);
       setTape((prev) => [next, ...prev].slice(0, 24));
@@ -97,10 +97,9 @@ export function InventoryToolsPage() {
       notify(err instanceof Error ? err.message : "Sken zlyhal", {
         type: "warning",
       });
-    } finally {
-      setBusy(false);
     }
-  }
+    return null;
+  }, null);
 
   async function close() {
     if (!session) return;
@@ -156,29 +155,26 @@ export function InventoryToolsPage() {
                   </p>
                   <form
                     className="flex flex-col gap-2 sm:flex-row"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void scan();
-                    }}
+                    action={scanAction}
                   >
                     <TextField
                       size="small"
                       fullWidth
                       autoFocus
+                      name="code"
                       label="Inventár / barcode"
                       value={code}
                       onChange={(event) => setCode(event.target.value)}
                       sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
                     />
-                    <Button
-                      type="submit"
+                    <AdminFormSubmitButton
                       variant="contained"
                       color="secondary"
-                      disabled={busy || !code.trim()}
+                      disabled={!code.trim()}
+                      idle="Skenovať"
+                      pendingLabel="Zapisujem…"
                       sx={{ borderRadius: 0, whiteSpace: "nowrap" }}
-                    >
-                      {busy ? "Zapisujem…" : "Skenovať"}
-                    </Button>
+                    />
                   </form>
                   <Button
                     variant="outlined"

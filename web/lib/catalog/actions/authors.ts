@@ -1,12 +1,17 @@
 "use server";
 
 import { z } from "zod";
-import { apiGet, isApiHttpError, withQuery } from "@/lib/api";
 import { actionClient } from "@/lib/shared";
-import type { CursorPage, PagedResult } from "@/lib/shared";
+import type {
+  SearchAuthorsCursorResult,
+  SearchAuthorsResult,
+} from "../cached-queries";
+import {
+  getCachedAuthor,
+  getCachedAuthorsCursor,
+  getCachedAuthorsPage,
+} from "../cached-queries";
 import type { CatalogAuthor } from "../mappers";
-import { mapAuthor } from "../mappers";
-import type { AuthorDto } from "../types";
 
 const searchAuthorsSchema = z.object({
   search: z
@@ -48,45 +53,28 @@ const getAuthorSchema = z.object({
   id: z.string().trim().min(1),
 });
 
-export type SearchAuthorsResult = {
-  items: CatalogAuthor[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-};
-
-export type SearchAuthorsCursorResult = {
-  items: CatalogAuthor[];
-  nextCursor: string | null;
-  hasMore: boolean;
-  limit: number;
-};
+export type { SearchAuthorsCursorResult, SearchAuthorsResult };
 
 export type GetAuthorResult = {
   author: CatalogAuthor | null;
 };
 
+function filterAuthorsByLetter<T extends { name: string }>(
+  items: T[],
+  letter?: string,
+): T[] {
+  if (!letter) return items;
+  return items.filter(
+    (author) => author.name.charAt(0).toUpperCase() === letter,
+  );
+}
+
 export const searchAuthorsAction = actionClient
   .inputSchema(searchAuthorsSchema)
   .action(async ({ parsedInput }): Promise<SearchAuthorsResult> => {
     const { search, letter, page, pageSize } = parsedInput;
-
-    const result = await apiGet<PagedResult<AuthorDto>>(
-      withQuery("/api/authors", {
-        page,
-        pageSize,
-        search: search || undefined,
-        sortBy: "name",
-        sortDir: "asc",
-      }),
-    );
-
-    let items = (result.items ?? []).map(mapAuthor);
-    if (letter) {
-      items = items.filter(
-        (author) => author.name.charAt(0).toUpperCase() === letter,
-      );
-    }
+    const result = await getCachedAuthorsPage({ search, page, pageSize });
+    const items = filterAuthorsByLetter(result.items, letter);
 
     return {
       items,
@@ -100,42 +88,18 @@ export const searchAuthorsCursorAction = actionClient
   .inputSchema(searchAuthorsCursorSchema)
   .action(async ({ parsedInput }): Promise<SearchAuthorsCursorResult> => {
     const { search, letter, cursor, limit } = parsedInput;
-
-    const result = await apiGet<CursorPage<AuthorDto>>(
-      withQuery("/api/authors/cursor", {
-        limit,
-        cursor,
-        search: search || undefined,
-        sortBy: "name",
-        sortDir: "asc",
-      }),
-    );
-
-    let items = (result.items ?? []).map(mapAuthor);
-    if (letter) {
-      items = items.filter(
-        (author) => author.name.charAt(0).toUpperCase() === letter,
-      );
-    }
+    const result = await getCachedAuthorsCursor({ search, cursor, limit });
 
     return {
-      items,
-      nextCursor: result.nextCursor ?? null,
-      hasMore: Boolean(result.hasMore),
-      limit: result.limit ?? limit,
+      items: filterAuthorsByLetter(result.items, letter),
+      nextCursor: result.nextCursor,
+      hasMore: result.hasMore,
+      limit: result.limit,
     };
   });
 
 export const getAuthorAction = actionClient
   .inputSchema(getAuthorSchema)
   .action(async ({ parsedInput }): Promise<GetAuthorResult> => {
-    try {
-      const author = await apiGet<AuthorDto>(`/api/authors/${parsedInput.id}`);
-      return { author: mapAuthor(author) };
-    } catch (error) {
-      if (isApiHttpError(error) && error.status === 404) {
-        return { author: null };
-      }
-      throw error;
-    }
+    return { author: await getCachedAuthor(parsedInput.id) };
   });

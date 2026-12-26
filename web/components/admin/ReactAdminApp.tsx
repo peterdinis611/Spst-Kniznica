@@ -49,6 +49,7 @@ import {
 import {
   LazyAccountPage,
   LazyAlertsToolsPage,
+  LazyAnalyticsToolsPage,
   LazyAuthSettingsPage,
   LazyBarcodeToolsPage,
   LazyBookExistenceLookupPage,
@@ -199,6 +200,10 @@ export default function ReactAdminApp() {
             <Route
               path="/tools/tickets"
               element={tool(<LazyTicketsToolsPage />)}
+            />
+            <Route
+              path="/tools/analytics"
+              element={tool(<LazyAnalyticsToolsPage />)}
             />
             <Route
               path="/tools/gateway"

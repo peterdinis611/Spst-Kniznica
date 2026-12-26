@@ -613,6 +613,14 @@
           "Path": "/api/admin/tickets/{**catch-all}"
         }
       },
+      "admin-staff-analytics": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/analytics"
+        }
+      },
       "admin-api": {
         "ClusterId": "admin",
         "AuthorizationPolicy": "AdminOnly",

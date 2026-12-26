@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { ArrowRight } from "@/components/icons";
@@ -38,27 +38,29 @@ export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) 
   const ability = useAbility();
   const search = useAction(searchBookingsAction);
 
-  useEffect(() => {
+  const loadOpenTickets = useEffectEvent(async () => {
     if (initialItems) return;
     if (!ready || !ability.can("access", "BookingsPage")) return;
+    try {
+      const accessToken = await resolveActionAccessToken({
+        entraEnabled,
+        getAccessToken,
+      });
+      search.execute({
+        bookId,
+        page: 1,
+        pageSize: 8,
+        accessToken: accessToken ?? undefined,
+      });
+    } catch {
+      /* ignore */
+    }
+  });
 
-    void (async () => {
-      try {
-        const accessToken = await resolveActionAccessToken({
-          entraEnabled,
-          getAccessToken,
-        });
-        search.execute({
-          bookId,
-          page: 1,
-          pageSize: 8,
-          accessToken: accessToken ?? undefined,
-        });
-      } catch {
-        /* ignore */
-      }
-    })();
-  }, [ready, ability, bookId, entraEnabled, getAccessToken, search, initialItems]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload on auth/title/seed change; Effect Event sees latest ability/token helpers
+  useEffect(() => {
+    void loadOpenTickets();
+  }, [ready, bookId, entraEnabled, initialItems]);
 
   if (!ready || !ability.can("access", "BookingsPage")) {
     return null;

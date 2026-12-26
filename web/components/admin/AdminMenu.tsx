@@ -27,6 +27,7 @@ import AssessmentIcon from "@mui/icons-material/Assessment";
 import GroupsIcon from "@mui/icons-material/Groups";
 import NotificationImportantIcon from "@mui/icons-material/NotificationImportant";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
+import InsightsIcon from "@mui/icons-material/Insights";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import { hasAdminRole } from "@/lib/admin/roles";
 
@@ -87,6 +88,11 @@ export function AdminMenu() {
         to="/tools/tickets"
         primaryText="Tikety"
         leftIcon={<ConfirmationNumberIcon />}
+      />
+      <Menu.Item
+        to="/tools/analytics"
+        primaryText="Analytika"
+        leftIcon={<InsightsIcon />}
       />
       <Menu.Item
         to="/tools/import"

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiDelete, apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
+import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
 import { actionClient } from "@/lib/shared";
 import type {
   ReaderCalendar,
@@ -164,6 +165,7 @@ export const cancelBookingAction = actionClient
         token,
       ),
     );
+    expireCatalogAfterMutation(`/api/bookings/${parsedInput.id}/cancel`, "POST");
     return mapBooking(updated);
   });
 
@@ -184,6 +186,7 @@ export const renewBookingAction = actionClient
         token,
       ),
     );
+    expireCatalogAfterMutation(`/api/bookings/${parsedInput.id}/renew`, "POST");
     return mapBooking(updated);
   });
 
@@ -212,6 +215,10 @@ export const checkoutBookingAction = actionClient
         token,
       ),
     );
+    expireCatalogAfterMutation(
+      `/api/bookings/${parsedInput.id}/checkout`,
+      "POST",
+    );
     return mapBooking(updated);
   });
 
@@ -231,6 +238,7 @@ export const returnBookingAction = actionClient
         token,
       ),
     );
+    expireCatalogAfterMutation(`/api/bookings/${parsedInput.id}/return`, "POST");
     return mapBooking(updated);
   });
 
@@ -255,6 +263,10 @@ export const promoteWaitlistAction = actionClient
           undefined,
           token,
         ),
+      );
+      expireCatalogAfterMutation(
+        `/api/bookings/waitlist/book/${parsedInput.bookId}/promote`,
+        "POST",
       );
       return {
         promoted: result.promoted,
@@ -569,7 +581,12 @@ export const eraseMyPrivacyAction = actionClient
     anonymizedBookings: number;
   }> => {
     const token = await resolveServerToken(parsedInput.accessToken);
-    return runOps(() =>
-      apiPost("/api/bookings/privacy/erase", {}, undefined, token),
+    const result = await runOps(() =>
+      apiPost<{
+        cancelledReservations: number;
+        anonymizedBookings: number;
+      }>("/api/bookings/privacy/erase", {}, undefined, token),
     );
+    expireCatalogAfterMutation("/api/bookings/privacy/erase", "POST");
+    return result;
   });

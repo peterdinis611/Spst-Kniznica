@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 import type { CopyLabel } from "@/lib/admin/staff-ops";
 import { fetchCopyLabels } from "@/lib/admin/staff-ops";
 
@@ -12,20 +13,17 @@ export function LabelsToolsPage() {
   const notify = useNotify();
   const [bookId, setBookId] = useState("");
   const [labels, setLabels] = useState<CopyLabel[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  async function load() {
-    setBusy(true);
+  const [, loadAction] = useActionState(async (_prev: null, formData: FormData) => {
+    const nextId = String(formData.get("bookId") ?? bookId).trim();
     try {
-      setLabels(await fetchCopyLabels(bookId.trim() || undefined));
+      setLabels(await fetchCopyLabels(nextId || undefined));
     } catch (err) {
       notify(err instanceof Error ? err.message : "Štítky sa nepodarilo načítať", {
         type: "error",
       });
-    } finally {
-      setBusy(false);
     }
-  }
+    return null;
+  }, null);
 
   return (
     <ToolShell
@@ -35,21 +33,23 @@ export function LabelsToolsPage() {
     >
       <form
         className="flex flex-col gap-2 sm:flex-row print:hidden"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void load();
-        }}
+        action={loadAction}
       >
         <TextField
           size="small"
+          name="bookId"
           label="ID knihy (voliteľné)"
           value={bookId}
           onChange={(event) => setBookId(event.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 }, flex: 1 }}
         />
-        <Button type="submit" variant="contained" color="secondary" disabled={busy} sx={{ borderRadius: 0 }}>
-          {busy ? "Načítavam…" : "Pripraviť štítky"}
-        </Button>
+        <AdminFormSubmitButton
+          variant="contained"
+          color="secondary"
+          idle="Pripraviť štítky"
+          pendingLabel="Načítavam…"
+          sx={{ borderRadius: 0 }}
+        />
         <Button
           type="button"
           variant="outlined"

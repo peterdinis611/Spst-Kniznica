@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -12,6 +12,7 @@ import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { adminHttp } from "@/lib/admin/http";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 
 type UserAssignment = {
   objectId: string;
@@ -39,7 +40,6 @@ export function RolesToolsPage({
   );
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const [objectId, setObjectId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -88,15 +88,13 @@ export function RolesToolsPage({
     setSelectedRoles([...row.roles]);
   }
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  const [, saveAction] = useActionState(async () => {
     const oid = objectId.trim();
     if (!oid) {
       notify("Object ID (Entra oid) je povinné", { type: "warning" });
-      return;
+      return null;
     }
 
-    setSaving(true);
     try {
       const saved = await adminHttp<UserAssignment>(
         `/api/roles/assignments/${encodeURIComponent(oid)}`,
@@ -120,10 +118,9 @@ export function RolesToolsPage({
       notify(err instanceof Error ? err.message : "Uloženie zlyhalo", {
         type: "error",
       });
-    } finally {
-      setSaving(false);
     }
-  }
+    return null;
+  }, null);
 
   return (
     <ToolShell
@@ -133,7 +130,7 @@ export function RolesToolsPage({
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <ToolCard title="Priradenie">
-          <form className="space-y-4" onSubmit={(e) => void handleSubmit(e)}>
+          <form className="space-y-4" action={saveAction}>
             <TextField
               label="Object ID (Entra oid)"
               value={objectId}
@@ -182,14 +179,12 @@ export function RolesToolsPage({
               ))}
             </FormGroup>
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
+              <AdminFormSubmitButton
                 variant="contained"
-                disabled={saving}
+                idle="Uložiť"
+                pendingLabel="Ukladám…"
                 sx={{ borderRadius: 0 }}
-              >
-                {saving ? "Ukladám…" : "Uložiť"}
-              </Button>
+              />
               <Button
                 type="button"
                 variant="outlined"

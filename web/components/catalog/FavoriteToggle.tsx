@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useOptimistic, useState, useTransition } from "react";
 import { useAction } from "next-safe-action/hooks";
 import { Heart } from "@/components/icons";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -16,27 +16,30 @@ import { cn } from "@/lib/utils";
 export function FavoriteToggle({ bookId }: { bookId: string }) {
   const { user, getAccessToken, entraEnabled } = useAuth();
   const [active, setActive] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [optimisticActive, setOptimisticActive] = useOptimistic(active);
+  const [isPending, startTransition] = useTransition();
   const list = useAction(listFavoritesAction);
   const add = useAction(addFavoriteAction);
   const remove = useAction(removeFavoriteByBookAction);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reload favorite state when auth/book inputs change
-  useEffect(() => {
+  const loadFavorite = useEffectEvent(async () => {
     if (!user?.isAuthenticated) {
       setActive(false);
       return;
     }
-    void (async () => {
-      const accessToken = await resolveActionAccessToken({
-        entraEnabled,
-        getAccessToken,
-      });
-      const result = await list.executeAsync({ accessToken });
-      const found = (result?.data ?? []).some((f) => f.bookId === bookId);
-      setActive(found);
-    })();
-  }, [user?.isAuthenticated, bookId, entraEnabled, getAccessToken]);
+    const accessToken = await resolveActionAccessToken({
+      entraEnabled,
+      getAccessToken,
+    });
+    const result = await list.executeAsync({ accessToken });
+    const found = (result?.data ?? []).some((f) => f.bookId === bookId);
+    setActive(found);
+  });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload on reader/title change; Effect Event sees latest token helpers
+  useEffect(() => {
+    void loadFavorite();
+  }, [user?.isAuthenticated, bookId, entraEnabled]);
 
   if (!user?.isAuthenticated) return null;
 
@@ -44,38 +47,40 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
     <Button
       type="button"
       variant="outline"
-      disabled={busy}
-      aria-pressed={active}
+      disabled={isPending}
+      aria-pressed={optimisticActive}
       aria-label={
-        active
+        optimisticActive
           ? "Odstrániť z obľúbených"
           : "Pridať do obľúbených"
       }
       className={cn(
         "h-11 rounded-none border-rule",
-        active && "border-stair-2 text-stair-2",
+        optimisticActive && "border-stair-2 text-stair-2",
       )}
-      onClick={async () => {
-        setBusy(true);
-        const accessToken = await resolveActionAccessToken({
-          entraEnabled,
-          getAccessToken,
+      onClick={() => {
+        const currentlyActive = optimisticActive;
+        startTransition(async () => {
+          setOptimisticActive(!currentlyActive);
+          const accessToken = await resolveActionAccessToken({
+            entraEnabled,
+            getAccessToken,
+          });
+          if (currentlyActive) {
+            await remove.executeAsync({ bookId, accessToken });
+            setActive(false);
+          } else {
+            await add.executeAsync({ bookId, accessToken });
+            setActive(true);
+          }
         });
-        if (active) {
-          await remove.executeAsync({ bookId, accessToken });
-          setActive(false);
-        } else {
-          await add.executeAsync({ bookId, accessToken });
-          setActive(true);
-        }
-        setBusy(false);
       }}
     >
       <Heart
-        className={cn("size-4", active && "fill-current")}
+        className={cn("size-4", optimisticActive && "fill-current")}
         aria-hidden
       />
-      {active ? "V obľúbených" : "Do obľúbených"}
+      {optimisticActive ? "V obľúbených" : "Do obľúbených"}
     </Button>
   );
 }

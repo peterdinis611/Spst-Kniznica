@@ -5,6 +5,7 @@ import {
   isPublicCatalogGet,
 } from "@/lib/api/catalog-cache";
 import { resolveGatewayBase } from "@/lib/auth/gateway-base";
+import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
 import { SESSION_COOKIE } from "@/lib/auth/session-constants";
 import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
@@ -164,6 +165,9 @@ async function proxy(request: Request, pathParts: string[]) {
 
   try {
     const upstream = await fetch(target, init);
+    if (isMutation && upstream.ok) {
+      expireCatalogAfterMutation(path, method);
+    }
     const body = await upstream.arrayBuffer();
     const responseHeaders = new Headers();
     const upstreamType = upstream.headers.get("content-type");

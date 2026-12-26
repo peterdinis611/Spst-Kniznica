@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { FlatCover } from "@/components/landing/FlatCover";
 import { AnimationDelayedArticle } from "@/components/styled/primitives";
@@ -57,18 +58,24 @@ export function BookCard({ book, index = 0 }: BookCardProps) {
           aria-label={`${book.title}, ${book.author}. ${stockHint}.`}
         >
           <div className="overflow-hidden bg-black/5 p-4 sm:p-5 dark:bg-white/5">
-            <div
-              className="mx-auto w-[78%] max-w-[10.5rem] transition duration-300 group-hover:scale-[1.02]"
-              aria-hidden
+            <ViewTransition
+              name={`book-cover-${book.id}`}
+              share="morph"
+              default="none"
             >
-              <FlatCover
-                title={book.title}
-                author={book.author}
-                accent={book.accent}
-                secondary={book.secondary}
-                className="shadow-[6px_10px_0_rgba(0,0,0,0.18)] dark:shadow-[6px_10px_0_rgba(0,0,0,0.45)]"
-              />
-            </div>
+              <div
+                className="mx-auto w-[78%] max-w-[10.5rem] transition duration-300 group-hover:scale-[1.02]"
+                aria-hidden
+              >
+                <FlatCover
+                  title={book.title}
+                  author={book.author}
+                  accent={book.accent}
+                  secondary={book.secondary}
+                  className="shadow-[6px_10px_0_rgba(0,0,0,0.18)] dark:shadow-[6px_10px_0_rgba(0,0,0,0.45)]"
+                />
+              </div>
+            </ViewTransition>
           </div>
 
           <CardHeader className="gap-1 px-3 pt-3 pb-0 sm:gap-1.5 sm:px-5">

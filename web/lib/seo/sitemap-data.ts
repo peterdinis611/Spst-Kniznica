@@ -1,4 +1,6 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { apiGet, withQuery } from "@/lib/api";
+import { CATALOG_CACHE_TAGS } from "@/lib/catalog/cache-tags";
 import type { PagedResult } from "@/lib/shared";
 
 type SitemapEntity = {
@@ -42,6 +44,16 @@ async function fetchAllIds(path: string): Promise<SitemapEntity[]> {
 }
 
 export async function fetchSitemapCatalog() {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(
+    CATALOG_CACHE_TAGS.catalog,
+    CATALOG_CACHE_TAGS.sitemap,
+    CATALOG_CACHE_TAGS.books,
+    CATALOG_CACHE_TAGS.authors,
+    CATALOG_CACHE_TAGS.categories,
+  );
+
   const [books, authors, categories] = await Promise.all([
     fetchAllIds("/api/books"),
     fetchAllIds("/api/authors"),

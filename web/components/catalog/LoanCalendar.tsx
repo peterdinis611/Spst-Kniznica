@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useActionState, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { ArrowLeft, ArrowRight, Clock, Ticket } from "@/components/icons";
@@ -358,20 +358,15 @@ function LoanSlip({
   const reserved = loan.status === BOOKING_STATUS.reserved;
   const deadline = reserved && loan.pickupBy ? loan.pickupBy : loan.dueDate;
   const renew = useAction(renewBookingAction);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleRenew() {
-    setBusy(true);
-    setError(null);
+  const [, startRenew] = useTransition();
+  const [error, renewAction, busy] = useActionState(async () => {
     const result = await renew.executeAsync({ id: loan.id });
-    setBusy(false);
     if (result?.data) {
       onChanged?.();
-      return;
+      return null;
     }
-    setError(result?.serverError ?? "Predĺženie zlyhalo.");
-  }
+    return result?.serverError ?? "Predĺženie zlyhalo.";
+  }, null);
 
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
@@ -394,8 +389,8 @@ function LoanSlip({
           <Button
             type="button"
             variant="outline"
-            disabled={busy || renew.isPending}
-            onClick={() => void handleRenew()}
+            disabled={busy}
+            onClick={() => startRenew(() => renewAction())}
             className="mt-2 rounded-none"
           >
             {busy ? "Predlžujem…" : "Predĺžiť výpožičku"}

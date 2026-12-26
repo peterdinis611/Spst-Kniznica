@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEV_SESSION_PLACEHOLDER } from "@/lib/auth/session-constants";
 
+const revalidateTag = vi.fn();
+
+vi.mock("next/cache", () => ({
+  revalidateTag: (...args: unknown[]) => revalidateTag(...args),
+}));
+
 /** Fetch forbids Cookie / Sec-Fetch-* on Request — use a header bag instead. */
 function fakeRequest(
   url: string,
@@ -35,6 +41,7 @@ function fakeRequest(
 describe("BFF route", () => {
   beforeEach(() => {
     vi.resetModules();
+    revalidateTag.mockReset();
     process.env.GATEWAY_URL = "http://gateway.test";
     process.env.SPST_SESSION_SECRET = "test-session-secret-at-least-32chars";
     vi.stubEnv("NODE_ENV", "development");
@@ -268,5 +275,41 @@ describe("BFF route", () => {
 
     const headers = upstream.mock.calls[0]?.[1]?.headers as Headers;
     expect(headers.get("x-forwarded-for")).toBeNull();
+  });
+
+  it("revalidates catalog cache tags after a successful book write", async () => {
+    const { SESSION_COOKIE: cookieName } = await import(
+      "@/lib/auth/session-constants"
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ id: "ok" }), {
+          status: 201,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+
+    const { POST } = await loadHandlers();
+    const res = await POST(
+      fakeRequest("http://localhost/api/bff/api/books", {
+        method: "POST",
+        body: JSON.stringify({ title: "Test" }),
+        headers: {
+          cookie: `${cookieName}=${DEV_SESSION_PLACEHOLDER}`,
+          "content-type": "application/json",
+          host: "localhost",
+          origin: "http://localhost",
+          "sec-fetch-site": "same-origin",
+        },
+      }),
+      { params: Promise.resolve({ path: ["api", "books"] }) },
+    );
+
+    expect(res.status).toBe(201);
+    expect(revalidateTag).toHaveBeenCalledWith("catalog", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("books", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("sitemap", { expire: 0 });
   });
 });

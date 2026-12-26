@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
 import { useQueryStates } from "nuqs";
@@ -51,6 +51,7 @@ export function CatalogSearch({
   const pathname = usePathname();
   const basePath = action ?? pathname;
   const samePath = basePath === pathname;
+  const [, startTransition] = useTransition();
 
   const [urlState, setUrlState] = useQueryStates(searchParsers, {
     history: "replace",
@@ -60,8 +61,13 @@ export function CatalogSearch({
   const [query, setQuery] = useState(defaultQuery);
   const [category, setCategory] = useState(defaultCategory);
 
+  const emitQuery = useEffectEvent((value: string) => {
+    onQueryChange?.(value);
+  });
+
   useEffect(() => {
     setQuery(defaultQuery);
+    emitQuery(defaultQuery);
   }, [defaultQuery]);
 
   useEffect(() => {
@@ -77,31 +83,32 @@ export function CatalogSearch({
         : null
       : undefined;
 
-    if (samePath) {
-      void setUrlState(
-        {
-          q: trimmed || null,
-          ...(showCategory ? { category: categoryIds } : {}),
-          ...(hiddenFields && "letter" in hiddenFields ? { letter } : {}),
-        },
-        { history: replace ? "replace" : "push", scroll: false },
-      );
-      return;
-    }
-
-    const params = new URLSearchParams();
-    if (trimmed) params.set("q", trimmed);
-    if (showCategory && nextCategory) params.set("category", nextCategory);
-    if (hiddenFields) {
-      for (const [key, value] of Object.entries(hiddenFields)) {
-        if (value) params.set(key, value);
+    startTransition(() => {
+      if (samePath) {
+        void setUrlState(
+          {
+            q: trimmed || null,
+            ...(showCategory ? { category: categoryIds } : {}),
+            ...(hiddenFields && "letter" in hiddenFields ? { letter } : {}),
+          },
+          { history: replace ? "replace" : "push", scroll: false },
+        );
+        return;
       }
-    }
-    // Preserve other current params when leaving? Cross-route: only explicit fields.
-    const qs = params.toString();
-    const href = qs ? `${basePath}?${qs}` : basePath;
-    if (replace) router.replace(href, { scroll: false });
-    else router.push(href, { scroll: false });
+
+      const params = new URLSearchParams();
+      if (trimmed) params.set("q", trimmed);
+      if (showCategory && nextCategory) params.set("category", nextCategory);
+      if (hiddenFields) {
+        for (const [key, value] of Object.entries(hiddenFields)) {
+          if (value) params.set(key, value);
+        }
+      }
+      const qs = params.toString();
+      const href = qs ? `${basePath}?${qs}` : basePath;
+      if (replace) router.replace(href, { scroll: false });
+      else router.push(href, { scroll: false });
+    });
   };
 
   const debouncedSync = useDebouncedCallback(
@@ -117,24 +124,30 @@ export function CatalogSearch({
     debouncedSync(value, category);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onQueryChange?.(query);
-    syncUrl(query, category, false);
+  const handleSubmit = (formData: FormData) => {
+    const nextQuery = String(formData.get("q") ?? query);
+    const nextCategory = String(formData.get("category") ?? category);
+    setQuery(nextQuery);
+    if (showCategory) setCategory(nextCategory);
+    onQueryChange?.(nextQuery);
+    syncUrl(nextQuery, nextCategory, false);
   };
 
-  // Keep local draft aligned when URL changes from facets/chips (same path).
-  useEffect(() => {
-    if (!samePath) return;
-    const fromUrl = urlState.q ?? "";
+  const syncDraftFromUrl = useEffectEvent((fromUrl: string) => {
     if (fromUrl !== query && document.activeElement?.id !== "catalog-q") {
       setQuery(fromUrl);
+      emitQuery(fromUrl);
     }
-  }, [samePath, urlState.q, query]);
+  });
+
+  useEffect(() => {
+    if (!samePath) return;
+    syncDraftFromUrl(urlState.q ?? "");
+  }, [samePath, urlState.q]);
 
   return (
     <form
-      onSubmit={handleSubmit}
+      action={handleSubmit}
       className="flex w-full flex-col gap-3 sm:flex-row sm:items-stretch"
       role="search"
       aria-label="Vyhľadávanie v katalógu"

@@ -85,7 +85,9 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
 - **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, tikety, retencia, dohľadanie knihy)  
 - **Pult `/bookings`:** história čitateľa (`/api/bookings/history`) a triedy (`/history/class`)  
-- **Emails:** `web/emails/` → `npm run emails:build` → `src/EmailService/Templates/`
+- **Emails:** `web/emails/` → `npm run emails:build` → `src/EmailService/Templates/`  
+- **Next cache:** verejné katalógové čítania idú cez `"use cache"` + `cacheLife("catalog")` (`stale: 30`, `revalidate: 15`, `expire: 300`) + `cacheTag` (`catalog`, `books`, `authors`, `categories`, `book-{id}`, …). Úspešná mutácia cez BFF aj Server Actions (rezervácia, pult, stav exemplára) volá `revalidateTag(..., { expire: 0 })`. Prehliadač stále drží krátky `Cache-Control` (15 s) na anonymných GET.
+- **React 19.3 UI:** formuláre idú cez `useActionState` + `useFormStatus`, obľúbené a fronta cez `useOptimistic`, katalógové hľadanie cez `useDeferredValue` / `useTransition`, efekty cez `useEffectEvent`, skrytý filter dialóg cez `<Activity>`, obálka knihy cez `<ViewTransition>`.
 
 ---
 
@@ -144,7 +146,8 @@ Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
 AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → `POST /api/internal/admin/client-errors` (interný kľúč).  
 Používateľ môže vytvoriť tiket na `/nahlasit-chybu` (`POST /api/ops/support-tickets` → `POST /api/internal/admin/tickets`); Admin uloží hlásenie a pošle e-mail `support-ticket` na `Alerts:NotifyEmails`. Staff: `GET/PATCH /api/admin/tickets`.  
-Admin UI: `/admin#/tools/alerts`, tikety `/tools/tickets`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
+Vlastná analytika webu: prehliadač posiela zobrazenia, vyhľadávania a detaily kníh na `POST /api/ops/analytics` → `POST /api/internal/admin/analytics`. Ukladá sa cesta, dopyt a denný hash návštevníka; IP sa neukladá. Admin a `/api` sa nesledujú. Staff: `GET /api/admin/analytics`.  
+Admin UI: `/admin#/tools/alerts`, tikety `/tools/tickets`, analytika `/tools/analytics`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 
 ### Checkout / return
 

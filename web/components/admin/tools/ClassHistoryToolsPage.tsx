@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 import {
   BOOKING_STATUS_LABEL,
 } from "@/lib/bookings/status";
@@ -23,14 +24,11 @@ import {
 export function ClassHistoryToolsPage() {
   const notify = useNotify();
   const [className, setClassName] = useState("");
-  const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<BookingHistory | null>(null);
   const [report, setReport] = useState<ClassReport | null>(null);
-
-  async function load() {
-    const trimmed = className.trim();
-    if (!trimmed) return;
-    setBusy(true);
+  const [, loadAction] = useActionState(async (_prev: null, formData: FormData) => {
+    const trimmed = String(formData.get("className") ?? className).trim();
+    if (!trimmed) return null;
     try {
       const [nextHistory, nextReport] = await Promise.all([
         fetchClassBookingHistory(trimmed),
@@ -42,10 +40,9 @@ export function ClassHistoryToolsPage() {
       notify(err instanceof Error ? err.message : "Históriu triedy sa nepodarilo načítať", {
         type: "error",
       });
-    } finally {
-      setBusy(false);
     }
-  }
+    return null;
+  }, null);
 
   return (
     <ToolShell
@@ -55,28 +52,25 @@ export function ClassHistoryToolsPage() {
     >
       <form
         className="flex flex-col gap-2 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void load();
-        }}
+        action={loadAction}
       >
         <TextField
           size="small"
+          name="className"
           label="Trieda"
           placeholder="3.A"
           value={className}
           onChange={(event) => setClassName(event.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
         />
-        <Button
-          type="submit"
+        <AdminFormSubmitButton
           variant="contained"
           color="secondary"
-          disabled={busy || !className.trim()}
+          disabled={!className.trim()}
+          idle="Zobraziť"
+          pendingLabel="Načítavam…"
           sx={{ borderRadius: 0 }}
-        >
-          {busy ? "Načítavam…" : "Zobraziť"}
-        </Button>
+        />
       </form>
 
       {history ? (

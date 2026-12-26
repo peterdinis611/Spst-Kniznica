@@ -121,6 +121,7 @@ async function BookDetailContent({
       <div className="mt-2 grid gap-10 border-t border-rule pt-8 sm:mt-4 sm:pt-10 lg:grid-cols-[minmax(10rem,13.5rem)_1fr] lg:items-start lg:gap-14">
         <div className="lg:sticky lg:top-8">
           <BookDetailCover
+            bookId={book.id}
             title={book.title}
             author={book.author}
             accent={book.accent}

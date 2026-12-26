@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Fraunces, Sora, IBM_Plex_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { LiveAnnouncerProvider } from "@/components/a11y/LiveAnnouncer";
@@ -7,6 +8,7 @@ import { AbilityProvider } from "@/components/auth/AbilityProvider";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ServerStatusBanner } from "@/components/server-status-banner";
+import { FrontendAnalytics } from "@/components/ops/FrontendAnalytics";
 import { NavigationProgress } from "@/components/routing/NavigationProgress";
 import { ScrollToTopLazy } from "@/components/scroll-to-top-lazy";
 import { StyledComponentsRegistry } from "@/components/styled/registry";
@@ -157,6 +159,9 @@ export default function RootLayout({
                 <AbilityProvider>
                   <LiveAnnouncerProvider>
                     <NavigationProgress />
+                    <Suspense fallback={null}>
+                      <FrontendAnalytics />
+                    </Suspense>
                     <ServerStatusBanner />
                     {children}
                     <FestiveSeason />

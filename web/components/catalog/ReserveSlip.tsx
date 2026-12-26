@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useId, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { ArrowRight, Ticket } from "@/components/icons";
@@ -48,6 +49,27 @@ function defaultDueDate(days = 14): string {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return dateInputValue(date);
+}
+
+function SlipSubmitButton({
+  disabled,
+}: {
+  disabled: boolean;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      disabled={disabled || pending}
+      className="group h-11 w-full rounded-none bg-accent px-5 text-accent-foreground hover:bg-accent-deep sm:w-auto sm:min-w-[14rem]"
+    >
+      {pending ? "Vystavujem…" : "Vystaviť lístok"}
+      <ArrowRight
+        className="size-4 transition group-hover:translate-x-0.5"
+        aria-hidden
+      />
+    </Button>
+  );
 }
 
 function firstValidationMessage(errors: unknown): string | undefined {
@@ -106,7 +128,8 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
   const [notes, setNotes] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
   const [waitlistJoined, setWaitlistJoined] = useState(false);
-  const { execute, result, isPending, reset } = useAction(createBookingAction);
+  const [waitlistPending, startWaitlist] = useTransition();
+  const { executeAsync, result, reset } = useAction(createBookingAction);
   const policy = useAction(getLoanPolicyAction);
   const waitlist = useAction(joinWaitlistAction);
   const {
@@ -123,6 +146,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
   const notesId = `${formIds}-notes`;
   const errorId = `${formIds}-error`;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clear reservation error when the signed-in reader changes
   useEffect(() => {
     setClientError(null);
   }, [user?.id]);
@@ -154,26 +178,65 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
     if (issued) setOpen(true);
   }, [issued]);
 
+  const [bookingError, submitBooking] = useActionState(
+    async (_prev: string | null, formData: FormData) => {
+      setClientError(null);
+      if (!authenticated || !displayEmail) {
+        return "Na výpožičný lístok sa musíš prihlásiť.";
+      }
+      try {
+        const accessToken = await resolveActionAccessToken({
+          entraEnabled,
+          getAccessToken,
+        });
+        const nextNotes = String(formData.get("notes") ?? notes).trim();
+        const nextDue = String(formData.get("dueDate") ?? dueDate);
+        const booked = await executeAsync({
+          accessToken,
+          bookId,
+          borrowerName: displayName || displayEmail,
+          borrowerEmail: displayEmail,
+          dueDate: toDueDateIso(nextDue),
+          notes: nextNotes || undefined,
+        });
+        if (booked?.serverError) return booked.serverError;
+        const validation = firstValidationMessage(booked?.validationErrors);
+        if (validation) return validation;
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : "Prihlásenie zlyhalo.";
+      }
+    },
+    null,
+  );
+
   const error =
     clientError ??
+    bookingError ??
     result.serverError ??
     firstValidationMessage(result.validationErrors);
 
-  useEffect(() => {
-    if (error) announce(error, "assertive");
-  }, [error, announce]);
+  const announceError = useEffectEvent((message: string) => {
+    announce(message, "assertive");
+  });
+  const announceIssued = useEffectEvent(() => {
+    announce(`Výpožičný lístok pre ${title} bol vystavený.`, "polite");
+  });
+  const announceWaitlist = useEffectEvent(() => {
+    announce(`Bol si zaradený do čakacieho zoznamu pre ${title}.`, "polite");
+  });
 
   useEffect(() => {
-    if (issued) {
-      announce(`Výpožičný lístok pre ${title} bol vystavený.`, "polite");
-    }
-  }, [issued, title, announce]);
+    if (error) announceError(error);
+  }, [error]);
 
   useEffect(() => {
-    if (waitlistJoined) {
-      announce(`Bol si zaradený do čakacieho zoznamu pre ${title}.`, "polite");
-    }
-  }, [waitlistJoined, title, announce]);
+    if (issued) announceIssued();
+  }, [issued]);
+
+  useEffect(() => {
+    if (waitlistJoined) announceWaitlist();
+  }, [waitlistJoined]);
 
   const existingOpen = (lookupMineResult?.data?.items ?? []).find((item) => {
     const status = normalizeBookingStatus(item.status);
@@ -183,33 +246,6 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
       status === BOOKING_STATUS.overdue
     );
   });
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setClientError(null);
-
-    if (!authenticated || !displayEmail) {
-      setClientError("Na výpožičný lístok sa musíš prihlásiť.");
-      return;
-    }
-
-    try {
-      const accessToken = await resolveActionAccessToken({
-        entraEnabled,
-        getAccessToken,
-      });
-      execute({
-        accessToken,
-        bookId,
-        borrowerName: displayName || displayEmail,
-        borrowerEmail: displayEmail,
-        dueDate: toDueDateIso(dueDate),
-        notes: notes.trim() || undefined,
-      });
-    } catch (err) {
-      setClientError(err instanceof Error ? err.message : "Prihlásenie zlyhalo.");
-    }
-  }
 
   const triggerLabel = !ready
     ? "Načítavam…"
@@ -366,7 +402,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
           </div>
         </div>
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-5">
+        <form action={submitBooking} className="mt-6 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor={dueDateId} className="text-muted-foreground">
@@ -378,7 +414,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
                 type="date"
                 value={dueDate}
                 readOnly
-                disabled={!available || isPending}
+                disabled={!available}
                 aria-describedby={error ? errorId : undefined}
                 className="h-11 rounded-none border-rule bg-paper focus-visible:border-sage focus-visible:ring-sage/30 dark:border-white/15 dark:bg-paper-deep"
               />
@@ -392,7 +428,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
                 name="notes"
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                disabled={!available || isPending}
+                disabled={!available}
                 placeholder="Študentská výpožička"
                 aria-invalid={Boolean(error) || undefined}
                 className="h-11 rounded-none border-rule bg-paper focus-visible:border-sage focus-visible:ring-sage/30 dark:border-white/15 dark:bg-paper-deep"
@@ -422,50 +458,44 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
             {!available ? (
               <Button
                 type="button"
-                disabled={waitlist.isPending || waitlistJoined}
+                disabled={waitlistPending || waitlistJoined}
                 className="h-11 w-full whitespace-normal rounded-none bg-ink px-4 text-sm leading-snug text-paper hover:bg-ink/90 sm:min-w-[14rem] sm:px-5 sm:whitespace-nowrap"
-                onClick={async () => {
+                onClick={() => {
                   setClientError(null);
-                  try {
-                    const accessToken = await resolveActionAccessToken({
-                      entraEnabled,
-                      getAccessToken,
-                    });
-                    const result = await waitlist.executeAsync({
-                      accessToken,
-                      bookId,
-                      borrowerName: displayName || displayEmail,
-                    });
-                    if (result?.serverError) {
-                      setClientError(result.serverError);
-                    } else {
-                      setWaitlistJoined(true);
+                  startWaitlist(async () => {
+                    try {
+                      const accessToken = await resolveActionAccessToken({
+                        entraEnabled,
+                        getAccessToken,
+                      });
+                      const joined = await waitlist.executeAsync({
+                        accessToken,
+                        bookId,
+                        borrowerName: displayName || displayEmail,
+                      });
+                      if (joined?.serverError) {
+                        setClientError(joined.serverError);
+                      } else {
+                        setWaitlistJoined(true);
+                      }
+                    } catch (err) {
+                      setClientError(
+                        err instanceof Error ? err.message : "Fronta zlyhala.",
+                      );
                     }
-                  } catch (err) {
-                    setClientError(
-                      err instanceof Error ? err.message : "Fronta zlyhala.",
-                    );
-                  }
+                  });
                 }}
               >
                 {waitlistJoined
                   ? "Si vo fronte"
-                  : waitlist.isPending
+                  : waitlistPending
                     ? "Zaraďujem…"
                     : "Zaradiť do čakacieho zoznamu"}
               </Button>
             ) : (
-              <Button
-                type="submit"
-                disabled={isPending || policy.result.data?.freezeNewLoans}
-                className="group h-11 w-full rounded-none bg-accent px-5 text-accent-foreground hover:bg-accent-deep sm:w-auto sm:min-w-[14rem]"
-              >
-                {isPending ? "Vystavujem…" : "Vystaviť lístok"}
-                <ArrowRight
-                  className="size-4 transition group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Button>
+              <SlipSubmitButton
+                disabled={!available || Boolean(policy.result.data?.freezeNewLoans)}
+              />
             )}
           </div>
         </form>

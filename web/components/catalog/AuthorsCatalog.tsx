@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useQueryStates } from "nuqs";
@@ -53,6 +53,7 @@ export function AuthorsCatalog({
   const urlQuery = urlState.q ?? "";
   const letter = urlState.letter ?? "";
   const [liveQuery, setLiveQuery] = useState(urlQuery);
+  const deferredQuery = useDeferredValue(liveQuery);
 
   useEffect(() => {
     setLiveQuery(urlQuery);
@@ -60,18 +61,22 @@ export function AuthorsCatalog({
 
   const input = useMemo(
     () => ({
-      search: liveQuery.trim() || undefined,
+      search: deferredQuery.trim() || undefined,
       letter: letter || undefined,
       limit: 40,
     }),
-    [liveQuery, letter],
+    [deferredQuery, letter],
   );
 
   const { items: results, isPending, hasMore, loadingMore, loadMore } =
     useCursorCatalog(searchAuthorsCursorAction, input, initialAuthors);
+  const resultsPending = isPending || deferredQuery !== liveQuery;
+  const loadMoreIfNeeded = useEffectEvent(() => {
+    void loadMore();
+  });
 
   const listRef = useRef<HTMLOListElement>(null);
-  const scrollMargin = useWindowScrollMargin(listRef, [results.length, letter, liveQuery]);
+  const scrollMargin = useWindowScrollMargin(listRef, [results.length, letter, deferredQuery]);
   const virtualizer = useWindowVirtualizer({
     count: results.length,
     estimateSize: () => 148,
@@ -83,9 +88,9 @@ export function AuthorsCatalog({
     const last = virtualRows.at(-1);
     if (!last) return;
     if (last.index >= results.length - 6) {
-      void loadMore();
+      loadMoreIfNeeded();
     }
-  }, [virtualRows, results.length, loadMore]);
+  }, [virtualRows, results.length]);
 
   return (
     <>
@@ -93,7 +98,7 @@ export function AuthorsCatalog({
         count={results.length}
         labelSingular="autor"
         labelPlural="autorov"
-        pending={isPending}
+        pending={resultsPending}
         query={liveQuery}
       />
 
@@ -130,7 +135,7 @@ export function AuthorsCatalog({
                   · „<span className="text-ink">{liveQuery.trim()}</span>“
                 </>
               ) : null}
-              {isPending ? (
+              {resultsPending ? (
                 <span className="ml-2 text-xs" role="status" aria-live="polite">
                   · hľadám…
                 </span>
@@ -184,7 +189,7 @@ export function AuthorsCatalog({
         </CatalogChipRow>
       </div>
 
-      {results.length === 0 && isPending ? (
+      {results.length === 0 && resultsPending ? (
         <div className="mt-6">
           <CatalogSkeleton rows={5} />
         </div>
@@ -198,8 +203,8 @@ export function AuthorsCatalog({
         <VirtualOrderedList
           ref={listRef}
           aria-label="Zoznam autorov"
-          aria-busy={isPending || undefined}
-          className={`relative mt-4 border-y border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${isPending ? "opacity-55" : "opacity-100"}`}
+          aria-busy={resultsPending || undefined}
+          className={`relative mt-4 border-y border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${resultsPending ? "opacity-55" : "opacity-100"}`}
           $height={virtualizer.getTotalSize()}
         >
           {virtualRows.map((virtualRow) => {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import { useAction } from "next-safe-action/hooks";
 import TextField from "@mui/material/TextField";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
-import Button from "@mui/material/Button";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import type { LoanPolicy } from "@/lib/bookings";
 import {
@@ -37,9 +37,8 @@ export function LoanPolicyPage({
     })();
   }, []);
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!form) return;
+  const [, saveAction] = useActionState(async () => {
+    if (!form) return null;
     const result = await save.executeAsync({
       defaultLoanDays: form.defaultLoanDays,
       maxActiveLoansPerReader: form.maxActiveLoansPerReader,
@@ -61,7 +60,8 @@ export function LoanPolicyPage({
     } else if (result?.serverError) {
       notify(result.serverError, { type: "error" });
     }
-  }
+    return null;
+  }, null);
 
   function patch<K extends keyof LoanPolicy>(key: K, value: LoanPolicy[K]) {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
@@ -81,7 +81,7 @@ export function LoanPolicyPage({
             label="Načítavam politiku…"
           />
         ) : (
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
+          <form className="grid gap-4 md:grid-cols-2" action={saveAction}>
             <TextField
               label="Predvolená dĺžka (dni)"
               type="number"
@@ -222,13 +222,11 @@ export function LoanPolicyPage({
               ) : null}
             </div>
             <div className="md:col-span-2">
-              <Button
-                type="submit"
+              <AdminFormSubmitButton
                 variant="contained"
-                disabled={save.isPending}
-              >
-                {save.isPending ? "Ukladám…" : "Uložiť"}
-              </Button>
+                idle="Uložiť"
+                pendingLabel="Ukladám…"
+              />
             </div>
           </form>
         )}

@@ -36,8 +36,18 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  cacheLife: {
+    catalog: {
+      stale: 30,
+      revalidate: 15,
+      expire: 300,
+    },
+  },
   partialPrefetching: true,
   poweredByHeader: false,
+  logging: {
+    browserToTerminal: "error",
+  },  
   productionBrowserSourceMaps: false,
   compress: true,
   compiler: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
@@ -33,8 +33,13 @@ export function WaitlistBoard({
   initialEntries?: WaitlistEntry[];
 }) {
   const [entries, setEntries] = useState<WaitlistEntry[]>(initialEntries ?? []);
+  const [optimisticEntries, removeOptimistic] = useOptimistic(
+    entries,
+    (current, id: string) => current.filter((entry) => entry.id !== id),
+  );
   const [error, setError] = useState<string | null>(null);
   const [promotingBookId, setPromotingBookId] = useState<string | null>(null);
+  const [mutating, startMutation] = useTransition();
   const load = useAction(listStaffWaitlistAction);
   const leave = useAction(leaveWaitlistAction);
   const promote = useAction(promoteWaitlistAction);
@@ -60,8 +65,8 @@ export function WaitlistBoard({
   }, [refresh, initialEntries]);
 
   const summaryIds = useMemo(
-    () => entries.map((entry) => entry.bookId),
-    [entries],
+    () => optimisticEntries.map((entry) => entry.bookId),
+    [optimisticEntries],
   );
   const { catalog: summaryCatalog } = useBookSummaries(summaryIds);
 
@@ -80,7 +85,7 @@ export function WaitlistBoard({
           id={headingId}
           className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
         >
-          {heading} · {entries.length}
+          {heading} · {optimisticEntries.length}
         </h2>
         <Button
           type="button"
@@ -104,17 +109,18 @@ export function WaitlistBoard({
         className="mt-3 divide-y divide-rule border border-rule dark:divide-white/10 dark:border-white/10"
         aria-label={heading}
       >
-        {load.isPending && entries.length === 0 ? (
+        {load.isPending && optimisticEntries.length === 0 ? (
           <li className="px-4 py-3 text-sm text-muted-foreground">Načítavam…</li>
-        ) : entries.length === 0 ? (
+        ) : optimisticEntries.length === 0 ? (
           <li className="px-4 py-3 text-sm text-muted-foreground">
             Čakací zoznam je prázdny.
           </li>
         ) : (
-          entries.map((entry) => {
+          optimisticEntries.map((entry) => {
             const book = titles.get(entry.bookId);
             const isFirst =
-              entries.find((e) => e.bookId === entry.bookId)?.id === entry.id;
+              optimisticEntries.find((e) => e.bookId === entry.bookId)?.id ===
+              entry.id;
             return (
               <li
                 key={entry.id}
@@ -142,31 +148,31 @@ export function WaitlistBoard({
                       type="button"
                       size="sm"
                       className="rounded-none"
-                      disabled={
-                        promote.isPending && promotingBookId === entry.bookId
-                      }
-                      onClick={async () => {
+                      disabled={mutating && promotingBookId === entry.bookId}
+                      onClick={() => {
                         setError(null);
                         setPromotingBookId(entry.bookId);
-                        const accessToken = await resolveActionAccessToken({
-                          entraEnabled,
-                          getAccessToken: tokenGetter,
+                        startMutation(async () => {
+                          const accessToken = await resolveActionAccessToken({
+                            entraEnabled,
+                            getAccessToken: tokenGetter,
+                          });
+                          const result = await promote.executeAsync({
+                            bookId: entry.bookId,
+                            accessToken,
+                          });
+                          setPromotingBookId(null);
+                          if (result?.serverError) {
+                            setError(result.serverError);
+                            return;
+                          }
+                          if (result?.data && !result.data.promoted) {
+                            setError(
+                              "Promote neprebehlo (žiadny čakateľ alebo plná kapacita).",
+                            );
+                          }
+                          await refresh();
                         });
-                        const result = await promote.executeAsync({
-                          bookId: entry.bookId,
-                          accessToken,
-                        });
-                        setPromotingBookId(null);
-                        if (result?.serverError) {
-                          setError(result.serverError);
-                          return;
-                        }
-                        if (result?.data && !result.data.promoted) {
-                          setError(
-                            "Promote neprebehlo (žiadny čakateľ alebo plná kapacita).",
-                          );
-                        }
-                        await refresh();
                       }}
                     >
                       Promote
@@ -177,16 +183,19 @@ export function WaitlistBoard({
                     variant="outline"
                     size="sm"
                     className="rounded-none"
-                    disabled={leave.isPending}
-                    onClick={async () => {
-                      const accessToken = await resolveActionAccessToken({
-                        entraEnabled,
-                        getAccessToken: tokenGetter,
+                    disabled={mutating}
+                    onClick={() => {
+                      startMutation(async () => {
+                        removeOptimistic(entry.id);
+                        const accessToken = await resolveActionAccessToken({
+                          entraEnabled,
+                          getAccessToken: tokenGetter,
+                        });
+                        await leave.executeAsync({ id: entry.id, accessToken });
+                        setEntries((prev) =>
+                          prev.filter((e) => e.id !== entry.id),
+                        );
                       });
-                      await leave.executeAsync({ id: entry.id, accessToken });
-                      setEntries((prev) =>
-                        prev.filter((e) => e.id !== entry.id),
-                      );
                     }}
                   >
                     Odstrániť

@@ -1,12 +1,12 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { adminHttp } from "@/lib/admin/http";
 import type { BookExistenceLookupResult } from "@/lib/admin/book-existence";
@@ -33,33 +33,31 @@ const TONE_CLASS: Record<
 export function BookExistenceLookupPage() {
   const notify = useNotify();
   const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<BookExistenceLookupResult | null>(null);
-
-  async function runLookup(event?: FormEvent) {
-    event?.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      notify("Zadaj aspoň 2 znaky — ISBN, názov alebo autora", {
-        type: "warning",
-      });
-      return;
-    }
-    setBusy(true);
-    setResult(null);
-    try {
-      const data = await adminHttp<BookExistenceLookupResult>(
-        lookupExistPath(trimmed),
-      );
-      setResult(data);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Dohľadanie zlyhalo", {
-        type: "error",
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [, lookupAction, busy] = useActionState(
+    async (_prev: null, formData: FormData) => {
+      const trimmed = String(formData.get("query") ?? query).trim();
+      if (trimmed.length < 2) {
+        notify("Zadaj aspoň 2 znaky — ISBN, názov alebo autora", {
+          type: "warning",
+        });
+        return null;
+      }
+      setResult(null);
+      try {
+        const data = await adminHttp<BookExistenceLookupResult>(
+          lookupExistPath(trimmed),
+        );
+        setResult(data);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Dohľadanie zlyhalo", {
+          type: "error",
+        });
+      }
+      return null;
+    },
+    null,
+  );
 
   const verdict = result ? existenceVerdict(result) : null;
 
@@ -72,26 +70,25 @@ export function BookExistenceLookupPage() {
       <ToolCard title="Dopyt">
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-start"
-          onSubmit={(event) => void runLookup(event)}
+          action={lookupAction}
         >
           <TextField
             size="small"
             fullWidth
+            name="query"
             label="ISBN, názov alebo autor"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             sx={fieldSx}
             autoFocus
           />
-          <Button
-            type="submit"
+          <AdminFormSubmitButton
             variant="contained"
             color="secondary"
-            disabled={busy}
+            idle="Dohľadať"
+            pendingLabel="Hľadám…"
             sx={{ borderRadius: 0, minWidth: 140, height: 40 }}
-          >
-            {busy ? "Hľadám…" : "Dohľadať"}
-          </Button>
+          />
         </form>
       </ToolCard>
 

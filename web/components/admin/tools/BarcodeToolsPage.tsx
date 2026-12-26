@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
@@ -24,19 +24,18 @@ import {
   mapBookCopyLookup,
 } from "@/lib/catalog/copy-lookup";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import { AdminFormSubmitButton } from "@/components/forms/form-status";
 
 export function BarcodeToolsPage() {
   const notify = useNotify();
   const refreshAfterMutation = useAdminMutationRefresh();
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, startBusy] = useTransition();
   const [lookup, setLookup] = useState<BookCopyLookup | null>(null);
   const [matchBooking, setMatchBooking] = useState<DeskBooking | null>(null);
-
-  async function runLookup() {
-    const trimmed = code.trim();
-    if (!trimmed) return;
-    setBusy(true);
+  const [, lookupAction] = useActionState(async (_prev: null, formData: FormData) => {
+    const trimmed = String(formData.get("code") ?? code).trim();
+    if (!trimmed) return null;
     setLookup(null);
     setMatchBooking(null);
     try {
@@ -69,53 +68,50 @@ export function BarcodeToolsPage() {
       notify(err instanceof Error ? err.message : "Výtlačok sa nenašiel", {
         type: "warning",
       });
-    } finally {
-      setBusy(false);
     }
-  }
+    return null;
+  }, null);
 
-  async function checkout() {
+  function checkout() {
     if (!lookup || !matchBooking) return;
-    setBusy(true);
-    try {
-      await adminHttp<BookingDto>(
-        `/api/bookings/${matchBooking.id}/checkout`,
-        { method: "POST" },
-        { bookCopyId: lookup.copyId },
-      );
-      notify(`Vydané: ${lookup.bookTitle}`, { type: "success" });
-      setLookup(null);
-      setMatchBooking(null);
-      refreshAfterMutation();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Vydanie zlyhalo", {
-        type: "error",
-      });
-    } finally {
-      setBusy(false);
-    }
+    startBusy(async () => {
+      try {
+        await adminHttp<BookingDto>(
+          `/api/bookings/${matchBooking.id}/checkout`,
+          { method: "POST" },
+          { bookCopyId: lookup.copyId },
+        );
+        notify(`Vydané: ${lookup.bookTitle}`, { type: "success" });
+        setLookup(null);
+        setMatchBooking(null);
+        refreshAfterMutation();
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Vydanie zlyhalo", {
+          type: "error",
+        });
+      }
+    });
   }
 
-  async function returnLoan() {
+  function returnLoan() {
     if (!matchBooking) return;
-    setBusy(true);
-    try {
-      await adminHttp(
-        `/api/bookings/${matchBooking.id}/return`,
-        { method: "POST" },
-        {},
-      );
-      notify("Vrátené", { type: "success" });
-      setLookup(null);
-      setMatchBooking(null);
-      refreshAfterMutation();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Vrátenie zlyhalo", {
-        type: "error",
-      });
-    } finally {
-      setBusy(false);
-    }
+    startBusy(async () => {
+      try {
+        await adminHttp(
+          `/api/bookings/${matchBooking.id}/return`,
+          { method: "POST" },
+          {},
+        );
+        notify("Vrátené", { type: "success" });
+        setLookup(null);
+        setMatchBooking(null);
+        refreshAfterMutation();
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Vrátenie zlyhalo", {
+          type: "error",
+        });
+      }
+    });
   }
 
   return (
@@ -127,29 +123,26 @@ export function BarcodeToolsPage() {
       <ToolCard title="Načítať kód">
         <form
           className="flex flex-col gap-2 sm:flex-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void runLookup();
-          }}
+          action={lookupAction}
         >
           <TextField
             size="small"
             fullWidth
             autoFocus
+            name="code"
             label="Inventár / barcode"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
           />
-          <Button
-            type="submit"
+          <AdminFormSubmitButton
             variant="contained"
             color="secondary"
-            disabled={busy || !code.trim()}
+            disabled={!code.trim()}
+            idle="Nájsť"
+            pendingLabel="Hľadám…"
             sx={{ borderRadius: 0, whiteSpace: "nowrap" }}
-          >
-            {busy ? "Hľadám…" : "Nájsť"}
-          </Button>
+          />
         </form>
       </ToolCard>
 
@@ -203,7 +196,7 @@ export function BarcodeToolsPage() {
                 variant="contained"
                 color="secondary"
                 disabled={busy}
-                onClick={() => void checkout()}
+                onClick={() => checkout()}
                 sx={{ borderRadius: 0 }}
               >
                 Vydať s týmto výtlačkom
@@ -215,7 +208,7 @@ export function BarcodeToolsPage() {
                 variant="contained"
                 color="success"
                 disabled={busy}
-                onClick={() => void returnLoan()}
+                onClick={() => returnLoan()}
                 sx={{ borderRadius: 0 }}
               >
                 Vrátiť

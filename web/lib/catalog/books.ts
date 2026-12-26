@@ -1,5 +1,4 @@
-import { apiGet, withQuery } from "@/lib/api";
-import type { PagedResult } from "@/lib/shared";
+import { getCachedBookDetail, getCachedBooksPage } from "./cached-queries";
 import type { CatalogBook } from "./mappers";
 import { mapBookListItem } from "./mappers";
 import type { BookDetail, BookListItem, CarouselBook } from "./types";
@@ -32,20 +31,13 @@ export function toCarouselBooks(
 }
 
 export async function fetchCarouselBooks(): Promise<CarouselBook[]> {
-  const result = await apiGet<PagedResult<BookListItem>>(
-    withQuery("/api/books", {
-      page: 1,
-      pageSize: 7,
-      sortBy: "title",
-      sortDir: "asc",
-    }),
-  );
-  return toCarouselBooks(result.items ?? []);
+  const result = await getCachedBooksPage({ page: 1, pageSize: 7 });
+  return toCarouselBooks(result.items);
 }
 
 export async function fetchBookDetail(id: string): Promise<BookDetail | null> {
   try {
-    return await apiGet<BookDetail>(`/api/books/${id}`);
+    return await getCachedBookDetail(id);
   } catch {
     return null;
   }
