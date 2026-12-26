@@ -13,7 +13,7 @@ Docker: Postgres · Redis · Kafka · RabbitMQ
 ## 1. Príprava secrets
 
 ```bash
-./scripts/gen-production-secrets.sh
+./scripts/gen-production-secrets.py
 # skopíruj hodnoty do env súboru
 cp deploy/env.production.example /etc/spst/kniznica.env   # ako root
 chmod 600 /etc/spst/kniznica.env
@@ -25,8 +25,8 @@ Entra: redirect URI `https://tvoja-domena/login`, API audience/scope podľa app 
 ## 2. Gate pred štartom
 
 ```bash
-./scripts/check-deploy-ready.sh /etc/spst/kniznica.env
-./scripts/check-production-overlays.sh
+./scripts/check-deploy-ready.py /etc/spst/kniznica.env
+./scripts/check-production-overlays.py
 ```
 
 Musí prejsť: unikátny `InternalApi__IncomingKey_*` pre každú službu, `https://` SITE_URL, `Database__Provider=PostgreSql`, e-mail HTML šablóny.
@@ -42,7 +42,7 @@ docker compose --profile observability up -d
 
 Postgres DB vytvorí `deploy/postgres/init-databases.sql`.  
 Schému doplní EF Migrate pri štarte služieb.  
-Dáta zo SQLite: `./scripts/sqlite-to-postgres.sh` (pozri `deploy/postgres/README.md`).
+Dáta zo SQLite: `./scripts/sqlite-to-postgres.py` (pozri `deploy/postgres/README.md`).
 
 ## 4. Aplikácia
 
@@ -54,7 +54,7 @@ export SPST_ENV_FILE=/etc/spst/kniznica.env
 
 Čo urobí `--production`:
 
-- `check-deploy-ready.sh`
+- `check-deploy-ready.py`
 - `dotnet build -c Release`
 - všetky .NET služby + Gateway
 - `npm run build` + `npm run start` (nie `dev`)
@@ -84,7 +84,7 @@ sudo systemctl enable --now spst-kniznica.service
 
 ## 7. Go-live checklist
 
-- [ ] `check-deploy-ready.sh` OK + `check-production-overlays.sh` OK  
+- [ ] `check-deploy-ready.py` OK + `check-production-overlays.py` OK  
 - [ ] Firewall: len 80/443 verejne; `:5200` a mikroslužby na `127.0.0.1`  
 - [ ] `Entra__Enabled=true`, silné secrets, `SPST_SESSION_SECRET`, Redis, Postgres SSL  
 - [ ] Turnstile (`TURNSTILE_*` + `Turnstile__*` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY`)  
@@ -94,7 +94,7 @@ sudo systemctl enable --now spst-kniznica.service
 - [ ] Checkout/return pošle e-mail (SMTP) alebo log-only zámerne  
 - [ ] `curl -fsS https://domena/api/bff/...` (nie priamy gateway z internetu)  
 - [ ] Gateway ready: `curl -fsS http://127.0.0.1:5200/health/ready`  
-- [ ] Denný `./scripts/pg-backup.sh` (šifrované `.dump.enc`, `SPST_BACKUP_KEY`)  
+- [ ] Denný `./scripts/pg-backup.py` (šifrované `.dump.enc`, `SPST_BACKUP_KEY`)  
 - [ ] `Smtp__UseSsl=true`, `Alerts__NotifyEmails` na povolenej doméne  
 - [ ] Metrics za kľúčom (`X-Metrics-Key`)
 
@@ -105,8 +105,8 @@ sudo systemctl enable --now spst-kniznica.service
 | `deploy/env.production.example` | Template secrets/URL |
 | `deploy/caddy/Caddyfile` | TLS reverse proxy |
 | `deploy/systemd/spst-kniznica.service` | Boot unit |
-| `scripts/gen-production-secrets.sh` | openssl secrets |
-| `scripts/check-deploy-ready.sh` | Hard gate |
+| `scripts/gen-production-secrets.py` | openssl secrets |
+| `scripts/check-deploy-ready.py` | Hard gate |
 | `scripts/run-production.sh` | Production start |
 
 ## Čo ešte nie je

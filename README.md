@@ -65,7 +65,7 @@ Užitočné voľby:
 ./start.sh --skip-docker    # bez Docker Compose
 ./start.sh --skip-build     # bez dotnet build
 ./start.sh --skip-storybook # bez Storybook
-./scripts/status.sh         # stav procesov
+./scripts/status.py         # stav procesov
 ```
 
 ### Test mode (SQLite)
@@ -185,18 +185,18 @@ k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install
 ./scripts/load-test.sh backend-stress
 ```
 
-Padnutá služba na jednom stroji: `./scripts/restart-unhealthy.sh`  
+Padnutá služba na jednom stroji: `./scripts/restart-unhealthy.py`  
 Detaily: [`load/README.md`](load/README.md).
 
 ### Prevádzka / hardening
 
 ```bash
-./scripts/status.sh                      # health + disk + Redis
-./scripts/backup-sqlite.sh               # online záloha *.db (WAL-safe)
-./scripts/install-daily-backup.sh        # launchd/cron: denne 20:00 (+ retencia 14 dní)
-./scripts/restore-sqlite.sh .backups/... # obnova (najprv stop-all)
-./scripts/pg-backup.sh                   # šifrovaný pg_dump (SPST_BACKUP_KEY)
-./scripts/check-production-secrets.sh    # Entra / InternalApi / SITE_URL
+./scripts/status.py                      # health + disk + Redis
+./scripts/backup-sqlite.py               # online záloha *.db (WAL-safe)
+./scripts/install-daily-backup.py        # launchd/cron: denne 20:00 (+ retencia 14 dní)
+./scripts/restore-sqlite.py .backups/... # obnova (najprv stop-all)
+./scripts/pg-backup.py                   # šifrovaný pg_dump (SPST_BACKUP_KEY)
+./scripts/check-production-secrets.py    # Entra / InternalApi / SITE_URL
 ```
 
 PostgreSQL: Production už má `Database:Provider=PostgreSql`. Lokálne: `docker compose up -d postgres` → `.env` `Database__Provider=PostgreSql` → reštart.  
@@ -228,9 +228,9 @@ GitHub Actions (`.github/workflows/ci.yml`) na `push` / PR:
 Lokálne smoke:
 
 ```bash
-./scripts/ci-gateway-smoke.sh
-./scripts/ci-api-smoke.sh          # katalóg + auth + policy (bežiaci gateway)
-cd web && npm run build && ../scripts/ci-next-smoke.sh
+./scripts/ci-gateway-smoke.py
+./scripts/ci-api-smoke.py          # katalóg + auth + policy (bežiaci gateway)
+cd web && npm run build && ../scripts/ci-next-smoke.py
 ```
 
 ## Licencia / škola

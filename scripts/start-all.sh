@@ -127,7 +127,7 @@ if [[ "$PRODUCTION" -eq 1 ]]; then
   export DOTNET_ENVIRONMENT=Production
   export SPST_FORCE_ENVIRONMENT=Production
   echo "==> Production mode (Release + Next start)"
-  bash "$ROOT/scripts/check-deploy-ready.sh" "${SPST_ENV_FILE:-$ROOT/.env.production}"
+  python3 "$ROOT/scripts/check-deploy-ready.py" "${SPST_ENV_FILE:-$ROOT/.env.production}"
 fi
 
 if [[ "$TEST_MODE" -eq 1 ]]; then

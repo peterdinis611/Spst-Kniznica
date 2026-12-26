@@ -27,8 +27,8 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 
 ```bash
 # vyžaduje POSTGRES_PASSWORD a SPST_BACKUP_KEY (≥32); výstup sú .dump.enc
-./scripts/pg-backup.sh
-./scripts/pg-restore.sh .backups/pg-YYYYMMDD-HHMMSS
+./scripts/pg-backup.py
+./scripts/pg-restore.py .backups/pg-YYYYMMDD-HHMMSS
 ```
 
 ## Migrácia dát zo SQLite
@@ -37,7 +37,7 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 ./stop.sh
 docker compose up -d postgres
 # vytvor schému: krátky štart s Database__Provider=PostgreSql, alebo EF Migrate
-./scripts/sqlite-to-postgres.sh   # vyžaduje pgloader (brew) alebo Docker
+./scripts/sqlite-to-postgres.py   # vyžaduje pgloader (brew) alebo Docker
 # .env → Database__Provider=PostgreSql
 ./start.sh
 ```
@@ -51,4 +51,4 @@ docker compose up -d postgres
 - `Database__Provider=PostgreSql`
 - Denný backup + PITR podľa hostingu
 - Jedna DB na službu — žiadne cross-service JOIN-y
-- Pred deploy: `./scripts/check-production-secrets.sh` + `./scripts/check-production-overlays.sh`
+- Pred deploy: `./scripts/check-production-secrets.py` + `./scripts/check-production-overlays.py`

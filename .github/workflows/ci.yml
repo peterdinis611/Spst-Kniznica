@@ -35,12 +35,12 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Static Production overlay gate
-        run: ./scripts/check-production-overlays.sh
+        run: ./scripts/check-production-overlays.py
 
       - name: Secrets script (Development soft mode)
         env:
           ASPNETCORE_ENVIRONMENT: Development
-        run: ./scripts/check-production-secrets.sh
+        run: ./scripts/check-production-secrets.py
 
       - name: Secrets script (Production hard mode, CI fixtures)
         env:
@@ -69,7 +69,7 @@ jobs:
           Kafka__SigningSecret: ci-kafka-signing-secret-32chars-ok
           RabbitMq__RequireSigning: "true"
           RabbitMq__SigningSecret: ci-rabbit-signing-secret-32chars-x
-        run: ./scripts/check-production-secrets.sh
+        run: ./scripts/check-production-secrets.py
 
   backend:
     name: Backend (.NET)
@@ -137,7 +137,7 @@ jobs:
         env:
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
           SPST_SESSION_SECRET: ci-session-secret-at-least-32chars
-        run: ./scripts/ci-next-smoke.sh
+        run: ./scripts/ci-next-smoke.py
 
   e2e:
     name: E2E smoke (Playwright / Next only)
@@ -180,7 +180,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Gateway + catalog API smoke
-        run: ./scripts/ci-api-smoke.sh "${{ inputs.gateway_url }}"
+        run: ./scripts/ci-api-smoke.py "${{ inputs.gateway_url }}"
 
   load-smoke:
     name: Load smoke (k6 / manual + weekly)
@@ -273,7 +273,7 @@ jobs:
         run: ./scripts/ci-start-stack.sh
 
       - name: API smoke
-        run: ./scripts/ci-api-smoke.sh http://127.0.0.1:5200
+        run: ./scripts/ci-api-smoke.py http://127.0.0.1:5200
 
       - name: Install k6
         run: ./scripts/ci-install-k6.sh

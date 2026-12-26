@@ -23,7 +23,7 @@ Full-stack checks locally:
 
 ```bash
 ./start.sh --detach
-./scripts/ci-api-smoke.sh
+./scripts/ci-api-smoke.py
 cd web && PLAYWRIGHT_NO_WEB_SERVER=1 PLAYWRIGHT_REQUIRE_GATEWAY=1 npm run test:e2e
 ```
 

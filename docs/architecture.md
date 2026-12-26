@@ -192,10 +192,10 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 | Script | Use |
 |--------|-----|
 | `./start.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
-| `./scripts/status.sh` | Health snapshot |
-| `./scripts/backup-sqlite.sh` / `pg-backup.sh` | Backups |
-| `./scripts/sqlite-to-postgres.sh` | ETL |
-| `./scripts/check-production-*.sh` | Prod gates |
+| `./scripts/status.py` | Health snapshot |
+| `./scripts/backup-sqlite.py` / `pg-backup.py` | Backups |
+| `./scripts/sqlite-to-postgres.py` | ETL |
+| `./scripts/check-production-*.py` | Prod gates |
 
 ---
 
