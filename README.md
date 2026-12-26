@@ -22,9 +22,9 @@ Dokumentácia: [`docs/architecture.md`](docs/architecture.md) · [`docs/design.m
 │   ├── BookService / AuthorService / CategoryService /
 │   ├── BookingService / AuthService / AdminService / …
 │   └── tests/
-├── scripts/             # start-all / stop-all / status
+├── scripts/             # start-all / stop-all / start-storybook / status
 ├── docker-compose.yml   # Redis · Kafka · RabbitMQ (localhost)
-├── start.sh / stop.sh
+├── start.sh / stop.sh / start-storybook.sh
 └── .github/workflows/ci.yml
 ```
 
@@ -155,6 +155,14 @@ npm run storybook        # http://127.0.0.1:6006
 npm run typecheck
 npm run lint
 npm test
+```
+
+Samostatný Storybook bez celého stacku (testovanie stories):
+
+```bash
+./start-storybook.sh            # foreground, Ctrl+C zastaví
+./start-storybook.sh --detach   # na pozadí
+./start-storybook.sh --restart  # keď už beží na :6006
 ```
 
 ## Vývoj backend
