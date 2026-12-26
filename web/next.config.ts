@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withRedact } from "@tanstack/redact/next";
+import { withRedact } from "./with-redact";
 
 const isProd = process.env.NODE_ENV === "production";
 
