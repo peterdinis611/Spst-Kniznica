@@ -1,6 +1,13 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
@@ -40,10 +47,8 @@ export const EmailTipTap = forwardRef<
   }, [onChange, onBodyFocus]);
   const [linkDraft, setLinkDraft] = useState("{{CatalogUrl}}");
 
-  const editor = useEditor({
-    immediatelyRender: false,
-    shouldRerenderOnTransaction: true,
-    extensions: [
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         heading: { levels: [2, 3] },
         code: false,
@@ -62,8 +67,11 @@ export const EmailTipTap = forwardRef<
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       EmailButton,
     ],
-    content: initialHtml,
-    editorProps: {
+    [],
+  );
+
+  const editorProps = useMemo(
+    () => ({
       attributes: {
         class: "min-h-64 px-4 py-4 outline-none",
         "aria-label": "Text listu",
@@ -74,7 +82,16 @@ export const EmailTipTap = forwardRef<
           return false;
         },
       },
-    },
+    }),
+    [],
+  );
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: false,
+    extensions,
+    content: initialHtml,
+    editorProps,
     onCreate: ({ editor: instance }) => {
       onChangeRef.current(instance.getHTML(), instance.getText(), true);
     },

@@ -7,7 +7,7 @@ import { ArrowRight } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
-import type { BookingStatusCode } from "@/lib/bookings";
+import type { BookingStatusCode, DeskBooking } from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   BOOKING_STATUS_LABEL,
@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 
 type BookOpenTicketsProps = {
   bookId: string;
+  /** Storybook seed. When set, the bookings search action is skipped. */
+  initialItems?: DeskBooking[];
 };
 
 function isOpenStatus(status: number): boolean {
@@ -31,12 +33,13 @@ function isOpenStatus(status: number): boolean {
   );
 }
 
-export function BookOpenTickets({ bookId }: BookOpenTicketsProps) {
+export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) {
   const { ready, entraEnabled, getAccessToken } = useAuth();
   const ability = useAbility();
   const search = useAction(searchBookingsAction);
 
   useEffect(() => {
+    if (initialItems) return;
     if (!ready || !ability.can("access", "BookingsPage")) return;
 
     void (async () => {
@@ -55,13 +58,14 @@ export function BookOpenTickets({ bookId }: BookOpenTicketsProps) {
         /* ignore */
       }
     })();
-  }, [ready, ability, bookId, entraEnabled, getAccessToken, search]);
+  }, [ready, ability, bookId, entraEnabled, getAccessToken, search, initialItems]);
 
   if (!ready || !ability.can("access", "BookingsPage")) {
     return null;
   }
 
-  const items = (search.result?.data?.items ?? []).filter((item) =>
+  const source = initialItems ?? search.result?.data?.items ?? [];
+  const items = source.filter((item) =>
     isOpenStatus(normalizeBookingStatus(item.status)),
   );
 

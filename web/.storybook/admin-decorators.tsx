@@ -14,20 +14,28 @@ import {
 } from "react-admin";
 import ListIcon from "@mui/icons-material/List";
 
-const stubAuthProvider: AuthProvider = {
-  login: () => Promise.resolve(),
-  logout: () => Promise.resolve(),
-  checkAuth: () => Promise.resolve(),
-  checkError: () => Promise.resolve(),
-  getPermissions: () => Promise.resolve(["admin"]),
-};
+function stubAuthProvider(permissions: string[]): AuthProvider {
+  return {
+    login: () => Promise.resolve(),
+    logout: () => Promise.resolve(),
+    checkAuth: () => Promise.resolve(),
+    checkError: () => Promise.resolve(),
+    getPermissions: () => Promise.resolve(permissions),
+  };
+}
 
 /** Minimal react-admin shell (QueryClient + notify + i18n). */
-export function AdminStoryShell({ children }: { children: ReactNode }) {
+export function AdminStoryShell({
+  children,
+  permissions = ["admin"],
+}: {
+  children: ReactNode;
+  permissions?: string[];
+}) {
   return (
     <Admin
       dataProvider={testDataProvider()}
-      authProvider={stubAuthProvider}
+      authProvider={stubAuthProvider(permissions)}
       i18nProvider={testI18nProvider()}
       requireAuth={false}
       title="SPST správa (story)"
@@ -42,10 +50,10 @@ export function AdminStoryShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function withAdminShell(): Decorator {
+export function withAdminShell(permissions: string[] = ["admin"]): Decorator {
   function AdminShellDecorator(Story: Parameters<Decorator>[0]) {
     return (
-      <AdminStoryShell>
+      <AdminStoryShell permissions={permissions}>
         <div className="p-6">
           <Story />
         </div>

@@ -14,14 +14,20 @@ import {
   getLoanPolicyAction,
   updateLoanPolicyAction,
 } from "@/lib/bookings";
-export function LoanPolicyPage() {
+export function LoanPolicyPage({
+  initialPolicy,
+}: {
+  /** Storybook seed. When set, the loan policy action is skipped. */
+  initialPolicy?: LoanPolicy;
+}) {
   const notify = useNotify();
   const load = useAction(getLoanPolicyAction);
   const save = useAction(updateLoanPolicyAction);
-  const [form, setForm] = useState<LoanPolicy | null>(null);
+  const [form, setForm] = useState<LoanPolicy | null>(initialPolicy ?? null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: load policy once on mount
   useEffect(() => {
+    if (initialPolicy) return;
     void (async () => {
       const result = await load.executeAsync({});
       if (result?.data) setForm(result.data);

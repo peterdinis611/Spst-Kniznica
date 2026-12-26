@@ -89,21 +89,20 @@ export function EmailTemplateEditor({ onSent }: { onSent?: () => void }) {
     });
   }, [load, notify]);
 
-  function onEditorChange(
-    nextHtml: string,
-    nextText: string,
-    baseline: boolean,
-  ) {
-    const text = nextText.trim();
-    // Keep TipTap markup in state; sanitize at save / preview boundaries.
-    setHtml(nextHtml);
-    setPlain(text);
-    if (baseline && idRef.current) {
-      setSavedMark(
-        markOf(nameRef.current, subjectRef.current, text, nextHtml),
-      );
-    }
-  }
+  const onEditorChange = useCallback(
+    (nextHtml: string, nextText: string, baseline: boolean) => {
+      const text = nextText.trim();
+      // Keep TipTap markup in state; sanitize at save / preview boundaries.
+      setHtml((prev) => (prev === nextHtml ? prev : nextHtml));
+      setPlain((prev) => (prev === text ? prev : text));
+      if (baseline && idRef.current) {
+        setSavedMark(
+          markOf(nameRef.current, subjectRef.current, text, nextHtml),
+        );
+      }
+    },
+    [],
+  );
 
   function openTemplate(item: EmailTemplate) {
     const nextHtml = sanitizeEmailHtml(item.bodyHtml?.trim() || "<p></p>");

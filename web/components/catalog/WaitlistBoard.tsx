@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import { useBookSummaries } from "@/hooks/use-book-summaries";
 import type { WaitlistEntry } from "@/lib/bookings";
+
 import {
   leaveWaitlistAction,
   listStaffWaitlistAction,
@@ -21,14 +22,17 @@ export function WaitlistBoard({
   entraEnabled,
   heading = "Fronta čakateľov",
   allowPromote = true,
+  initialEntries,
 }: {
   titles?: Map<string, CatalogRef>;
   getAccessToken: () => Promise<string | null | undefined>;
   entraEnabled: boolean;
   heading?: string;
   allowPromote?: boolean;
+  /** Storybook seed. When set, the staff waitlist action is skipped. */
+  initialEntries?: WaitlistEntry[];
 }) {
-  const [entries, setEntries] = useState<WaitlistEntry[]>([]);
+  const [entries, setEntries] = useState<WaitlistEntry[]>(initialEntries ?? []);
   const [error, setError] = useState<string | null>(null);
   const [promotingBookId, setPromotingBookId] = useState<string | null>(null);
   const load = useAction(listStaffWaitlistAction);
@@ -51,8 +55,9 @@ export function WaitlistBoard({
   }, [entraEnabled, tokenGetter, load]);
 
   useEffect(() => {
+    if (initialEntries) return;
     void refresh();
-  }, [refresh]);
+  }, [refresh, initialEntries]);
 
   const summaryIds = useMemo(
     () => entries.map((entry) => entry.bookId),

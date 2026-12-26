@@ -12,6 +12,7 @@ import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import type {
   DeskBooking,
   DeskDaily,
+  WaitlistEntry,
 } from "@/lib/bookings";
 import {
   BOOKING_STATUS_LABEL,
@@ -87,11 +88,18 @@ function DeskSection({
   );
 }
 
-export function DeskDailyBoard() {
+export function DeskDailyBoard({
+  initialBoard,
+  initialWaitlist,
+}: {
+  /** Storybook seed. When set, the desk daily action is skipped. */
+  initialBoard?: DeskDaily | null;
+  initialWaitlist?: WaitlistEntry[];
+}) {
   const { user, getAccessToken, ready, entraEnabled } = useAuth();
   const ability = useAbility();
   const canManage = ability.can("manage", "BookingsDesk");
-  const [board, setBoard] = useState<DeskDaily | null>(null);
+  const [board, setBoard] = useState<DeskDaily | null>(initialBoard ?? null);
   const [error, setError] = useState<string | null>(null);
   const load = useAction(getDeskDailyAction);
 
@@ -111,6 +119,7 @@ export function DeskDailyBoard() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload when auth/session inputs change
   useEffect(() => {
+    if (initialBoard !== undefined) return;
     if (!user?.isAuthenticated || !canManage) return;
     void (async () => {
       const accessToken = await resolveActionAccessToken({
@@ -121,7 +130,7 @@ export function DeskDailyBoard() {
       if (result?.data) setBoard(result.data);
       else if (result?.serverError) setError(result.serverError);
     })();
-  }, [user?.isAuthenticated, canManage, entraEnabled, getAccessToken]);
+  }, [user?.isAuthenticated, canManage, entraEnabled, getAccessToken, initialBoard]);
 
   if (!ready) {
     return <CatalogSkeleton rows={5} variant="desk" />;
@@ -258,6 +267,7 @@ export function DeskDailyBoard() {
             titles={titles}
             getAccessToken={getAccessToken}
             entraEnabled={entraEnabled}
+            initialEntries={initialWaitlist}
           />
         </>
       ) : (

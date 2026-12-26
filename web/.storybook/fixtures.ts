@@ -1,9 +1,32 @@
 import type { CarouselBook, CatalogAuthor, CatalogBook, CatalogCategory } from "@/lib/catalog";
 import type { AuthUser } from "@/lib/auth/types";
 import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
-import type { AdminOverview } from "@/lib/admin/ops";
-import type { AdminAlertOverview } from "@/lib/admin/staff-ops";
-import type { DeskBooking, FavoriteBook } from "@/lib/bookings";
+import type { AdminOverview, AdminProbe, ServiceRegistry } from "@/lib/admin/ops";
+import type {
+  AdminAlertOverview,
+  AdminAlerts,
+  ApplicationLogStats,
+  BookingMonthlyReport,
+  BookingReportSummary,
+  CatalogOpsReport,
+  ClassReport,
+  CopyLabel,
+  FineRow,
+  InventoryReport,
+  InventorySession,
+  InventorySummary,
+} from "@/lib/admin/staff-ops";
+import type { BookExistenceLookupResult } from "@/lib/admin/book-existence";
+import type { BookCopyLookupDto } from "@/lib/catalog/copy-lookup";
+import type {
+  DeskBooking,
+  DeskDaily,
+  FavoriteBook,
+  LoanPolicy,
+  WaitlistEntry,
+} from "@/lib/bookings";
+import type { BookingHistory, BookingHistoryDto } from "@/lib/bookings/history-map";
+import type { DiscoverySnapshot } from "@/lib/seo/discovery-monitor";
 import type { ReaderCalendar } from "@/lib/bookings/calendar";
 import { BOOKING_STATUS } from "@/lib/bookings/status";
 
@@ -595,4 +618,614 @@ export const sampleAlertOverviewNoDisk: AdminAlertOverview = {
   diskTotalBytes: null,
   errorsByHour: [],
   errorsBySource: [],
+};
+
+export const sampleAdminProbe: AdminProbe = {
+  generatedAt: new Date().toISOString(),
+  services: sampleAdminOverview.services,
+  healthyCount: sampleAdminOverview.healthyCount,
+  unhealthyCount: sampleAdminOverview.unhealthyCount,
+};
+
+export const sampleServiceRegistry: ServiceRegistry = {
+  generatedAt: new Date().toISOString(),
+  services: [
+    {
+      name: "BookService",
+      configKey: "Services:Book",
+      baseUrl: "http://127.0.0.1:5203",
+      healthUrl: "http://127.0.0.1:5203/health",
+    },
+    {
+      name: "BookingService",
+      configKey: "Services:Booking",
+      baseUrl: "http://127.0.0.1:5208",
+      healthUrl: "http://127.0.0.1:5208/health",
+    },
+    {
+      name: "GatewayService",
+      configKey: "Services:Gateway",
+      baseUrl: "http://127.0.0.1:5200",
+      healthUrl: "http://127.0.0.1:5200/health",
+    },
+  ],
+};
+
+export const sampleAdminAlerts: AdminAlerts = {
+  generatedAt: new Date().toISOString(),
+  actor: "Admin SPST",
+  alertCount: 2,
+  overview: sampleAlertOverview,
+  notify: {
+    enabled: true,
+    recipients: ["ops@spst.sk"],
+    lastStatus: "sent",
+    lastRecipient: "ops@spst.sk",
+    intervalSeconds: 300,
+  },
+  alerts: [
+    {
+      severity: "critical",
+      source: "RoleService",
+      code: "health.down",
+      title: "RoleService neodpovedá",
+      message: "Health probe vrátil Unhealthy.",
+      href: "/tools/health",
+      facts: [{ label: "Latencia", value: "—" }],
+    },
+    {
+      severity: "warning",
+      source: "LogService",
+      code: "logs.errors",
+      title: "Chyby v logoch",
+      message: "Za 24 hodín pribudlo 7 chýb.",
+      href: "/logs",
+    },
+  ],
+};
+
+export const sampleFines: FineRow[] = [
+  {
+    bookingId: "booking-overdue",
+    bookId: "book-process",
+    bookTitle: "Process",
+    borrowerName: "Eva Dlžníková",
+    borrowerEmail: "eva@spst.sk",
+    dueDate: overdueDate,
+    returnedAt: null,
+    amount: 0.6,
+    paid: false,
+    waived: false,
+    note: null,
+  },
+  {
+    bookingId: "booking-paid",
+    bookId: "book-1984",
+    bookTitle: "1984",
+    borrowerName: "Martin Žiak",
+    borrowerEmail: "martin@spst.sk",
+    dueDate: overdueDate,
+    returnedAt: reservedAt,
+    amount: 0.4,
+    paid: true,
+    waived: false,
+    note: "Uhradené na pulte",
+  },
+];
+
+export const sampleDeskDaily: DeskDaily = {
+  generatedAt: new Date().toISOString(),
+  overdueCount: 1,
+  dueSoonCount: 1,
+  reservedCount: 1,
+  activeCount: 1,
+  overdue: sampleDeskBookings.filter((item) => item.status === BOOKING_STATUS.overdue),
+  dueSoon: sampleDeskBookings.filter((item) => item.status === BOOKING_STATUS.active),
+  pickupReady: sampleDeskBookings.filter((item) => item.status === BOOKING_STATUS.reserved),
+};
+
+export const sampleDeskDailyDto = {
+  generatedAt: sampleDeskDaily.generatedAt,
+  overdueCount: sampleDeskDaily.overdueCount,
+  dueSoonCount: sampleDeskDaily.dueSoonCount,
+  reservedCount: sampleDeskDaily.reservedCount,
+  activeCount: sampleDeskDaily.activeCount,
+  overdue: sampleDeskDaily.overdue,
+  dueSoon: sampleDeskDaily.dueSoon,
+  pickupReady: sampleDeskDaily.pickupReady,
+};
+
+export const sampleWaitlist: WaitlistEntry[] = [
+  {
+    id: "wait-1",
+    bookId: "book-1984",
+    borrowerName: "Petra Čitateľová",
+    borrowerEmail: "petra@spst.sk",
+    createdAt: reservedAt,
+    position: 1,
+  },
+  {
+    id: "wait-2",
+    bookId: "book-1984",
+    borrowerName: "Martin Žiak",
+    borrowerEmail: "martin@spst.sk",
+    createdAt: reservedAt,
+    position: 2,
+  },
+];
+
+export const sampleBookingHistory: BookingHistory = {
+  borrowerEmail: "petra@spst.sk",
+  className: null,
+  total: 4,
+  open: 2,
+  overdue: 1,
+  items: sampleDeskBookings,
+};
+
+export const sampleGatewayStatus = {
+  application: "GatewayService",
+  routes: [
+    { routeId: "books", path: "/api/books/{**catch-all}", clusterId: "book" },
+    { routeId: "bookings", path: "/api/bookings/{**catch-all}", clusterId: "booking" },
+  ],
+  clusters: [
+    {
+      clusterId: "book",
+      destinations: [{ key: "book-1", address: "http://127.0.0.1:5203" }],
+    },
+  ],
+  services: {
+    BookService: "http://127.0.0.1:5203",
+    BookingService: "http://127.0.0.1:5208",
+  },
+};
+
+export const sampleCacheStatus = {
+  application: "CacheService",
+  enabled: true,
+  backend: "Redis",
+  instanceName: "spst",
+  defaultTtlSeconds: 60,
+  keyCount: 18,
+  pingMs: 2,
+  hitRate: 0.91,
+};
+
+export const sampleCacheStats = {
+  enabled: true,
+  backend: "Redis",
+  instanceName: "spst",
+  defaultTtlSeconds: 60,
+  keyCount: 18,
+  keyCountTruncated: false,
+  hits: 420,
+  misses: 38,
+  hitRate: 0.91,
+  pingMs: 2,
+  usedMemory: "12 MB",
+  connectedClients: 4,
+  prefixes: [
+    { prefix: "books:", count: 9 },
+    { prefix: "authors:", count: 4 },
+  ],
+};
+
+export const sampleOutboxBoard = {
+  pendingCount: 1,
+  deadLetterCount: 1,
+  processedCount: 48,
+  maxAttempts: 8,
+  pending: [
+    {
+      id: "outbox-pending",
+      eventType: "booking.reserved",
+      createdAt: reservedAt,
+      attemptCount: 1,
+      state: "pending",
+    },
+  ],
+  deadLetter: [
+    {
+      id: "outbox-dead",
+      eventType: "booking.overdue",
+      createdAt: overdueDate,
+      attemptCount: 8,
+      lastError: "EmailService timeout",
+      state: "dead",
+    },
+  ],
+};
+
+export const sampleOrderQueue = {
+  pendingCount: 3,
+  queue: "orders",
+  jobName: "process-order",
+};
+
+export const sampleEmailStatus = {
+  smtpEnabled: true,
+  fromAddress: "kniznica@spst.sk",
+  host: "smtp.spst.sk",
+  port: 587,
+  recentCount: 2,
+};
+
+export const sampleEmailMessages = [
+  {
+    id: "mail-1",
+    toAddress: "petra@spst.sk",
+    toName: "Petra Čitateľová",
+    subject: "Rezervácia je pripravená",
+    templateKey: "waitlist-ready",
+    status: "Sent",
+    createdAt: reservedAt,
+    sentAt: reservedAt,
+  },
+  {
+    id: "mail-2",
+    toAddress: "eva@spst.sk",
+    toName: "Eva Dlžníková",
+    subject: "Pripomienka vrátenia",
+    templateKey: "loan-due-reminder",
+    status: "Failed",
+    error: "SMTP timeout",
+    createdAt: overdueDate,
+  },
+];
+
+export const sampleMessagingStatus = {
+  application: "MessagingService",
+  kafkaEnabled: true,
+  rabbitMqEnabled: true,
+  kafkaBootstrap: "127.0.0.1:9092",
+  rabbitHost: "127.0.0.1",
+};
+
+export const sampleQueueBoard = {
+  enabled: true,
+  reachable: true,
+  host: "127.0.0.1",
+  exchange: "spst",
+  runningCount: 1,
+  queueCount: 2,
+  queues: [
+    {
+      name: "spst.email",
+      role: "worker",
+      state: "running",
+      messages: 2,
+      ready: 2,
+      unacked: 0,
+      consumers: 1,
+      durable: true,
+      expected: true,
+    },
+    {
+      name: "spst.email.dead",
+      role: "dead-letter",
+      state: "idle",
+      messages: 1,
+      ready: 1,
+      unacked: 0,
+      consumers: 0,
+      durable: true,
+      expected: true,
+    },
+  ],
+};
+
+export const sampleLoanPolicy: LoanPolicy = {
+  defaultLoanDays: 14,
+  maxActiveLoansPerReader: 5,
+  renewExtraDays: 7,
+  maxRenewals: 2,
+  freezeNewLoans: false,
+  schoolYearEndUtc: "2027-06-30T00:00:00.000Z",
+  reminderDaysBeforeDue: 3,
+  skipNonSchoolDays: true,
+  finePerDay: 0.2,
+  maxFine: 10,
+  blockLoansWhenFinesUnpaid: true,
+  pickupDays: 3,
+  openingHours: "Po–Pi 8:00–15:30",
+};
+
+export const sampleInventorySession: InventorySession = {
+  id: "inv-1",
+  startedAt: reservedAt,
+  closedAt: null,
+  startedBy: "Ján Knižník",
+  notes: "Regál A",
+  scanCount: 12,
+  matchedCount: 11,
+  unknownCount: 1,
+};
+
+export const sampleInventoryReport: InventoryReport = {
+  session: sampleInventorySession,
+  expectedCount: 40,
+  matchedCount: 11,
+  missing: [
+    {
+      copyId: "copy-missing",
+      bookId: "book-1984",
+      inventoryNumber: "INV-1984-02",
+      barcode: "858000198402",
+      status: "Available",
+      shelfLocation: "A2",
+    },
+  ],
+  damagedOrLost: [],
+  unknownScans: [
+    {
+      id: "scan-unknown",
+      copyId: null,
+      code: "UNKNOWN-9",
+      result: "unknown",
+      scannedAt: reservedAt,
+    },
+  ],
+};
+
+export const sampleInventorySummary: InventorySummary = {
+  sessions: 4,
+  openSessions: 1,
+  lastMissing: 3,
+  damagedOrLost: 1,
+  recent: [sampleInventorySession],
+};
+
+export const sampleBookingReportSummary: BookingReportSummary = {
+  from: overdueDate,
+  to: dueSoon,
+  total: 48,
+  reserved: 6,
+  active: 18,
+  overdue: 3,
+  returned: 19,
+  cancelled: 2,
+  topBooks: [
+    { bookId: "book-1984", title: "1984", count: 9 },
+    { bookId: "book-prince", title: "Malý princ", count: 7 },
+  ],
+};
+
+export const sampleBookingMonthlyReport: BookingMonthlyReport = {
+  year: new Date().getFullYear(),
+  months: [
+    { month: 1, loans: 12, returns: 10, overdueOpened: 1 },
+    { month: 2, loans: 18, returns: 16, overdueOpened: 2 },
+    { month: 3, loans: 9, returns: 11, overdueOpened: 0 },
+  ],
+};
+
+export const sampleCatalogOpsReport: CatalogOpsReport = {
+  duplicateGroupCount: 1,
+  textbookCount: 2,
+  textbookCopies: 36,
+  duplicates: [
+    {
+      title: "1984",
+      author: "George Orwell",
+      count: 2,
+      books: [
+        { id: "book-1984", isbn: "9780451524935", totalCopies: 3, isTextbook: false },
+        { id: "book-1984-b", isbn: "9780451524935", totalCopies: 1, isTextbook: false },
+      ],
+    },
+  ],
+  textbooks: [
+    {
+      id: "book-math",
+      title: "Matematika 3",
+      author: "SPST",
+      isbn: null,
+      totalCopies: 24,
+      availableCopies: 18,
+      shelfLocation: "U1",
+    },
+  ],
+};
+
+export const sampleLogStats: ApplicationLogStats = {
+  total: 1280,
+  last24Hours: 96,
+  errorsLast24Hours: 7,
+};
+
+export const sampleRelationSummary = {
+  categoryCount: 18,
+  authorCount: 240,
+  bookCount: 1820,
+  linkedBookCount: 1760,
+  unlinkedBookCount: 60,
+};
+
+export const sampleAuthSettings = {
+  enabled: true,
+  tenantId: "tenant-spst",
+  clientId: "client-spst",
+  audience: "api://spst-kniznica",
+  apiScope: "access_as_user",
+  authority: "https://login.microsoftonline.com/tenant-spst",
+  grantStaffInDevelopment: true,
+  redirectUriHint: "http://localhost:3000/login",
+  loginNotice: "Prihlásenie je len pre školské účty SPŠT.",
+  updatedAt: reservedAt,
+  hasOverrides: true,
+};
+
+export const sampleWhoAmI = {
+  id: staffUser.id,
+  name: staffUser.name,
+  email: staffUser.email,
+  roles: staffUser.roles,
+  isStaff: true,
+  isAdmin: false,
+};
+
+export const sampleDiscoverySnapshot: DiscoverySnapshot = {
+  generatedAt: new Date().toISOString(),
+  processStartedAt: reservedAt,
+  totals: {
+    "llms.txt": 14,
+    "llms-full.txt": 3,
+    "overview.md": 2,
+    "sitemap.xml": 9,
+    "robots.txt": 6,
+    "book.md": 21,
+    "author.md": 4,
+    "category.md": 2,
+  },
+  totalHits: 61,
+  recent: [
+    {
+      at: reservedAt,
+      kind: "llms.txt",
+      path: "/llms.txt",
+      status: 200,
+      userAgent: "Mozilla/5.0",
+      referer: null,
+    },
+    {
+      at: dueSoon,
+      kind: "book.md",
+      path: "/books/book-1984.md",
+      status: 200,
+      userAgent: "GPTBot",
+      referer: null,
+    },
+  ],
+};
+
+export const sampleCopyLabels: CopyLabel[] = [
+  {
+    copyId: "copy-1",
+    bookId: "book-1984",
+    title: "1984",
+    author: "George Orwell",
+    inventoryNumber: "INV-1984-01",
+    barcode: "858000198401",
+    shelfLocation: "A1",
+  },
+  {
+    copyId: "copy-2",
+    bookId: "book-process",
+    title: "Process",
+    author: "Franz Kafka",
+    inventoryNumber: "INV-PROC-01",
+    barcode: null,
+    shelfLocation: "B3",
+  },
+];
+
+export const sampleClassHistoryDto: BookingHistoryDto = {
+  borrowerEmail: null,
+  className: "3.A",
+  total: 3,
+  open: 2,
+  overdue: 1,
+  items: sampleDeskBookings.map((item) => ({
+    id: item.id,
+    bookId: item.bookId,
+    bookCopyId: item.bookCopyId,
+    bookTitle: item.bookTitle,
+    bookAuthor: item.bookAuthor,
+    borrowerName: item.borrowerName,
+    borrowerEmail: item.borrowerEmail,
+    status: item.status,
+    reservedAt: item.reservedAt,
+    dueDate: item.dueDate,
+    notes: item.notes,
+    renewalCount: item.renewalCount,
+  })),
+};
+
+export const sampleClassReport: ClassReport = {
+  className: "3.A",
+  students: 2,
+  open: 2,
+  overdue: 1,
+  rows: [
+    {
+      email: "petra@spst.sk",
+      name: "Petra Čitateľová",
+      open: 1,
+      overdue: 0,
+      items: [],
+    },
+    {
+      email: "eva@spst.sk",
+      name: "Eva Dlžníková",
+      open: 1,
+      overdue: 1,
+      items: [],
+    },
+  ],
+};
+
+export const sampleCopyLookup: BookCopyLookupDto = {
+  copyId: "copy-1",
+  bookId: "book-1984",
+  inventoryNumber: "INV-1984-01",
+  barcode: "858000198401",
+  status: "Available",
+  bookTitle: "1984",
+  bookAuthor: "George Orwell",
+};
+
+export const sampleBookingPage = {
+  items: sampleDeskBookings
+    .filter((item) => item.bookId === "book-1984")
+    .map((item) => ({
+      id: item.id,
+      bookId: item.bookId,
+      bookCopyId: item.bookCopyId,
+      bookTitle: item.bookTitle,
+      bookAuthor: item.bookAuthor,
+      borrowerName: item.borrowerName,
+      borrowerEmail: item.borrowerEmail,
+      status: item.status,
+      reservedAt: item.reservedAt,
+      dueDate: item.dueDate,
+      notes: item.notes,
+      renewalCount: item.renewalCount,
+    })),
+};
+
+export const sampleBookExistence: BookExistenceLookupResult = {
+  query: "1984",
+  isbn: "9780451524935",
+  catalogExists: true,
+  catalogTotal: 1,
+  catalogMatches: [
+    {
+      id: "book-1984",
+      title: "1984",
+      author: "George Orwell",
+      isbn: "9780451524935",
+      publishedYear: 1949,
+      totalCopies: 3,
+      availableCopies: 2,
+    },
+  ],
+  onlineExists: true,
+  onlineUnavailable: false,
+  onlineMatches: [
+    {
+      isbn: "9780451524935",
+      title: "Nineteen Eighty-Four",
+      authors: "George Orwell",
+      publisher: "Secker & Warburg",
+      publishedYear: 1949,
+      source: "Open Library",
+    },
+  ],
+  onlineLinks: [
+    {
+      label: "Open Library",
+      url: "https://openlibrary.org/isbn/9780451524935",
+    },
+  ],
 };

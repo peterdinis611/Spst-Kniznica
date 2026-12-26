@@ -17,12 +17,15 @@ type BookingHistoryPanelProps = {
   canReadClassLoans: boolean;
   canManageDesk: boolean;
   className?: string;
+  /** Storybook seed. When set, history actions are skipped. */
+  initialHistory?: BookingHistory | null;
 };
 
 export function BookingHistoryPanel({
   canReadClassLoans,
   canManageDesk,
   className,
+  initialHistory,
 }: BookingHistoryPanelProps) {
   const { entraEnabled, getAccessToken } = useAuth();
   const reader = useAction(getReaderHistoryAction);
@@ -31,7 +34,7 @@ export function BookingHistoryPanel({
     canReadClassLoans && !canManageDesk ? "class" : "mine",
   );
   const [staffClass, setStaffClass] = useState(className ?? "");
-  const [history, setHistory] = useState<BookingHistory | null>(null);
+  const [history, setHistory] = useState<BookingHistory | null>(initialHistory ?? null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +44,7 @@ export function BookingHistoryPanel({
   // Load when the reader switches mine/class or the staff class changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload on mode/class change
   useEffect(() => {
+    if (initialHistory !== undefined) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -79,7 +83,7 @@ export function BookingHistoryPanel({
     return () => {
       cancelled = true;
     };
-  }, [mode, className, staffClass, canManageDesk, entraEnabled]);
+  }, [mode, className, staffClass, canManageDesk, entraEnabled, initialHistory]);
 
   return (
     <section
