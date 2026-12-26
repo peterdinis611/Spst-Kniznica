@@ -243,6 +243,10 @@ export async function SiteFooter() {
               ·
             </span>
             {siteConfig.city}
+            <span className="mx-2 text-rule" aria-hidden>
+              ·
+            </span>
+            Všetky práva vyhradené
           </p>
           <Link
             href={siteConfig.schoolUrl}

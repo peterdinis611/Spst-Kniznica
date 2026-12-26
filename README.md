@@ -243,4 +243,8 @@ cd web && npm run build && ../scripts/ci-next-smoke.py
 
 ## Licencia / škola
 
-Interný školský projekt SPST Bardejov (Komenského 5). Nie je určený na produkčné nasadenie bez hardeningu (Entra, Turnstile, secrets, HTTPS).
+Interný školský projekt SPST Bardejov (Komenského 5). Všetky práva vyhradené — pozri [`LICENSE`](LICENSE). Kopírovanie, klonovanie a použitie na tréning AI bez písomného súhlasu je zakázané.
+
+Zdrojový repozitár má ostať **súkromný**. Verejný GitHub znamená, že ktokoľvek (vrátane AI) vie stiahnuť celú aplikáciu.
+
+Nie je určený na produkčné nasadenie bez hardeningu (Entra, Turnstile, secrets, HTTPS). Verejný web blokuje známe AI crawlery, nevystavuje `llms.txt` ani markdown dumpy a posiela TDM / noai hlavičky. Google a Bing môžu katalóg ďalej indexovať.

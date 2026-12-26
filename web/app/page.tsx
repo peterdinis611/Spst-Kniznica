@@ -17,7 +17,6 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     path: "/",
     keywords: ["FAQ", "školská knižnica Bardejov"],
-    markdownPath: "/overview.md",
   }),
   title: {
     absolute: siteConfig.name,

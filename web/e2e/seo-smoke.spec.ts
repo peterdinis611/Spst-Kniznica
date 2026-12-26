@@ -9,16 +9,18 @@ test.describe("SEO / AI discovery smoke", () => {
     expect(body).toMatch(/https?:\/\/.+\/books/);
   });
 
-  test("robots.txt points to sitemap and allows llms.txt", async ({
+  test("robots.txt points to sitemap and blocks AI crawlers", async ({
     request,
   }) => {
     const res = await request.get("/robots.txt");
     expect(res.status()).toBe(200);
     const body = await res.text();
     expect(body).toMatch(/Sitemap:\s*https?:\/\//i);
-    expect(body).toContain("llms.txt");
     expect(body).toContain("Disallow: /admin");
     expect(body).toContain("Disallow: /429");
+    expect(body).toContain("Disallow: /llms.txt");
+    expect(body).toMatch(/User-Agent:\s*GPTBot/i);
+    expect(body).toMatch(/User-Agent:\s*ClaudeBot/i);
   });
 
   test("status page exposes noindex metadata", async ({ request }) => {
@@ -30,31 +32,26 @@ test.describe("SEO / AI discovery smoke", () => {
     expect(html).toMatch(/rel="canonical"/i);
   });
 
-  test("llms.txt is markdown with H1", async ({ request }) => {
-    const res = await request.get("/llms.txt");
-    expect(res.status()).toBe(200);
-    expect(res.headers()["content-type"] ?? "").toMatch(/text\/markdown/);
-    const body = await res.text();
-    expect(body.startsWith("# SPST Knižnica")).toBe(true);
-    expect(body).toContain("## Prehľad");
-    expect(body).toContain("/llms-full.txt");
+  test("retired AI ingest endpoints return 410", async ({ request }) => {
+    for (const path of [
+      "/llms.txt",
+      "/llms-full.txt",
+      "/overview.md",
+      "/books/book-1.md",
+    ]) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(410);
+      expect(res.headers()["x-robots-tag"] ?? "").toMatch(/noai/i);
+    }
   });
 
-  test("llms-full.txt includes FAQ", async ({ request }) => {
-    const res = await request.get("/llms-full.txt");
-    expect(res.status()).toBe(200);
-    expect(res.headers()["content-type"] ?? "").toMatch(/text\/markdown/);
-    const body = await res.text();
-    expect(body).toContain("## FAQ");
-    expect(body).toContain("Potrebujem účet");
-  });
-
-  test("overview.md is markdown", async ({ request }) => {
-    const res = await request.get("/overview.md");
-    expect(res.status()).toBe(200);
-    expect(res.headers()["content-type"] ?? "").toMatch(/text\/markdown/);
-    const body = await res.text();
-    expect(body.startsWith("# SPST Knižnica")).toBe(true);
+  test("known AI crawlers are forbidden on catalog pages", async ({
+    request,
+  }) => {
+    const res = await request.get("/books", {
+      headers: { "User-Agent": "Mozilla/5.0 GPTBot/1.0" },
+    });
+    expect(res.status()).toBe(403);
   });
 
   test("seo-discovery API rejects anonymous", async ({ request }) => {

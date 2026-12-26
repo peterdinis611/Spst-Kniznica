@@ -50,7 +50,7 @@ function truncate(value: string | null, max = 180): string | null {
   return trimmed.length > max ? `${trimmed.slice(0, max)}…` : trimmed;
 }
 
-/** Classify public discovery paths (SEO + llms.txt ecosystem). */
+/** Classify public discovery paths (sitemap, robots, retired AI ingest). */
 export function classifyDiscoveryPath(pathname: string): DiscoveryKind | null {
   const path = pathname.split("?")[0] ?? pathname;
   if (path === "/llms.txt") return "llms.txt";
@@ -58,18 +58,21 @@ export function classifyDiscoveryPath(pathname: string): DiscoveryKind | null {
   if (path === "/overview.md") return "overview.md";
   if (path === "/sitemap.xml") return "sitemap.xml";
   if (path === "/robots.txt") return "robots.txt";
-  if (/^\/books\/[^/]+\.md$/.test(path) || /^\/_md\/books\/[^/]+$/.test(path)) {
+  if (
+    /^\/books\/[^/]+\.md$/.test(path) ||
+    /^\/(?:_md|retired-md)\/books\/[^/]+$/.test(path)
+  ) {
     return "book.md";
   }
   if (
     /^\/authors\/[^/]+\.md$/.test(path) ||
-    /^\/_md\/authors\/[^/]+$/.test(path)
+    /^\/(?:_md|retired-md)\/authors\/[^/]+$/.test(path)
   ) {
     return "author.md";
   }
   if (
     /^\/categories\/[^/]+\.md$/.test(path) ||
-    /^\/_md\/categories\/[^/]+$/.test(path)
+    /^\/(?:_md|retired-md)\/categories\/[^/]+$/.test(path)
   ) {
     return "category.md";
   }

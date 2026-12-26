@@ -2,6 +2,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { resolveSessionIdentity } from "@/lib/auth/session-guard";
 import {
+  AI_CRAWLER_FORBIDDEN_BODY,
+  isBlockedAiCrawler,
+} from "@/lib/security/ai-crawlers";
+import {
   buildAppCsp,
   buildAppCspReportOnly,
   resolveApiOrigin,
@@ -33,6 +37,19 @@ function unauthorizedRedirect(request: NextRequest, pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (isBlockedAiCrawler(request.headers.get("user-agent"))) {
+    const blocked = new NextResponse(AI_CRAWLER_FORBIDDEN_BODY, {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
+        "TDM-Reservation": "1",
+      },
+    });
+    return applyCsp(blocked);
+  }
 
   const needsAuth = AUTHENTICATED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

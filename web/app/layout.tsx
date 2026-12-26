@@ -67,9 +67,6 @@ export const metadata: Metadata = {
     languages: {
       sk: "/",
     },
-    types: {
-      "text/markdown": absoluteUrl("/overview.md"),
-    },
   },
   openGraph: {
     type: "website",
@@ -112,8 +109,7 @@ export const metadata: Metadata = {
   other: {
     "geo.region": "SK-PV",
     "geo.placename": siteConfig.city,
-    "llms-txt": absoluteUrl("/llms.txt"),
-    "llms-full-txt": absoluteUrl("/llms-full.txt"),
+    copyright: `© SPST Bardejov · ${siteConfig.name}`,
   },
 };
 

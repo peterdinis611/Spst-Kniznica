@@ -34,7 +34,7 @@ Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 | `./scripts/load-test.sh favorites` | `/favorites`, waitlist/mine, `/auth/me` |
 | `./scripts/load-test.sh web` | Next.js stránky + BFF allow/deny |
 | `./scripts/load-test.sh bff` | BFF allowlist vs gateway + deny internal |
-| `./scripts/load-test.sh seo` | sitemap / robots / llms / overview / seo-discovery |
+| `./scripts/load-test.sh seo` | sitemap / robots / retired AI ingest / seo-discovery |
 | `./scripts/load-test.sh mixed` | Katalóg + health (+ auth ak je TOKEN) |
 | `./scripts/load-test.sh admin` | Audit, logs, roles, cache (TOKEN / DevAuth) |
 | `./scripts/load-test.sh backend` | Priamy load na Book/Author/Category/… bez YARP |

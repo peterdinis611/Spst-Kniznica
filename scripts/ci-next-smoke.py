@@ -92,8 +92,11 @@ def main() -> int:
             return 1
         print("  ✓ /404")
 
-        for path in ("/sitemap.xml", "/robots.txt", "/llms.txt"):
+        for path in ("/sitemap.xml", "/robots.txt"):
             need(base, path)
+
+        need(base, "/llms.txt", expect=410)
+        need(base, "/overview.md", expect=410)
 
         _, _, headers = http_exchange(f"{base}/", timeout=8, method="HEAD")
         if "nosniff" not in headers.get("x-content-type-options", "").lower():

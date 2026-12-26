@@ -20,6 +20,7 @@ describe("discovery-monitor", () => {
     expect(classifyDiscoveryPath("/robots.txt")).toBe("robots.txt");
     expect(classifyDiscoveryPath("/books/abc.md")).toBe("book.md");
     expect(classifyDiscoveryPath("/_md/authors/x")).toBe("author.md");
+    expect(classifyDiscoveryPath("/retired-md/authors/x")).toBe("author.md");
     expect(classifyDiscoveryPath("/books")).toBeNull();
   });
 

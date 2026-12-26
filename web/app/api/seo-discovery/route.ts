@@ -25,7 +25,7 @@ async function requireStaff(): Promise<AuthUser | null> {
   }
 }
 
-/** Staff-only snapshot of SEO / llms.txt discovery hits (process-local). */
+/** Staff-only snapshot of SEO / crawl discovery hits (process-local). */
 export async function GET(request: Request) {
   try {
     if (!isSameOriginRequest(request)) {

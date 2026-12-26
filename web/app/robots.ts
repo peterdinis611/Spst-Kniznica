@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
+import { AI_CRAWLER_ROBOTS_AGENTS } from "@/lib/security/ai-crawlers";
 import { absoluteUrl } from "@/lib/site";
 import { recordDiscoveryHit } from "@/lib/seo/discovery-monitor";
 
@@ -12,20 +13,17 @@ const PRIVATE_PATHS = [
   "/bookings",
   "/api/",
   "/_md/",
+  "/retired-md/",
+  "/llms.txt",
+  "/llms-full.txt",
+  "/overview.md",
+  "/*.md",
   "/401",
   "/404",
   "/429",
   "/500",
   "/502",
   "/503",
-] as const;
-
-const PUBLIC_AI = [
-  "/",
-  "/llms.txt",
-  "/llms-full.txt",
-  "/overview.md",
-  "/sitemap.xml",
 ] as const;
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -45,40 +43,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: [...PUBLIC_AI],
+        allow: ["/", "/books", "/authors", "/categories", "/sitemap.xml"],
         disallow: [...PRIVATE_PATHS],
       },
-      // AI crawlers: same public surface; private staff/user paths stay closed.
-      {
-        userAgent: "GPTBot",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
-      {
-        userAgent: "ChatGPT-User",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
-      {
-        userAgent: "ClaudeBot",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
-      {
-        userAgent: "Anthropic-AI",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
-      {
-        userAgent: "PerplexityBot",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
-      {
-        userAgent: "Google-Extended",
-        allow: [...PUBLIC_AI],
-        disallow: [...PRIVATE_PATHS],
-      },
+      ...AI_CRAWLER_ROBOTS_AGENTS.map((userAgent) => ({
+        userAgent,
+        disallow: ["/"],
+      })),
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
     host: absoluteUrl("/").replace(/\/$/, ""),

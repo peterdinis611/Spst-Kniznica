@@ -6,7 +6,7 @@ import {
 } from "@/lib/seo/metadata";
 
 describe("buildPageMetadata", () => {
-  it("includes canonical, locale alternates, markdown and OG fields", () => {
+  it("includes canonical, locale alternates and OG fields", () => {
     const meta = buildPageMetadata({
       title: "Katalóg kníh",
       description: "Školský fond.",
@@ -26,16 +26,14 @@ describe("buildPageMetadata", () => {
     expect(meta.robots).toMatchObject({ index: true, follow: true });
   });
 
-  it("exposes markdown alternate on entity detail paths", () => {
+  it("does not advertise markdown alternates for catalog records", () => {
     const meta = buildPageMetadata({
       title: "1984",
       description: "Dystópia.",
       path: "/books/book-1",
     });
 
-    expect(meta.alternates?.types?.["text/markdown"]).toMatch(
-      /\/books\/book-1\.md$/,
-    );
+    expect(meta.alternates?.types?.["text/markdown"]).toBeUndefined();
   });
 
   it("marks private pages noindex", () => {

@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   compress: true,
   compiler: {
     styledComponents: true,
@@ -110,15 +111,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/books/:id.md",
-        destination: "/_md/books/:id",
+        destination: "/retired-md/books/:id",
       },
       {
         source: "/authors/:id.md",
-        destination: "/_md/authors/:id",
+        destination: "/retired-md/authors/:id",
       },
       {
         source: "/categories/:id.md",
-        destination: "/_md/categories/:id",
+        destination: "/retired-md/categories/:id",
       },
     ];
   },
@@ -128,19 +129,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           ...securityHeaders,
+          { key: "TDM-Reservation", value: "1" },
+          { key: "X-Robots-Tag", value: "noai, noimageai" },
           {
-            key: "Link",
-            value: '</llms.txt>; rel="describedby"',
-          },
-        ],
-      },
-      {
-        source: "/",
-        headers: [
-          {
-            key: "Link",
-            value:
-              '</overview.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"',
+            key: "Content-Signal",
+            value: "search=yes, ai-train=no, ai-input=no",
           },
         ],
       },

@@ -66,9 +66,9 @@ export function SeoDiscoveryPage() {
 
   return (
     <ToolShell
-      title="SEO / AI discovery"
+      title="SEO / crawl monitor"
       eyebrow="Monitor · process-local"
-      lead="Počítadlá hitov na llms.txt, sitemap a markdown detaily od štartu Node procesu. Trvalý záznam je v server logoch (`msg: seo-discovery`)."
+      lead="Počítadlá hitov na sitemap, robots a vyradené AI cesty (llms.txt, .md) od štartu Node procesu. Trvalý záznam je v server logoch (`msg: seo-discovery`)."
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -78,17 +78,6 @@ export function SeoDiscoveryPage() {
           sx={{ borderRadius: 0 }}
         >
           {busy ? "Obnovujem…" : "Obnoviť"}
-        </Button>
-        <Button
-          component="a"
-          href="/llms.txt"
-          target="_blank"
-          rel="noreferrer"
-          variant="contained"
-          color="secondary"
-          sx={{ borderRadius: 0 }}
-        >
-          Otvoriť llms.txt
         </Button>
         <Button
           component="a"
@@ -130,7 +119,7 @@ export function SeoDiscoveryPage() {
           <ToolCard title={`Posledné hity · ${data.recent.length}`}>
             {data.recent.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Zatiaľ žiadne — skús otvoriť /llms.txt alebo /sitemap.xml.
+                Zatiaľ žiadne — skús otvoriť /sitemap.xml alebo /robots.txt.
               </p>
             ) : (
               <ul className="divide-y divide-rule dark:divide-white/10">

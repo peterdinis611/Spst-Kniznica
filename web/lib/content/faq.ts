@@ -1,4 +1,4 @@
-/** Shared FAQ copy for landing + llms-full.txt. */
+/** Shared FAQ copy for the landing page. */
 export const libraryFaqs = [
   {
     q: "Potrebujem účet na prehliadanie katalógu?",

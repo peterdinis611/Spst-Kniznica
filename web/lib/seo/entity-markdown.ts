@@ -52,7 +52,6 @@ export function buildBookMarkdown(book: CatalogBook): string {
     "",
     `- [HTML stránka](${html})`,
     `- [Katalóg kníh](${absoluteUrl("/books")})`,
-    `- [llms.txt](${absoluteUrl("/llms.txt")})`,
     "",
   ];
 
@@ -108,7 +107,7 @@ export function buildAuthorMarkdown(
     "",
     `- [HTML stránka](${html})`,
     `- [Autori](${absoluteUrl("/authors")})`,
-    `- [llms.txt](${absoluteUrl("/llms.txt")})`,
+    `- [Katalóg](${absoluteUrl("/books")})`,
     ...authorSameAsLinks(author).map((link) => `- [Externý odkaz](${link})`),
     "",
   ]
@@ -154,7 +153,7 @@ export function buildCategoryMarkdown(
     "",
     `- [HTML stránka](${html})`,
     `- [Kategórie](${absoluteUrl("/categories")})`,
-    `- [llms.txt](${absoluteUrl("/llms.txt")})`,
+    `- [Katalóg](${absoluteUrl("/books")})`,
     "",
   ]
     .filter((line) => line !== null)

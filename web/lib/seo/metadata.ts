@@ -20,8 +20,6 @@ type PageMetaInput = {
   keywords?: string[];
   type?: "website" | "article" | "profile";
   noIndex?: boolean;
-  /** LLM-friendly markdown alternate (e.g. `/books/id.md`). */
-  markdownPath?: string;
   image?: OgImage | null;
 };
 
@@ -41,18 +39,12 @@ export function buildPageMetadata({
   keywords = [],
   type = "website",
   noIndex = false,
-  markdownPath,
   image,
 }: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
   const mergedKeywords = Array.from(
     new Set([...siteConfig.keywords, ...keywords]),
   );
-  const md =
-    markdownPath ??
-    (path.match(/^\/(books|authors|categories)\/[^/]+$/)
-      ? `${path}.md`
-      : undefined);
   const ogImage = image ? resolveOgImage(image) : null;
 
   return {
@@ -68,13 +60,6 @@ export function buildPageMetadata({
     alternates: {
       canonical: path,
       languages: { sk: path },
-      ...(md
-        ? {
-            types: {
-              "text/markdown": absoluteUrl(md),
-            },
-          }
-        : {}),
     },
     openGraph: {
       type,
@@ -161,7 +146,6 @@ export function buildBookMetadata(input: {
       input.formatLabel ?? "",
       input.pageCount ? `${input.pageCount} strán` : "",
     ].filter(Boolean),
-    markdownPath: `${input.path}.md`,
   });
 
   const tags = (input.tags ?? []).filter(Boolean);
