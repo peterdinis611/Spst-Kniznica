@@ -141,6 +141,11 @@ export const LazyAlertsToolsPage = lazy(() =>
     default: m.AlertsToolsPage,
   })),
 );
+export const LazyTicketsToolsPage = lazy(() =>
+  import("@/components/admin/tools/TicketsToolsPage").then((m) => ({
+    default: m.TicketsToolsPage,
+  })),
+);
 export const LazyRetentionToolsPage = lazy(() =>
   import("@/components/admin/tools/RetentionToolsPage").then((m) => ({
     default: m.RetentionToolsPage,

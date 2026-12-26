@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "emails:dev": "email dev --dir emails --port 3002",
-    "emails:build": "tsx emails/render-all.mts",
+    "emails:build": "tsx --tsconfig emails/tsconfig.json emails/render-all.mts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

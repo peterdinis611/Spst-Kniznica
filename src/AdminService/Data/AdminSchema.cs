@@ -26,5 +26,37 @@ public static class AdminSchema
             );
             """,
             cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "SupportTickets" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_SupportTickets" PRIMARY KEY,
+                "Code" TEXT NOT NULL,
+                "Kind" TEXT NOT NULL,
+                "Subject" TEXT NOT NULL,
+                "Message" TEXT NOT NULL,
+                "PagePath" TEXT NULL,
+                "ReporterName" TEXT NOT NULL,
+                "ReporterEmail" TEXT NOT NULL,
+                "ReporterUserId" TEXT NULL,
+                "Source" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "StaffNote" TEXT NULL,
+                "NotifyStatus" TEXT NOT NULL,
+                "NotifyError" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "UpdatedAt" TEXT NULL,
+                "ClosedAt" TEXT NULL
+            );
+            """,
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_SupportTickets_Code" ON "SupportTickets" ("Code");""",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_SupportTickets_Status" ON "SupportTickets" ("Status");""",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """CREATE INDEX IF NOT EXISTS "IX_SupportTickets_CreatedAt" ON "SupportTickets" ("CreatedAt");""",
+            cancellationToken);
     }
 }

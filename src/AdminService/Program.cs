@@ -62,6 +62,8 @@ try
         builder.Configuration.GetSection(AdminService.Options.AlertNotifyOptions.SectionName));
     builder.Services.AddSingleton<AdminService.Services.AdminAlertNotifyService>();
     builder.Services.AddSingleton<AdminService.Services.AdminClientErrorService>();
+    builder.Services.AddScoped<AdminService.Services.ISupportTicketMailer, AdminService.Services.SupportTicketMailer>();
+    builder.Services.AddScoped<AdminService.Services.SupportTicketService>();
     builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
 
     if (!builder.Environment.IsDevelopment())

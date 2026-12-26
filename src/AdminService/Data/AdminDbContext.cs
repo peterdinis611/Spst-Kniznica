@@ -7,6 +7,7 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 {
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AlertNotifyState> AlertNotifyStates => Set<AlertNotifyState>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +39,27 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             entity.HasIndex(x => x.EntityType);
             entity.HasIndex(x => x.ActorEmail);
             entity.HasIndex(x => x.SourceService);
+        });
+
+        modelBuilder.Entity<SupportTicket>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Code).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Subject).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Message).HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.PagePath).HasMaxLength(240);
+            entity.Property(x => x.ReporterName).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.ReporterEmail).HasMaxLength(320).IsRequired();
+            entity.Property(x => x.ReporterUserId).HasMaxLength(80);
+            entity.Property(x => x.Source).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.StaffNote).HasMaxLength(1000);
+            entity.Property(x => x.NotifyStatus).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.NotifyError).HasMaxLength(500);
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasIndex(x => x.Status);
+            entity.HasIndex(x => x.CreatedAt);
         });
     }
 }

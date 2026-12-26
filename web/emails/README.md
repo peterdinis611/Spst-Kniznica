@@ -22,7 +22,8 @@ Po úprave šablóny vždy spusti `emails:build` a commituj vygenerované HTML (
 | `WaitlistReady` | Waitlist → rezervácia ready |
 | `StaffOverdueDigest` | Týždenný digest pre personál |
 | `OpsAlert` | Automatický e-mail adminovi pri prevádzkovej chybe |
+| `SupportTicket` | E-mail adminovi pri novom tikete / hlásení chyby |
 
 ## Tokeny
 
-`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`, `Reason`, `SummaryText`, `AlertsUrl`
+`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`, `Reason`, `SummaryText`, `AlertsUrl`, `TicketCode`, `KindLabel`, `ReporterName`, `ReporterEmail`, `PagePath`, `MessageText`, `TicketsUrl`

@@ -597,6 +597,22 @@
           "Methods": [ "GET" ]
         }
       },
+      "admin-staff-tickets": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/tickets"
+        }
+      },
+      "admin-staff-tickets-item": {
+        "ClusterId": "admin",
+        "AuthorizationPolicy": "Staff",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/admin/tickets/{**catch-all}"
+        }
+      },
       "admin-api": {
         "ClusterId": "admin",
         "AuthorizationPolicy": "AdminOnly",

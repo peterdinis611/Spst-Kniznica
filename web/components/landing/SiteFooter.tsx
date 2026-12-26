@@ -21,6 +21,7 @@ const nav = [
 const secondary = [
   { href: "/#faq", label: "Otázky a odpovede" },
   { href: "/#ako-pouzivat", label: "Ako to používať" },
+  { href: "/nahlasit-chybu", label: "Nahlásiť chybu" },
   { href: "/login", label: "Prihlásenie" },
 ] as const;
 

@@ -24,4 +24,8 @@ export const libraryFaqs = [
     q: "Môžem rezervovať aj mimo školy?",
     a: "Áno, cez web. Vyzdvihnutie a vrátenie však prebieha osobne na školskom výpožičnom pulte.",
   },
+  {
+    q: "Čo ak na webe niečo nefunguje?",
+    a: "Otvor stránku Nahlásiť chybu, vyplň tiket a odošli ho. Admin dostane e-mail a hlásenie uvidí v správe knižnice.",
+  },
 ] as const;

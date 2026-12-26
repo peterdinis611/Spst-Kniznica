@@ -73,6 +73,7 @@ import {
   LazyReportsToolsPage,
   LazyRetentionToolsPage,
   LazyRolesToolsPage,
+  LazyTicketsToolsPage,
   LazySeoDiscoveryPage,
   LazyServicesRegistryPage,
   LazyTool,
@@ -194,6 +195,10 @@ export default function ReactAdminApp() {
             <Route
               path="/tools/alerts"
               element={tool(<LazyAlertsToolsPage />)}
+            />
+            <Route
+              path="/tools/tickets"
+              element={tool(<LazyTicketsToolsPage />)}
             />
             <Route
               path="/tools/gateway"

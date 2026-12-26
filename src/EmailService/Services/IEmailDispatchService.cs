@@ -38,6 +38,10 @@ public interface IEmailDispatchService
         OpsAlertEmailRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<EmailMessageDto> SendSupportTicketAsync(
+        SupportTicketEmailRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<EmailMessageDto>> ListRecentAsync(int take, CancellationToken cancellationToken = default);
 
     Task<EmailMessageDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

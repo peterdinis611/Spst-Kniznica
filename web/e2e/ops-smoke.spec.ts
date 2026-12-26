@@ -29,6 +29,23 @@ test.describe("ops smoke", () => {
     expect([204, 400]).toContain(res.status());
   });
 
+  test("support ticket ingest rejects cross-site posts", async ({ request }) => {
+    const res = await request.post("/api/ops/support-tickets", {
+      timeout: 15_000,
+      headers: {
+        "content-type": "application/json",
+        origin: "https://evil.example",
+      },
+      data: {
+        subject: "CI smoke",
+        message: "Playwright overuje CSRF bránu tiketu.",
+        reporterName: "CI",
+        reporterEmail: "ci@spst.local",
+      },
+    });
+    expect(res.status()).toBe(403);
+  });
+
   test("geocode endpoint responds without leaking a 500", async ({
     request,
   }) => {

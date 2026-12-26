@@ -93,6 +93,42 @@ public sealed class OpsAlertEmailRequest
     public string? CorrelationId { get; set; }
 }
 
+public sealed class SupportTicketEmailRequest
+{
+    [Required, EmailAddress, MaxLength(320)]
+    public string To { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string? ToName { get; set; }
+
+    [Required, MaxLength(500)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Required, MaxLength(50_000)]
+    public string BodyText { get; set; } = string.Empty;
+
+    [MaxLength(16)]
+    public string? TicketCode { get; set; }
+
+    [MaxLength(40)]
+    public string? KindLabel { get; set; }
+
+    [MaxLength(120)]
+    public string? ReporterName { get; set; }
+
+    [MaxLength(320)]
+    public string? ReporterEmail { get; set; }
+
+    [MaxLength(240)]
+    public string? PagePath { get; set; }
+
+    [MaxLength(2000)]
+    public string? MessageText { get; set; }
+
+    [MaxLength(100)]
+    public string? CorrelationId { get; set; }
+}
+
 public sealed class EmailMessageDto
 {
     public Guid Id { get; set; }

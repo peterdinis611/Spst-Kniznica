@@ -333,6 +333,42 @@ public sealed class EmailDispatchService(
             trustServerHtml: bodyHtml is not null);
     }
 
+    public Task<EmailMessageDto> SendSupportTicketAsync(
+        SupportTicketEmailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var site = (dispatchOptions.Value.PublicSiteUrl ?? "http://localhost:3000").TrimEnd('/');
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["TicketCode"] = string.IsNullOrWhiteSpace(request.TicketCode) ? "T-000000" : request.TicketCode.Trim(),
+            ["KindLabel"] = string.IsNullOrWhiteSpace(request.KindLabel) ? "Chyba v aplikácii" : request.KindLabel.Trim(),
+            ["ReporterName"] = string.IsNullOrWhiteSpace(request.ReporterName) ? "Neznámy" : request.ReporterName.Trim(),
+            ["ReporterEmail"] = string.IsNullOrWhiteSpace(request.ReporterEmail) ? "—" : request.ReporterEmail.Trim(),
+            ["PagePath"] = string.IsNullOrWhiteSpace(request.PagePath) ? "—" : request.PagePath.Trim(),
+            ["MessageText"] = string.IsNullOrWhiteSpace(request.MessageText)
+                ? request.BodyText.Trim()
+                : request.MessageText.Trim(),
+            ["TicketsUrl"] = $"{site}/admin#/tools/tickets",
+            ["CatalogUrl"] = $"{site}/books",
+            ["MyLibraryUrl"] = $"{site}/admin#/tools/tickets",
+        };
+
+        var bodyHtml = htmlTemplates.TryRender("support-ticket", tokens);
+        return SendAsync(
+            new SendEmailRequest
+            {
+                To = request.To.Trim(),
+                ToName = string.IsNullOrWhiteSpace(request.ToName) ? "Admin" : request.ToName.Trim(),
+                Subject = request.Subject.Trim(),
+                BodyText = request.BodyText.Trim(),
+                BodyHtml = bodyHtml,
+                TemplateKey = "support-ticket",
+                CorrelationId = request.CorrelationId,
+            },
+            cancellationToken,
+            trustServerHtml: bodyHtml is not null);
+    }
+
     private Task<EmailMessageDto> SendTemplatedAsync(
         LoanEmailTemplateRequest request,
         string templateKey,
@@ -454,7 +490,7 @@ public sealed class EmailDispatchService(
 
     private static bool IsKnownLoanTemplate(string? templateKey) => templateKey is
         "loan-borrowed" or "loan-returned" or "loan-due-reminder" or "waitlist-promotion"
-        or "staff-overdue-digest" or "ops-alert";
+        or "staff-overdue-digest" or "ops-alert" or "support-ticket";
 
     public async Task<bool> RetryFailedInPlaceAsync(Guid id, CancellationToken cancellationToken = default)
     {

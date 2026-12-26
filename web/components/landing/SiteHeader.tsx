@@ -385,6 +385,14 @@ export function SiteHeader() {
                     </span>
                   </Link>
                 )}
+                <Link
+                  href="/nahlasit-chybu"
+                  prefetch="navigation"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-11 items-center justify-center border border-rule px-3 text-sm font-medium text-ink transition hover:border-accent dark:border-white/20"
+                >
+                  Nahlásiť chybu
+                </Link>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"

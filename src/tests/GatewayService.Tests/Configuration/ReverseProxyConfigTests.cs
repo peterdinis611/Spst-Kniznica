@@ -45,4 +45,18 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:books-copies-lookup:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:books-copies-lookup:Match:Path"].Should().Be("/api/books/copies/lookup");
     }
+
+    [Fact]
+    public void Support_ticket_admin_routes_require_staff()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:admin-staff-tickets:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:admin-staff-tickets:Match:Path"].Should().Be("/api/admin/tickets");
+        config["ReverseProxy:Routes:admin-staff-tickets-item:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:admin-staff-tickets-item:Match:Path"].Should().Be("/api/admin/tickets/{**catch-all}");
+    }
 }

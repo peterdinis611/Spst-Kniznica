@@ -41,6 +41,7 @@ const TOOL_LINKS = [
   { to: "/tools/fines", label: "Pokuty" },
   { to: "/tools/labels", label: "Štítky" },
   { to: "/tools/alerts", label: "Alerty" },
+  { to: "/tools/tickets", label: "Tikety" },
   { to: "/tools/retention", label: "Retencia", adminOnly: true },
   { to: "/tools/export", label: "Exportovať" },
   { to: "/tools/import", label: "Importovať" },

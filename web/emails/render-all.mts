@@ -16,6 +16,7 @@ import LoanDueReminder from "./LoanDueReminder";
 import LoanReturned from "./LoanReturned";
 import OpsAlert from "./OpsAlert";
 import StaffOverdueDigest from "./StaffOverdueDigest";
+import SupportTicket from "./SupportTicket";
 import WaitlistReady from "./WaitlistReady";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +55,10 @@ const templates: { file: string; Component: ComponentType }[] = [
   {
     file: "ops-alert.html",
     Component: asComponent(OpsAlert, "OpsAlert"),
+  },
+  {
+    file: "support-ticket.html",
+    Component: asComponent(SupportTicket, "SupportTicket"),
   },
 ];
 

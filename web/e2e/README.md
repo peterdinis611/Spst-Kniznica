@@ -10,7 +10,8 @@ Smoke and flow tests against the Next.js app. They do not require Entra login.
 - `/desk` — staff proxy gate (`/401` when anonymous)
 - `/401`, `/404`, `/429`, `/500`, `/502`, `/503` — Slovak status copy
 - Next BFF allowlist, staff cookie gate, forged `Authorization` ignored, book existence lookup proxy
-- Ops routes: client-error CSRF gate, geocode liveness
+- Ops routes: client-error CSRF gate, ticket CSRF gate, geocode liveness
+- `/nahlasit-chybu` — formulár na nahlásenie chyby
 - Admin shell and `/admin#/tools/lookup` (form when a staff session exists)
 - Optional gateway API (`/health`, catalog, auth config/me, staff lookup/export)
 - Mobile Chrome runs the public page suite on a Pixel 7 viewport

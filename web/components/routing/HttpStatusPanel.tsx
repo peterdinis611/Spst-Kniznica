@@ -288,6 +288,22 @@ export function HttpStatusPanel({
           variants={reduceMotion ? undefined : line}
         />
 
+        {code === 500 || code === 502 || code === 503 ? (
+          <motion.p
+            className="mt-6 text-sm text-muted-foreground"
+            variants={reduceMotion ? undefined : item}
+          >
+            Ak problém ostáva,{" "}
+            <Link
+              href="/nahlasit-chybu"
+              className="font-medium text-ink underline decoration-rule underline-offset-4 hover:text-sage"
+            >
+              nahlás chybu adminovi
+            </Link>
+            .
+          </motion.p>
+        ) : null}
+
         <motion.div
           className="mt-9 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
           variants={reduceMotion ? undefined : item}

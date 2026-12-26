@@ -34,6 +34,14 @@ test.describe("public pages chrome", () => {
     ).toBeVisible({ timeout: 45_000 });
   });
 
+  test("report issue page shows the ticket form", async ({ page }) => {
+    await page.goto("/nahlasit-chybu");
+    await expect(
+      page.getByRole("heading", { name: /Nahlásiť/i }),
+    ).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole("button", { name: /Odoslať tiket/i })).toBeVisible();
+  });
+
   test("bookings page loads shell or gateway-offline status", async ({
     page,
   }) => {

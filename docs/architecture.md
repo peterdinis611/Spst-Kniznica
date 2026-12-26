@@ -64,7 +64,7 @@ Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľn
 | WorkersService | 5209 | Order queue + loan lifecycle (overdue / due-reminders) |
 | AuthService | 5210 | Entra profil / session pre FE |
 | AdminService | 5211 | Audit log store (InternalApi ingest), ops alerty, retencia auditu |
-| EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek |
+| EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek, ops alertov a tiketov |
 | RoleService | 5213 | Lokálne priradenia Reader/Librarian/Admin (union s Entra claims) |
 | LogService | 5214 | Centrálne aplikačné logy (Serilog Warning+ ingest + admin query) |
 
@@ -79,11 +79,11 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 
 ## Frontend (Next.js)
 
-- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`), `/admin`, `/login`, status pages  
+- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`, `/nahlasit-chybu`), `/admin`, `/login`, status pages  
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** sealed `spst_sid` / `__Host-spst_sid` HttpOnly; BFF berie len cookie (žiadny browser `Authorization`). Staff cesty vyžadujú `isStaff`.  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
-- **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, retencia, dohľadanie knihy)  
+- **Admin:** react-admin + tool stránky (emails, cache, messaging, inventúra, reporty, história triedy, alerty, tikety, retencia, dohľadanie knihy)  
 - **Pult `/bookings`:** história čitateľa (`/api/bookings/history`) a triedy (`/history/class`)  
 - **Emails:** `web/emails/` → `npm run emails:build` → `src/EmailService/Templates/`
 
@@ -143,7 +143,8 @@ In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
 AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → `POST /api/internal/admin/client-errors` (interný kľúč).  
-Admin UI: `/admin#/tools/alerts`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
+Používateľ môže vytvoriť tiket na `/nahlasit-chybu` (`POST /api/ops/support-tickets` → `POST /api/internal/admin/tickets`); Admin uloží hlásenie a pošle e-mail `support-ticket` na `Alerts:NotifyEmails`. Staff: `GET/PATCH /api/admin/tickets`.  
+Admin UI: `/admin#/tools/alerts`, tikety `/tools/tickets`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 
 ### Checkout / return
 
