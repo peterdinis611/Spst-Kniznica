@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import type { FineRow } from "@/lib/admin/staff-ops";
 import {
   fetchStaffFines,
   payFine,
   waiveFine,
-  type FineRow,
 } from "@/lib/admin/staff-ops";
 
 export function FinesToolsPage() {
@@ -26,9 +26,10 @@ export function FinesToolsPage() {
     }
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load fines once on mount
   useEffect(() => {
     void load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   async function settle(id: string, kind: "pay" | "waive") {
     setBusy(id);

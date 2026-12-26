@@ -7,17 +7,21 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { useAdminMutationRefresh } from "@/hooks/use-admin-ops";
 import { adminHttp, adminQuery } from "@/lib/admin/http";
+import type {
+  DeskBooking,
+  BookingDto,
+} from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   bookingItemsOf,
-  type DeskBooking,
   mapBooking,
-  type BookingDto,
 } from "@/lib/bookings";
+import type {
+  BookCopyLookup,
+  BookCopyLookupDto,
+} from "@/lib/catalog/copy-lookup";
 import {
   mapBookCopyLookup,
-  type BookCopyLookup,
-  type BookCopyLookupDto,
 } from "@/lib/catalog/copy-lookup";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 

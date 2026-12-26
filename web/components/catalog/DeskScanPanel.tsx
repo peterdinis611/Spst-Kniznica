@@ -6,17 +6,17 @@ import { Barcode, ScanLine } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
+import type { DeskBooking } from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   checkoutBookingAction,
   returnBookingAction,
   searchBookingsAction,
-  type DeskBooking,
 } from "@/lib/bookings";
+import type { BookCopyLookup } from "@/lib/catalog/actions/copies";
 import {
   lookupBookCopyAction,
   updateBookCopyStatusAction,
-  type BookCopyLookup,
 } from "@/lib/catalog/actions/copies";
 import { copyStatusCode } from "@/lib/catalog/copy-lookup";
 import { Button } from "@/components/ui/button";

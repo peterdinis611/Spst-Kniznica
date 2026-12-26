@@ -16,9 +16,9 @@ import { useBooksCatalogQuery } from "@/hooks/use-books-catalog-query";
 import { useCatalogColumnCount } from "@/hooks/use-catalog-column-count";
 import { useCursorCatalog } from "@/hooks/use-cursor-catalog";
 import { useWindowScrollMargin } from "@/hooks/use-window-scroll-margin";
+import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
 import {
   languageFilterLabel,
-  type BooksCatalogFilters,
 } from "@/lib/catalog/catalog-url";
 import { searchBooksCursorAction } from "@/lib/catalog/actions";
 import type { CatalogAuthor, CatalogBook, CatalogCategory } from "@/lib/catalog";

@@ -15,7 +15,7 @@ function mdEscape(text: string): string {
       if (ch === ">") return "&gt;";
       return "&amp;";
     })
-    .replace(/[\[\]]/g, (ch) => (ch === "[" ? "\\[" : "\\]"))
+    .replace(/[[\]]/g, (ch) => (ch === "[" ? "\\[" : "\\]"))
     .trim();
 }
 

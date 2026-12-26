@@ -127,9 +127,10 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
     setClientError(null);
   }, [user?.id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load policy once on mount
   useEffect(() => {
     void policy.execute({});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const days = policy.result.data?.defaultLoanDays;

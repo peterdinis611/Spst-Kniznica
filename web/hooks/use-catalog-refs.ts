@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CatalogBookRef } from "@/lib/catalog/load-catalog-refs";
 import {
   loadCatalogRefs,
-  type CatalogBookRef,
 } from "@/lib/catalog/load-catalog-refs";
 
 /**

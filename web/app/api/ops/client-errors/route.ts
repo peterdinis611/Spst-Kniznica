@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { resolveAdminInternalApiKey } from "@/lib/auth/internal-api-key";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
+import type { ClientErrorPayload } from "@/lib/ops/client-error";
 import {
   sanitizeClientErrorPayload,
-  type ClientErrorPayload,
 } from "@/lib/ops/client-error";
 import { clientIpFromRequest } from "@/lib/security/client-ip";
 

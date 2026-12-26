@@ -8,15 +8,17 @@ import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import type {
+  InventoryReport,
+  InventoryScan,
+  InventorySession,
+} from "@/lib/admin/staff-ops";
 import {
   closeInventorySession,
   fetchInventoryReport,
   fetchOpenInventorySession,
   scanInventorySession,
   startInventorySession,
-  type InventoryReport,
-  type InventoryScan,
-  type InventorySession,
 } from "@/lib/admin/staff-ops";
 import { cn } from "@/lib/utils";
 

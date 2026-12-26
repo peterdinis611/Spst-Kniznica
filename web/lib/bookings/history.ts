@@ -6,10 +6,12 @@ import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
 import { z } from "zod";
 import { explainBookingError } from "./errors";
+import type {
+  BookingHistory,
+  BookingHistoryDto,
+} from "./history-map";
 import {
   mapBookingHistory,
-  type BookingHistory,
-  type BookingHistoryDto,
 } from "./history-map";
 
 async function resolveServerToken(): Promise<string | undefined> {

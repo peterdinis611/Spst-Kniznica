@@ -5,17 +5,19 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiDelete, apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
-import {
-  type ReaderCalendar,
-  type ReaderCalendarItem,
+import type {
+  ReaderCalendar,
+  ReaderCalendarItem,
 } from "./calendar";
 import { explainBookingError } from "./errors";
+import type {
+  DeskBooking,
+  DeskDaily,
+  DeskDailyDto,
+} from "./map-booking";
 import {
   mapBooking,
   mapDeskDaily,
-  type DeskBooking,
-  type DeskDaily,
-  type DeskDailyDto,
 } from "./map-booking";
 import { normalizeBookingStatus } from "./status";
 import type { BookingDto } from "./types";

@@ -1,14 +1,16 @@
 import type { Decorator } from "@storybook/nextjs-vite";
 import type { ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import type {
+  AuthProvider,
+  RaRecord,
+} from "react-admin";
 import {
   Admin,
   RecordContextProvider,
   Resource,
   testDataProvider,
   testI18nProvider,
-  type AuthProvider,
-  type RaRecord,
 } from "react-admin";
 import ListIcon from "@mui/icons-material/List";
 

@@ -1,5 +1,6 @@
 import { isRecord } from "@/lib/api/problem-details";
-import { normalizeBookingStatus, type BookingStatusCode } from "./status";
+import type { BookingStatusCode } from "./status";
+import { normalizeBookingStatus } from "./status";
 import type { BookingDto } from "./types";
 
 export type DeskBooking = {

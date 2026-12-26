@@ -1,6 +1,7 @@
 "use client";
 
-import { lazy, Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { lazy, Suspense } from "react";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 
 function ToolFallback() {

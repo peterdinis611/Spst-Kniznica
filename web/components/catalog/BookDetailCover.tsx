@@ -25,7 +25,7 @@ export function BookDetailCover({
 
   if (resolved) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- external Open Library / CDN covers
+      // biome-ignore lint/performance/noImgElement: external Open Library / CDN covers
       <img
         src={resolved}
         alt={`Obálka: ${title}`}

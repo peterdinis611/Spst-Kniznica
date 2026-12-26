@@ -1,7 +1,7 @@
+import type { MongoAbility } from "@casl/ability";
 import {
   AbilityBuilder,
   createMongoAbility,
-  type MongoAbility,
 } from "@casl/ability";
 import { AppRoles } from "@/lib/auth/app-roles";
 import type { AuthUser } from "@/lib/auth/types";

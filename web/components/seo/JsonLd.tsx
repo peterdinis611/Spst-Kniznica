@@ -12,6 +12,7 @@ export function JsonLd({
     <script
       type="application/ld+json"
       nonce={nonce}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is serialized by serializeJsonLd
       dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   );

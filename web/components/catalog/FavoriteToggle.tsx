@@ -21,6 +21,7 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
   const add = useAction(addFavoriteAction);
   const remove = useAction(removeFavoriteByBookAction);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload favorite state when auth/book inputs change
   useEffect(() => {
     if (!user?.isAuthenticated) {
       setActive(false);
@@ -35,7 +36,7 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
       const found = (result?.data ?? []).some((f) => f.bookId === bookId);
       setActive(found);
     })();
-  }, [user?.isAuthenticated, bookId, entraEnabled, getAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.isAuthenticated, bookId, entraEnabled, getAccessToken]);
 
   if (!user?.isAuthenticated) return null;
 

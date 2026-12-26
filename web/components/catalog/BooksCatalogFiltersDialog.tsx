@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { SlidersHorizontal } from "@/components/icons";
 import { useBooksCatalogQuery } from "@/hooks/use-books-catalog-query";
+import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
 import {
   languageFilterLabel,
-  type BooksCatalogFilters,
 } from "@/lib/catalog/catalog-url";
 import { Button } from "@/components/ui/button";
 import {

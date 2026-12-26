@@ -9,12 +9,14 @@ import { SignInRequiredNotice } from "@/components/auth/NotAuthorizedNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CatalogBreadcrumb } from "@/components/catalog/CatalogBreadcrumb";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
+import type {
+  DeskBooking,
+  DeskDaily,
+} from "@/lib/bookings";
 import {
   BOOKING_STATUS_LABEL,
   formatDeskDate,
   getDeskDailyAction,
-  type DeskBooking,
-  type DeskDaily,
 } from "@/lib/bookings";
 import { apiUrl } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
@@ -107,6 +109,7 @@ export function DeskDailyBoard() {
     [catalog],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload when auth/session inputs change
   useEffect(() => {
     if (!user?.isAuthenticated || !canManage) return;
     void (async () => {
@@ -118,7 +121,7 @@ export function DeskDailyBoard() {
       if (result?.data) setBoard(result.data);
       else if (result?.serverError) setError(result.serverError);
     })();
-  }, [user?.isAuthenticated, canManage, entraEnabled, getAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.isAuthenticated, canManage, entraEnabled, getAccessToken]);
 
   if (!ready) {
     return <CatalogSkeleton rows={5} variant="desk" />;

@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { PulsoIcon } from "@/components/icons";
 import {
   ArrowRight,
   BookMarked,
@@ -12,13 +14,12 @@ import {
   RotateCcw,
   ServerCrash,
   Unplug,
-  type PulsoIcon,
 } from "@/components/icons";
 import { motion, useReducedMotion } from "framer-motion";
 import { MainContent } from "@/components/a11y/MainContent";
+import type { HttpStatusCode } from "@/lib/routing/http-status";
 import {
   HTTP_STATUS_COPY,
-  type HttpStatusCode,
 } from "@/lib/routing/http-status";
 import { RuleDotGrid } from "@/components/styled/primitives";
 import { apiUrl } from "@/lib/api/client";

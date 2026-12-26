@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { BookExistenceLookupResult } from "@/lib/admin/book-existence";
 import {
   bookOnlineSearchLinks,
   existenceVerdict,
   lookupExistPath,
-  type BookExistenceLookupResult,
 } from "@/lib/admin/book-existence";
 
 function sample(

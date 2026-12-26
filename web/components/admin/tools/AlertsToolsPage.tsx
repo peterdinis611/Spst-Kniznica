@@ -7,15 +7,17 @@ import { AlertsCharts } from "@/components/admin/tools/AlertsCharts";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { useAdminAlerts } from "@/hooks/use-admin-ops";
 import { hasAdminRole } from "@/lib/admin/roles";
+import type {
+  AdminAlert,
+  AdminAlertIncident,
+  AdminAlertNotify,
+  AdminAlertOverview,
+} from "@/lib/admin/staff-ops";
 import {
   alertCanOpen,
   alertHeadline,
   formatAlertBytes,
   formatAlertPercent,
-  type AdminAlert,
-  type AdminAlertIncident,
-  type AdminAlertNotify,
-  type AdminAlertOverview,
 } from "@/lib/admin/staff-ops";
 
 const SEVERITY_LABEL: Record<string, string> = {

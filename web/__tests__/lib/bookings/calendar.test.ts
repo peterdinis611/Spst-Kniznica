@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { ReaderCalendarItem } from "@/lib/bookings/calendar";
 import {
   groupLoansByDueDay,
   localDateKey,
   monthGrid,
   monthTitleSk,
-  type ReaderCalendarItem,
 } from "@/lib/bookings/calendar";
 import { BOOKING_STATUS } from "@/lib/bookings/status";
 

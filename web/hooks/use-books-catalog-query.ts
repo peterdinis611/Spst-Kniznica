@@ -2,11 +2,11 @@
 
 import { useMemo } from "react";
 import { useQueryStates } from "nuqs";
+import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
 import {
   booksCatalogParsers,
   booksFiltersFromQuery,
   booksQueryPatchFromFilters,
-  type BooksCatalogFilters,
 } from "@/lib/catalog/catalog-url";
 
 const catalogQueryOptions = {

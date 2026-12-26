@@ -49,6 +49,7 @@ export function LoanCalendarPage({
     setMotionReady(true);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload calendar when auth inputs change
   useEffect(() => {
     if (!user?.isAuthenticated) return;
     void refresh();
@@ -56,7 +57,7 @@ export function LoanCalendarPage({
       const policy = await loadPolicy.executeAsync({});
       if (policy?.data?.openingHours) setOpeningHours(policy.data.openingHours);
     })();
-  }, [user?.isAuthenticated, entraEnabled, getAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.isAuthenticated, entraEnabled, getAccessToken]);
 
   if (!ready) {
     return <CatalogSkeleton rows={4} variant="library" />;

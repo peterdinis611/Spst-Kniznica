@@ -7,10 +7,10 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
+import type { AdminAlertOverview } from "@/lib/admin/staff-ops";
 import {
   formatAlertBytes,
   formatAlertPercent,
-  type AdminAlertOverview,
 } from "@/lib/admin/staff-ops";
 
 export function AlertsCharts({

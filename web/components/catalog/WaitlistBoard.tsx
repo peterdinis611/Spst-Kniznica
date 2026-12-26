@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import { useBookSummaries } from "@/hooks/use-book-summaries";
+import type { WaitlistEntry } from "@/lib/bookings";
 import {
   leaveWaitlistAction,
   listStaffWaitlistAction,
   promoteWaitlistAction,
-  type WaitlistEntry,
 } from "@/lib/bookings";
 import { Button } from "@/components/ui/button";
 

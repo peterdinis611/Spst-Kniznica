@@ -1,15 +1,18 @@
-import React from "react";
-import { Button, Section, Text } from "@react-email/components";
+import { Button, Link, Text } from "@react-email/components";
 import {
+  CalloutBox,
+  InfoCard,
+  InfoRow,
   SpstEmailLayout,
-  emailStyles as s,
-} from "./_components/SpstEmailLayout";
+  StatusBadge,
+  emailStyles as s } from "./_components/SpstEmailLayout";
 
 export type WaitlistReadyProps = {
   borrowerName?: string;
   bookTitle?: string;
   dueDate?: string;
   myLibraryUrl?: string;
+  catalogUrl?: string;
 };
 
 export default function WaitlistReady({
@@ -17,28 +20,46 @@ export default function WaitlistReady({
   bookTitle = "{{BookTitle}}",
   dueDate = "{{DueDate}}",
   myLibraryUrl = "{{MyLibraryUrl}}",
+  catalogUrl = "{{CatalogUrl}}",
 }: WaitlistReadyProps) {
   return (
     <SpstEmailLayout
       preview={`Pripravené na vyzdvihnutie: ${bookTitle}`}
       myLibraryUrl={myLibraryUrl}
+      catalogUrl={catalogUrl}
+      accentColor={s.colors.accent}
     >
+      <StatusBadge label="Rezervácia pripravená" tone="accent" />
       <Text style={s.greeting}>Ahoj {borrowerName},</Text>
-      <Text style={s.title}>Kniha je pripravená</Text>
+      <Text style={s.title}>Kniha z čakacieho zoznamu je pripravená</Text>
       <Text style={s.body}>
-        Titul z čakacieho zoznamu je pre teba rezervovaný. Vyzdvihni ho v
-        knižnici SPST do uvedeného termínu, inak rezervácia môže prepadnúť
-        ďalšiemu záujemcovi.
+        Dobrá správa — titul, na ktorý si čakal/a, sa uvoľnil a je pre teba
+        rezervovaný na pulte knižnice SPST. Vyzdvihni si ho do uvedeného
+        termínu, inak rezervácia automaticky prepadne ďalšiemu záujemcovi.
       </Text>
-      <Section style={s.meta}>
-        <Text style={s.metaLabel}>Titul</Text>
-        <Text style={s.metaValue}>{bookTitle}</Text>
-        <Text style={s.metaLabel}>Vyzdvihnúť do</Text>
-        <Text style={{ ...s.metaValue, marginBottom: 0 }}>{dueDate}</Text>
-      </Section>
+
+      <InfoCard>
+        <InfoRow label="Titul" value={bookTitle} />
+        <InfoRow label="Vyzdvihnúť do" value={dueDate} highlight />
+        <InfoRow label="Miesto" value="Knižnica SPŠT · Komenského 5" last />
+      </InfoCard>
+
+      <CalloutBox
+        title="Ako vyzdvihnúť knihu"
+        tone="accent"
+        items={[
+          "Príď do knižnice SPST počas otváracích hodín.",
+          "Nahlás svoje meno alebo ukáž aktívnu rezerváciu v Mojej knižnici.",
+          "Po vydaní ti začne plynúť štandardná výpožičná lehota.",
+        ]}
+      />
+
       <Button href={myLibraryUrl} style={s.cta}>
         Detail rezervácie
       </Button>
+      <Link href={catalogUrl} style={s.secondaryLink}>
+        Prehliadať katalóg
+      </Link>
     </SpstEmailLayout>
   );
 }

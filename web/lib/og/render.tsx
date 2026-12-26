@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
-import { OgFrame, type OgFrameProps } from "./frame";
+import type { OgFrameProps } from "./frame";
+import { OgFrame } from "./frame";
 import { loadOgFonts } from "./fonts";
 import { ogContentType, ogSize } from "./theme";
 

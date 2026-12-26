@@ -5,7 +5,8 @@ import {
   Can,
   useAbility,
 } from "@casl/react";
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useMemo } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { defineAbilityFor } from "@/lib/auth/ability";
 

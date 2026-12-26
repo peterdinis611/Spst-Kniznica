@@ -11,10 +11,10 @@ import { useAdminAlerts, useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
 import { hasAdminRole } from "@/lib/admin/roles";
 import type { AdminAlert } from "@/lib/admin/staff-ops";
+import type { BookingStatusCode } from "@/lib/bookings/status";
 import {
   BOOKING_STATUS_LABEL,
   normalizeBookingStatus,
-  type BookingStatusCode,
 } from "@/lib/bookings/status";
 import { cn } from "@/lib/utils";
 

@@ -7,16 +7,18 @@ import TextField from "@mui/material/TextField";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import type {
+  BookingMonthlyReport,
+  BookingReportSummary,
+  CatalogOpsReport,
+  InventorySummary,
+} from "@/lib/admin/staff-ops";
 import {
   fetchBookingReportMonthly,
   fetchBookingReportSummary,
   fetchCatalogOpsReport,
   fetchInventorySummary,
   MONTH_LABEL_SK,
-  type BookingMonthlyReport,
-  type BookingReportSummary,
-  type CatalogOpsReport,
-  type InventorySummary,
 } from "@/lib/admin/staff-ops";
 
 function isoDate(value: Date) {

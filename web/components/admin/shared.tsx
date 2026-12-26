@@ -1,10 +1,10 @@
 "use client";
 
+import type { RaRecord } from "react-admin";
 import {
   DateField,
   FunctionField,
   TextField,
-  type RaRecord,
 } from "react-admin";
 import Chip from "@mui/material/Chip";
 import Box from "@mui/material/Box";

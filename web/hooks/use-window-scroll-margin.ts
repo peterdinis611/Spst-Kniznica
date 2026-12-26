@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useState, type RefObject } from "react";
+import type { RefObject } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /** Document offset of a list root for `useWindowVirtualizer` scrollMargin. */
 export function useWindowScrollMargin(
@@ -23,7 +24,6 @@ export function useWindowScrollMargin(
       ro.disconnect();
       window.removeEventListener("resize", update);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass explicit deps
   }, deps);
 
   return margin;

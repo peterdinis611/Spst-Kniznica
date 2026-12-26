@@ -5,7 +5,8 @@ import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { ToolShell } from "@/components/admin/tools/ToolShell";
-import { fetchCopyLabels, type CopyLabel } from "@/lib/admin/staff-ops";
+import type { CopyLabel } from "@/lib/admin/staff-ops";
+import { fetchCopyLabels } from "@/lib/admin/staff-ops";
 
 export function LabelsToolsPage() {
   const notify = useNotify();

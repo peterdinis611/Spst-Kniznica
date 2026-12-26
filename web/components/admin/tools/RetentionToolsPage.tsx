@@ -6,14 +6,16 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import type {
+  ApplicationLogStats,
+  PurgeResult,
+} from "@/lib/admin/staff-ops";
 import {
   clampKeepDays,
   fetchLogStats,
   purgeAuditLogs,
   purgeEmails,
   purgeLogs,
-  type ApplicationLogStats,
-  type PurgeResult,
 } from "@/lib/admin/staff-ops";
 
 type Target = "logs" | "audit" | "emails";

@@ -4,11 +4,13 @@ import { z } from "zod";
 import { apiGet, apiPatch, withQuery } from "@/lib/api";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
+import type {
+  BookCopyLookup,
+  BookCopyLookupDto,
+} from "../copy-lookup";
 import {
   mapBookCopyLookup,
   copyStatusCode,
-  type BookCopyLookup,
-  type BookCopyLookupDto,
 } from "../copy-lookup";
 import { copyStatusLabel } from "../mappers";
 import type { BookCopyStatus } from "../types";

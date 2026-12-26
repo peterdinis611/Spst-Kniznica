@@ -1,8 +1,8 @@
+import type { CopyStatusCode } from "./mappers";
 import {
   COPY_STATUS_BY_NAME,
   COPY_STATUS_LABEL,
   copyStatusLabel,
-  type CopyStatusCode,
 } from "./mappers";
 import type { BookCopyStatus } from "./types";
 

@@ -5,11 +5,13 @@ import { useNotify } from "react-admin";
 import { useFormContext } from "react-hook-form";
 import Button from "@mui/material/Button";
 import { adminHttp } from "@/lib/admin/http";
+import type {
+  BookExistenceLookupResult,
+  OnlineBookHit,
+} from "@/lib/admin/book-existence";
 import {
   existenceVerdict,
   lookupExistPath,
-  type BookExistenceLookupResult,
-  type OnlineBookHit,
 } from "@/lib/admin/book-existence";
 
 type IsbnLookupResult = {

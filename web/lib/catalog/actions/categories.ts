@@ -4,7 +4,8 @@ import { z } from "zod";
 import { apiGet, isApiHttpError, withQuery } from "@/lib/api";
 import { actionClient } from "@/lib/shared";
 import type { CursorPage, PagedResult } from "@/lib/shared";
-import { mapCategory, type CatalogCategory } from "../mappers";
+import type { CatalogCategory } from "../mappers";
+import { mapCategory } from "../mappers";
 import type { CategoryDto } from "../types";
 
 const searchCategoriesSchema = z.object({

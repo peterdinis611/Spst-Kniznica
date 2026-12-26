@@ -1,4 +1,5 @@
-import { BOOKING_STATUS, type BookingStatusCode } from "./status";
+import type { BookingStatusCode } from "./status";
+import { BOOKING_STATUS } from "./status";
 
 export function toDueDateIso(date: string): string {
   return `${date}T15:00:00.000Z`;

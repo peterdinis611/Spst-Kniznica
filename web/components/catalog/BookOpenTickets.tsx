@@ -7,6 +7,7 @@ import { ArrowRight } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
+import type { BookingStatusCode } from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   BOOKING_STATUS_LABEL,
@@ -14,7 +15,6 @@ import {
   formatDeskDate,
   normalizeBookingStatus,
   searchBookingsAction,
-  type BookingStatusCode,
 } from "@/lib/bookings";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

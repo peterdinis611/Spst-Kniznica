@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 export const gatewayURL =
   process.env.PLAYWRIGHT_GATEWAY_URL ?? "http://localhost:5200";

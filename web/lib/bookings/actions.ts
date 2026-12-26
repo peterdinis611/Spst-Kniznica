@@ -7,7 +7,8 @@ import { readSessionAccessToken } from "@/lib/auth/session";
 import { actionClient } from "@/lib/shared";
 import type { PagedResult } from "@/lib/shared";
 import { explainBookingError } from "./errors";
-import { mapBooking, type DeskBooking } from "./map-booking";
+import type { DeskBooking } from "./map-booking";
+import { mapBooking } from "./map-booking";
 import { BOOKING_STATUS } from "./status";
 import type { BookingDto } from "./types";
 

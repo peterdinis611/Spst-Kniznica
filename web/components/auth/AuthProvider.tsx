@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   createContext,
   useCallback,
@@ -7,12 +8,13 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from "react";
+import type {
+  AccountInfo,
+  IPublicClientApplication,
+} from "@azure/msal-browser";
 import {
   InteractionRequiredAuthError,
-  type AccountInfo,
-  type IPublicClientApplication,
 } from "@azure/msal-browser";
 import { MsalProvider } from "@azure/msal-react";
 import { fetchAuthConfig, fetchAuthMe } from "@/lib/auth/client";

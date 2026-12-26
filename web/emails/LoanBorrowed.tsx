@@ -1,9 +1,11 @@
-import React from "react";
-import { Button, Section, Text } from "@react-email/components";
+import { Button, Link, Text } from "@react-email/components";
 import {
+  CalloutBox,
+  InfoCard,
+  InfoRow,
   SpstEmailLayout,
-  emailStyles as s,
-} from "./_components/SpstEmailLayout";
+  StatusBadge,
+  emailStyles as s } from "./_components/SpstEmailLayout";
 
 export type LoanBorrowedProps = {
   borrowerName?: string;
@@ -11,6 +13,7 @@ export type LoanBorrowedProps = {
   dueDate?: string;
   borrowedAt?: string;
   myLibraryUrl?: string;
+  catalogUrl?: string;
 };
 
 /** Sent when staff checks out a reservation (pôžička vydaná). */
@@ -20,29 +23,47 @@ export default function LoanBorrowed({
   dueDate = "{{DueDate}}",
   borrowedAt = "{{BorrowedAt}}",
   myLibraryUrl = "{{MyLibraryUrl}}",
+  catalogUrl = "{{CatalogUrl}}",
 }: LoanBorrowedProps) {
   return (
     <SpstEmailLayout
       preview={`Požičané: ${bookTitle} — vráť do ${dueDate}`}
       myLibraryUrl={myLibraryUrl}
+      catalogUrl={catalogUrl}
+      accentColor={s.colors.forest}
     >
+      <StatusBadge label="Výpožička potvrdená" tone="forest" />
       <Text style={s.greeting}>Ahoj {borrowerName},</Text>
-      <Text style={s.title}>Kniha je požičaná</Text>
+      <Text style={s.title}>Kniha je úspešne požičaná</Text>
       <Text style={s.body}>
-        Vyzvihol si / vyzvihla si titul z knižnice SPST. Prosím, vráť ho včas —
-        termín a detaily nájdeš aj v Mojej knižnici.
+        Vyzdvihol si / vyzdvihla si titul z knižnice SPST. Prajeme príjemné
+        čítanie — prehľad všetkých aktívnych výpožičiek a termínov nájdeš
+        kedykoľvek v Mojej knižnici.
       </Text>
-      <Section style={s.meta}>
-        <Text style={s.metaLabel}>Titul</Text>
-        <Text style={s.metaValue}>{bookTitle}</Text>
-        <Text style={s.metaLabel}>Vydané</Text>
-        <Text style={s.metaValue}>{borrowedAt}</Text>
-        <Text style={s.metaLabel}>Vrátiť do</Text>
-        <Text style={{ ...s.metaValue, marginBottom: 0 }}>{dueDate}</Text>
-      </Section>
+
+      <InfoCard>
+        <InfoRow label="Titul" value={bookTitle} />
+        <InfoRow label="Dátum vydania" value={borrowedAt} />
+        <InfoRow label="Vrátiť do" value={dueDate} highlight />
+        <InfoRow label="Stav" value="Aktívna výpožička" last />
+      </InfoCard>
+
+      <CalloutBox
+        title="Užitočné informácie"
+        tone="forest"
+        items={[
+          "Pred vypršaním termínu ti pošleme automatickú pripomienku.",
+          "Ak budeš potrebovať viac času, v Mojej knižnici môžeš požiadať o predĺženie.",
+          "Prosíme o šetrné zaobchádzanie, aby kniha poslúžila aj ďalším žiakom.",
+        ]}
+      />
+
       <Button href={myLibraryUrl} style={s.cta}>
         Otvoriť Moju knižnicu
       </Button>
+      <Link href={catalogUrl} style={s.secondaryLink}>
+        Katalóg knižnice
+      </Link>
     </SpstEmailLayout>
   );
 }

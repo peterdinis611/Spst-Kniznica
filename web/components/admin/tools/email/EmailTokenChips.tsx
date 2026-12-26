@@ -1,10 +1,10 @@
 "use client";
 
+import type { EmailToken } from "@/lib/admin/email-tokens";
 import {
   EMAIL_SAMPLE_TOKENS,
   EMAIL_TOKEN_LABEL,
   EMAIL_TOKENS,
-  type EmailToken,
 } from "@/lib/admin/email-tokens";
 
 type EmailTokenChipsProps = {

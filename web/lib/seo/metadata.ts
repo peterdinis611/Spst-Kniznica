@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { isAllowedCoverUrl } from "@/lib/catalog/covers";
+import type { HttpStatusCode } from "@/lib/routing/http-status";
 import {
   HTTP_STATUS_COPY,
-  type HttpStatusCode,
 } from "@/lib/routing/http-status";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 

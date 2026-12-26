@@ -1,5 +1,6 @@
 import { render } from "@react-email/render";
-import { useEffect, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
+import { useEffect, useState } from "react";
 
 /** Isolated iframe so React Email `<Html>` does not nest inside Storybook. */
 export function EmailPreview({
@@ -12,6 +13,8 @@ export function EmailPreview({
   const [html, setHtml] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  // The element identity changes every render; cacheKey tracks story args.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cacheKey tracks story args
   useEffect(() => {
     let cancelled = false;
     void render(email)
@@ -29,8 +32,6 @@ export function EmailPreview({
     return () => {
       cancelled = true;
     };
-    // The element identity changes every render; cacheKey tracks story args.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey]);
 
   if (error) {

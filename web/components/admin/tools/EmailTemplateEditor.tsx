@@ -9,14 +9,14 @@ import {
   isSafeEmailHtml,
   sanitizeEmailHtml,
 } from "@/lib/admin/email-html";
+import type { EmailToken } from "@/lib/admin/email-tokens";
 import {
   EMAIL_SAMPLE_TOKENS,
   EMAIL_TOKENS,
-  type EmailToken,
 } from "@/lib/admin/email-tokens";
+import type { EmailTipTapHandle } from "@/components/admin/tools/EmailTipTap";
 import {
   EmailTipTap,
-  type EmailTipTapHandle,
 } from "@/components/admin/tools/EmailTipTap";
 import { ToolCard } from "@/components/admin/tools/ToolShell";
 import { EmailLetterPreview } from "@/components/admin/tools/email/EmailLetterPreview";

@@ -64,7 +64,7 @@ test.describe("gateway smoke (optional)", () => {
       process.env.PLAYWRIGHT_GATEWAY_URL ?? "http://localhost:5200";
     const requireGateway = process.env.PLAYWRIGHT_REQUIRE_GATEWAY === "1";
 
-    let live;
+    let live: Awaited<ReturnType<typeof request.get>>;
     try {
       live = await request.get(`${gatewayURL}/health`, { timeout: 3_000 });
     } catch {

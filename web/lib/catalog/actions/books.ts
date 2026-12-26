@@ -4,10 +4,10 @@ import { z } from "zod";
 import { apiGet, isApiHttpError, withQuery } from "@/lib/api";
 import { actionClient } from "@/lib/shared";
 import type { CursorPage, PagedResult } from "@/lib/shared";
+import type { CatalogBook } from "../mappers";
 import {
   mapBookDetail,
   mapBookListItem,
-  type CatalogBook,
 } from "../mappers";
 import type { BookDetail, BookListItem } from "../types";
 

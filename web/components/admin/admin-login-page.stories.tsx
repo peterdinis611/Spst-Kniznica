@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useLayoutEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useLayoutEffect } from "react";
 import { fn } from "storybook/test";
 import { AdminLoginPage } from "./AdminLoginPage";
 

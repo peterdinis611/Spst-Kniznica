@@ -9,10 +9,10 @@ import Checkbox from "@mui/material/Checkbox";
 import Button from "@mui/material/Button";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
+import type { LoanPolicy } from "@/lib/bookings";
 import {
   getLoanPolicyAction,
   updateLoanPolicyAction,
-  type LoanPolicy,
 } from "@/lib/bookings";
 export function LoanPolicyPage() {
   const notify = useNotify();
@@ -20,6 +20,7 @@ export function LoanPolicyPage() {
   const save = useAction(updateLoanPolicyAction);
   const [form, setForm] = useState<LoanPolicy | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load policy once on mount
   useEffect(() => {
     void (async () => {
       const result = await load.executeAsync({});
@@ -28,7 +29,7 @@ export function LoanPolicyPage() {
         notify(result.serverError, { type: "error" });
       }
     })();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();

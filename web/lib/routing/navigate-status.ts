@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { isHttpStatusCode, type HttpStatusCode } from "./http-status";
+import type { HttpStatusCode } from "./http-status";
+import { isHttpStatusCode } from "./http-status";
 
 /** Paths where HTTP status pages must not interrupt bootstrap / probes. */
 const SKIP_REDIRECT_PREFIXES = [

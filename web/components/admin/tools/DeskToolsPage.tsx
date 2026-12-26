@@ -7,9 +7,9 @@ import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import { useAdminDeskDaily } from "@/hooks/use-admin-ops";
 import { adminHttp } from "@/lib/admin/http";
+import type { DeskBooking } from "@/lib/bookings";
 import {
   BOOKING_STATUS_LABEL,
-  type DeskBooking,
 } from "@/lib/bookings";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";

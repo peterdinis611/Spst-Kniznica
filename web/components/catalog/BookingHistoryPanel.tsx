@@ -38,6 +38,8 @@ export function BookingHistoryPanel({
     if (className?.trim()) setStaffClass(className);
   }, [className]);
 
+  // Load when the reader switches mine/class or the staff class changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload on mode/class change
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -77,8 +79,6 @@ export function BookingHistoryPanel({
     return () => {
       cancelled = true;
     };
-    // Load when the reader switches mine/class or the staff class changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, className, staffClass, canManageDesk, entraEnabled]);
 
   return (

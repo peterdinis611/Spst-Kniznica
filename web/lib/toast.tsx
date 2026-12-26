@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { sileo, type SileoOptions, type SileoPosition } from "sileo";
+import type { SileoOptions, SileoPosition } from "sileo";
+import { sileo } from "sileo";
+import type { ToastIconName } from "@/lib/toast-icons";
 import {
   resolveToastIcon,
   toastIcons,
-  type ToastIconName,
 } from "@/lib/toast-icons";
 
 export type {

@@ -4,7 +4,8 @@ import { z } from "zod";
 import { apiGet, isApiHttpError, withQuery } from "@/lib/api";
 import { actionClient } from "@/lib/shared";
 import type { CursorPage, PagedResult } from "@/lib/shared";
-import { mapAuthor, type CatalogAuthor } from "../mappers";
+import type { CatalogAuthor } from "../mappers";
+import { mapAuthor } from "../mappers";
 import type { AuthorDto } from "../types";
 
 const searchAuthorsSchema = z.object({

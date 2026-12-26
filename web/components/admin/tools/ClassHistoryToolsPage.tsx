@@ -11,11 +11,13 @@ import {
   BOOKING_STATUS_LABEL,
 } from "@/lib/bookings/status";
 import { formatDeskDate } from "@/lib/bookings/format";
+import type {
+  BookingHistory,
+  ClassReport,
+} from "@/lib/admin/staff-ops";
 import {
   fetchClassBookingHistory,
   fetchClassReport,
-  type BookingHistory,
-  type ClassReport,
 } from "@/lib/admin/staff-ops";
 
 export function ClassHistoryToolsPage() {

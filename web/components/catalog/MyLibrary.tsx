@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { motion, useReducedMotion } from "framer-motion";
@@ -18,6 +19,15 @@ import { CatalogBreadcrumb } from "@/components/catalog/CatalogBreadcrumb";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { LoanCalendar } from "@/components/catalog/LoanCalendar";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
+import type {
+  DeskBooking,
+  FavoriteBook,
+  LoanPolicy,
+  ReaderCalendar,
+  ReaderFine,
+  ReaderNotice,
+  WaitlistEntry,
+} from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   BOOKING_STATUS_LABEL,
@@ -36,13 +46,6 @@ import {
   markNotificationReadAction,
   leaveWaitlistAction,
   renewBookingAction,
-  type DeskBooking,
-  type FavoriteBook,
-  type LoanPolicy,
-  type ReaderCalendar,
-  type ReaderFine,
-  type ReaderNotice,
-  type WaitlistEntry,
 } from "@/lib/bookings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -284,6 +287,7 @@ export function MyLibrary({
     setMotionReady(true);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload library data when auth inputs change
   useEffect(() => {
     if (!user?.isAuthenticated) return;
     void (async () => {
@@ -300,7 +304,7 @@ export function MyLibrary({
       loadPolicy.execute({ accessToken });
       loadCalendar.execute({ accessToken });
     })();
-  }, [user?.isAuthenticated, entraEnabled, getAccessToken, seededFavorites]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.isAuthenticated, entraEnabled, getAccessToken, seededFavorites]);
 
   useEffect(() => {
     if (loadWaitlist.result.data) setWaitlist(loadWaitlist.result.data);

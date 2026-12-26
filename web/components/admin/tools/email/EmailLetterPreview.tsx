@@ -7,10 +7,10 @@ import {
   paintLetter,
   paintSafeLetter,
 } from "@/lib/admin/email-html";
+import type { EmailToken } from "@/lib/admin/email-tokens";
 import {
   EMAIL_SAMPLE_TOKENS,
   EMAIL_TOKEN_LABEL,
-  type EmailToken,
 } from "@/lib/admin/email-tokens";
 
 type PreviewWidth = "list" | "telefon";

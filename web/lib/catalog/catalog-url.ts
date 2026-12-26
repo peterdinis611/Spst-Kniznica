@@ -1,10 +1,10 @@
+import type { inferParserType } from "nuqs/server";
 import {
   createLoader,
   createParser,
   createSerializer,
   parseAsInteger,
   parseAsString,
-  type inferParserType,
 } from "nuqs/server";
 
 export type BooksCatalogFilters = {

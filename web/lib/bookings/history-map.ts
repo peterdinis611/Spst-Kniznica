@@ -1,4 +1,5 @@
-import { mapBooking, type DeskBooking } from "./map-booking";
+import type { DeskBooking } from "./map-booking";
+import { mapBooking } from "./map-booking";
 import type { BookingDto } from "./types";
 
 export type BookingHistoryDto = {

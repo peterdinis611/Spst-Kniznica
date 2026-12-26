@@ -1,5 +1,9 @@
 "use client";
 
+import type {
+  MutableRefObject,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   Suspense,
   useCallback,
@@ -7,8 +11,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type MutableRefObject,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";

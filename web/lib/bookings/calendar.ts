@@ -1,4 +1,4 @@
-import { type BookingStatusCode } from "./status";
+import type { BookingStatusCode } from "./status";
 
 export type ReaderCalendarItem = {
   id: string;

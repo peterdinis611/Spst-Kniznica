@@ -1,5 +1,6 @@
 import { HttpError } from "react-admin";
-import { apiUrl, withQuery, type ApiQuery } from "@/lib/api/client";
+import type { ApiQuery } from "@/lib/api/client";
+import { apiUrl, withQuery } from "@/lib/api/client";
 import { ApiHttpError } from "@/lib/api/errors";
 import { parseJsonText } from "@/lib/api/parse-json";
 import {
@@ -83,7 +84,7 @@ export function parseContentDispositionFileName(
   fallbackFileName: string,
 ): string {
   if (!disposition) return fallbackFileName;
-  const match = /filename\*?=(?:UTF-8''|")?([^\";]+)/i.exec(disposition);
+  const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
   if (!match?.[1]) return fallbackFileName;
   try {
     return decodeURIComponent(match[1].replace(/"/g, ""));

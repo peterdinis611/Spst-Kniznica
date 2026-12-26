@@ -1,7 +1,7 @@
+import type { ClientErrorPayload } from "@/lib/ops/client-error";
 import {
   clientErrorFingerprint,
   sanitizeClientErrorPayload,
-  type ClientErrorPayload,
 } from "@/lib/ops/client-error";
 
 const reported = new Set<string>();

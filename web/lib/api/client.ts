@@ -82,7 +82,7 @@ export function withQuery(path: string, query?: ApiQuery): string {
 
 function sanitizeErrorText(text: string): string {
   return text
-    .replace(/Bearer\s+[A-Za-z0-9._\-]+/gi, "Bearer [redacted]")
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [redacted]")
     .slice(0, 180);
 }
 

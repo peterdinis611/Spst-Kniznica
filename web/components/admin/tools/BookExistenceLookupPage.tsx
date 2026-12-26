@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { Link as RaLink } from "react-router-dom";
 import { useNotify } from "react-admin";
 import Button from "@mui/material/Button";
@@ -8,10 +9,10 @@ import TextField from "@mui/material/TextField";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { adminHttp } from "@/lib/admin/http";
+import type { BookExistenceLookupResult } from "@/lib/admin/book-existence";
 import {
   existenceVerdict,
   lookupExistPath,
-  type BookExistenceLookupResult,
 } from "@/lib/admin/book-existence";
 import { isAllowedCoverUrl } from "@/lib/catalog/covers";
 import { isSafeHttpUrl } from "@/lib/security/safe-url";
@@ -199,7 +200,7 @@ export function BookExistenceLookupPage() {
                       className="flex gap-3 py-3 first:pt-0 last:pb-0"
                     >
                       {hit.coverUrl && isAllowedCoverUrl(hit.coverUrl) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
+                        // biome-ignore lint/performance/noImgElement: lookup covers are external URLs
                         <img
                           src={hit.coverUrl}
                           alt=""

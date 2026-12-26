@@ -13,10 +13,12 @@ import {
 import { fetchAdminAlerts } from "@/lib/admin/staff-ops";
 import { notifyAdminOpsChanged } from "@/lib/admin/ops-events";
 import { adminQueryKeys } from "@/lib/admin/query-keys";
+import type {
+  DeskDaily,
+  DeskDailyDto,
+} from "@/lib/bookings";
 import {
   mapDeskDaily,
-  type DeskDaily,
-  type DeskDailyDto,
 } from "@/lib/bookings";
 
 const LIVE = {

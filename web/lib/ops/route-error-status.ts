@@ -1,7 +1,7 @@
 import { isApiHttpError } from "@/lib/api/errors";
+import type { HttpStatusCode } from "@/lib/routing/http-status";
 import {
   isHttpStatusCode,
-  type HttpStatusCode,
 } from "@/lib/routing/http-status";
 
 const STATUS_IN_MESSAGE =

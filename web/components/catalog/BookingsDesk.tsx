@@ -23,6 +23,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useBookSummaries } from "@/hooks/use-book-summaries";
+import type {
+  BookingStatusCode,
+  DeskBooking,
+} from "@/lib/bookings";
 import {
   BOOKING_STATUS,
   BOOKING_STATUS_LABEL,
@@ -33,8 +37,6 @@ import {
   renewBookingAction,
   returnBookingAction,
   searchBookingsAction,
-  type BookingStatusCode,
-  type DeskBooking,
 } from "@/lib/bookings";
 import { cn } from "@/lib/utils";
 

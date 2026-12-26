@@ -13,14 +13,16 @@ import {
   formatDeskDate,
   renewBookingAction,
 } from "@/lib/bookings";
+import type {
+  ReaderCalendar,
+  ReaderCalendarItem,
+} from "@/lib/bookings/calendar";
 import {
   WEEKDAY_LABELS_SK,
   groupLoansByDueDay,
   localDateKey,
   monthGrid,
   monthTitleSk,
-  type ReaderCalendar,
-  type ReaderCalendarItem,
 } from "@/lib/bookings/calendar";
 import { cn } from "@/lib/utils";
 

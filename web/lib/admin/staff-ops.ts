@@ -1,8 +1,10 @@
 import { adminHttp, adminQuery, isAdminHttpStatus } from "@/lib/admin/http";
+import type {
+  BookingHistory,
+  BookingHistoryDto,
+} from "@/lib/bookings/history-map";
 import {
   mapBookingHistory,
-  type BookingHistory,
-  type BookingHistoryDto,
 } from "@/lib/bookings/history-map";
 
 export type InventorySession = {
