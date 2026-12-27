@@ -59,12 +59,17 @@ def main() -> int:
             gate.warn(f"{name}: RequireSigning=false in Production overlay")
 
         signing_ok = True
+        enabled_ok = True
         for bus in ("Kafka", "RabbitMq"):
             block = data.get(bus) if isinstance(data, dict) else None
             if isinstance(block, dict) and block.get("RequireSigning") is not True:
                 signing_ok = False
+            if isinstance(block, dict) and block.get("Enabled") is not True:
+                enabled_ok = False
         if not signing_ok:
             gate.warn(f"{name}: Kafka/RabbitMq RequireSigning must be true in Production overlay")
+        if not enabled_ok:
+            gate.warn(f"{name}: Kafka/RabbitMq Enabled must be true in Production overlay")
 
         if has_pair(data, "AllowMemoryFallback", True):
             gate.warn(f"{name}: AllowMemoryFallback=true in Production overlay")

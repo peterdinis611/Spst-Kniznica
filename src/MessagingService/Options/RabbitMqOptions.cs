@@ -5,7 +5,7 @@ public class RabbitMqOptions
     public const string SectionName = "RabbitMq";
 
     public bool Enabled { get; set; } = true;
-    public string HostName { get; set; } = "localhost";
+    public string HostName { get; set; } = "127.0.0.1";
     public int Port { get; set; } = 5672;
     public int ManagementPort { get; set; } = 15672;
     public string UserName { get; set; } = "guest";

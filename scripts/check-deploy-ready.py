@@ -157,6 +157,20 @@ def main() -> int:
     else:
         gate.ok("Redis password set")
 
+    def bus_enabled(name: str) -> bool:
+        raw = os.environ.get(name, "true").strip().lower()
+        return raw not in {"false", "0", "no", "off"}
+
+    if not bus_enabled("Kafka__Enabled"):
+        gate.fail("Kafka__Enabled must be true for Production deploy")
+    else:
+        gate.ok("Kafka__Enabled=true")
+
+    if not bus_enabled("RabbitMq__Enabled"):
+        gate.fail("RabbitMq__Enabled must be true for Production deploy")
+    else:
+        gate.ok("RabbitMq__Enabled=true")
+
     rabbit = os.environ.get("RabbitMq__Password") or os.environ.get("RABBITMQ_DEFAULT_PASS", "")
     if not rabbit or rabbit == "guest":
         gate.fail("RabbitMQ password must be set and not guest")

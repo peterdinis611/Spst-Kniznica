@@ -119,6 +119,47 @@ elif [[ -f "$ROOT/.env.example" ]]; then
   echo "==> Tip: skopíruj .env.example → .env (lokálne overrides)"
 fi
 
+# Docker publishes Kafka/Rabbit only on 127.0.0.1. localhost can resolve to ::1.
+rewrite_loopback_brokers() {
+  case "${Kafka__BootstrapServers:-}" in
+    ""|localhost|localhost:*) export Kafka__BootstrapServers="127.0.0.1:9092" ;;
+  esac
+  case "${RabbitMq__HostName:-}" in
+    ""|localhost) export RabbitMq__HostName="127.0.0.1" ;;
+  esac
+}
+rewrite_loopback_brokers
+
+docker_ready() {
+  command -v docker >/dev/null 2>&1 || return 1
+  python3 - <<'PY' >/dev/null 2>&1
+import subprocess, sys
+try:
+    raise SystemExit(subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4).returncode)
+except Exception:
+    raise SystemExit(1)
+PY
+}
+
+ensure_docker() {
+  if docker_ready; then
+    return 0
+  fi
+  if [[ "$(uname -s)" == "Darwin" && -d /Applications/Docker.app ]]; then
+    echo "  · Docker daemon nebeží — spúšťam Docker Desktop"
+    open -a Docker >/dev/null 2>&1 || true
+    local i
+    for i in $(seq 1 90); do
+      if docker_ready; then
+        echo "  ✓ Docker ready"
+        return 0
+      fi
+      sleep 2
+    done
+  fi
+  return 1
+}
+
 if [[ "$PRODUCTION" -eq 1 ]]; then
   DOTNET_ENV="Production"
   DOTNET_CONFIG="Release"
@@ -127,6 +168,13 @@ if [[ "$PRODUCTION" -eq 1 ]]; then
   export DOTNET_ENVIRONMENT=Production
   export SPST_FORCE_ENVIRONMENT=Production
   echo "==> Production mode (Release + Next start)"
+  export Kafka__Enabled=true
+  export RabbitMq__Enabled=true
+  echo "  · Kafka__Enabled=true · RabbitMq__Enabled=true"
+  if [[ "$SKIP_DOCKER" -eq 0 ]] && ! ensure_docker; then
+    echo "Production vyžaduje Docker pre Kafka a RabbitMQ. Spusti Docker, alebo over že brokery už bežia a použi --skip-docker." >&2
+    exit 1
+  fi
   python3 "$ROOT/scripts/check-deploy-ready.py" "${SPST_ENV_FILE:-$ROOT/.env.production}"
 fi
 
@@ -140,9 +188,7 @@ if [[ "$TEST_MODE" -eq 1 ]]; then
   export Database__Provider=Sqlite
   export Entra__Enabled=false
   export SPST_DEV_ADMIN=1
-  # Soft Kafka/cache — bez Dockeru inak reconnect spam zasekne stroj.
-  # RabbitMQ ostáva zapnuté, keď Docker beží; inak ho vypneme nižšie.
-  export Kafka__Enabled=false
+  # Redis cache ostáva vypnutá v SQLite test mode. Kafka + RabbitMQ idú s Dockerom.
   export Cache__Enabled=false
   export RateLimiting__UseRedis=false
   export RateLimiting__EnableGlobalLimiter=false
@@ -154,19 +200,24 @@ if [[ "$TEST_MODE" -eq 1 ]]; then
     export InternalApi__SharedKey=spst-dev-internal-key-change-me
   fi
 
-  # Docker nie je povinný pre test mode (SQLite + vypnuté brokery).
-  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+  if [[ "$SKIP_DOCKER" -eq 1 ]]; then
+    export Kafka__Enabled=false
+    export RabbitMq__Enabled=false
+    echo "  · --skip-docker: Kafka/Rabbit/Redis vypnuté"
+  elif ensure_docker; then
+    export Kafka__Enabled=true
+    export RabbitMq__Enabled=true
+  else
     SKIP_DOCKER=1
+    export Kafka__Enabled=false
     export RabbitMq__Enabled=false
     echo "  · Docker nedostupný → --skip-docker (Kafka/Rabbit/Redis vypnuté)"
-  else
-    export RabbitMq__Enabled=true
   fi
 
   echo "==> Test mode (SQLite + Development + DevAuth)"
   echo "  · Database__Provider=Sqlite (prepísané aj keď .env má PostgreSql)"
   echo "  · Entra__Enabled=false · SPST_DEV_ADMIN=1 (staff bez MSAL)"
-  echo "  · Kafka__Enabled=false · RabbitMq__Enabled=${RabbitMq__Enabled:-true} · Cache__Enabled=false"
+  echo "  · Kafka__Enabled=${Kafka__Enabled} · RabbitMq__Enabled=${RabbitMq__Enabled} · Cache__Enabled=false"
   echo "  · Storybook vypnutý"
 
   if [[ "$FRESH_SQLITE" -eq 1 ]]; then
@@ -398,7 +449,7 @@ if [[ "$SKIP_DOCKER" -eq 0 ]]; then
     echo "==> Docker nie je nainštalovaný – infra sa preskakuje"
     echo "    Bez Redis/Kafka/RabbitMQ služby bežia, messaging/cache majú degradáciu."
     echo
-  elif ! docker info >/dev/null 2>&1; then
+  elif ! ensure_docker; then
     echo "==> Docker daemon nebeží – infra sa preskakuje"
     echo "    Spusti Docker Desktop a znova ./start.sh, alebo použij --skip-docker."
     echo
@@ -407,13 +458,18 @@ if [[ "$SKIP_DOCKER" -eq 0 ]]; then
     if [[ "${WITH_OBSERVABILITY:-0}" -eq 1 ]]; then
       COMPOSE_ARGS=(--profile observability up -d)
       echo "==> Docker Compose up -d (+ Prometheus / Grafana)"
+    elif [[ "${TEST_MODE:-0}" -eq 1 ]]; then
+      COMPOSE_ARGS=(up -d redis rabbitmq kafka)
+      echo "==> Docker Compose up -d (Redis / Kafka / RabbitMQ; test mode bez Postgres)"
     else
       echo "==> Docker Compose up -d (Redis / Kafka / RabbitMQ / Postgres)"
     fi
     if (cd "$ROOT" && docker compose "${COMPOSE_ARGS[@]}"); then
       echo "  · čakám na healthchecky..."
       DOCKER_FAILED=0
-      wait_docker_healthy "postgres" 40 || DOCKER_FAILED=1
+      if [[ "${TEST_MODE:-0}" -ne 1 ]]; then
+        wait_docker_healthy "postgres" 40 || DOCKER_FAILED=1
+      fi
       wait_docker_healthy "redis" 40 || DOCKER_FAILED=1
       wait_docker_healthy "rabbitmq" 60 || DOCKER_FAILED=1
       wait_docker_healthy "kafka" 90 || DOCKER_FAILED=1
@@ -421,13 +477,22 @@ if [[ "$SKIP_DOCKER" -eq 0 ]]; then
         wait_docker_healthy "prometheus" 40 || DOCKER_FAILED=1
         wait_docker_healthy "grafana" 60 || DOCKER_FAILED=1
       fi
+      if docker exec spst-kafka /opt/kafka/bin/kafka-topics.sh \
+        --bootstrap-server 127.0.0.1:9092 \
+        --create --if-not-exists \
+        --topic "${Kafka__Topic:-spst.library.events}" \
+        --partitions 1 --replication-factor 1 >/dev/null; then
+        echo "  ✓ Kafka topic ${Kafka__Topic:-spst.library.events}"
+      else
+        echo "  ! Kafka topic sa nepodarilo vytvoriť"
+      fi
       if [[ "$DOCKER_FAILED" -ne 0 ]]; then
         echo "  ! Niektoré kontajnery ešte nie sú healthy – pokračujem (log: docker compose ps)"
       else
         echo "  ✓ Infra ready"
       fi
       if [[ "${TEST_MODE:-0}" -eq 1 ]]; then
-        echo "  · Test mode: Postgres kontajner môže bežať, služby ale používajú SQLite"
+        echo "  · Test mode: služby používajú SQLite, Postgres sa nespúšťa"
       elif [[ "${Database__Provider:-Sqlite}" =~ ^[Pp]ostgre ]]; then
         echo "  · Database__Provider=PostgreSql — služby použijú spst_* databázy"
       else
