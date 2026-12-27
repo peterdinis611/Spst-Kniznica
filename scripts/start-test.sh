@@ -4,9 +4,9 @@
 # Usage:
 #   ./scripts/start-test.sh
 #   ./scripts/start-test.sh --detach
-#   ./scripts/start-test.sh --fresh          # zmaž *.db a nechaj seed
+#   ./scripts/start-test.sh --fresh          # zmaž testovacie dáta a nechaj seed
+#   ./scripts/wipe-test-data.sh              # len zmaž dáta, bez štartu
 #   ./scripts/start-test.sh --skip-docker    # bez Redis/Kafka/Rabbit
-#   ./start-test.sh                         # root alias
 #
 # Vynúti:
 #   - ASPNETCORE_ENVIRONMENT=Development
@@ -38,14 +38,15 @@ Usage: $(basename "$0") [options]
 Options:
   --detach, -d       na pozadí
   --foreground, -f   v popredí (default)
-  --fresh            zmaž lokálne SQLite *.db pred štartom (čistý seed)
+  --fresh            zmaž testovacie dáta pred štartom (čistý seed)
   --skip-docker      bez Docker Compose
   --skip-build       bez dotnet build
   --skip-csv         neimportuj data/knihy_50000.csv do SQLite databáz
   --no-stop          pred štartom nezastavuj bežiace procesy
   --observability    Prometheus + Grafana
 
-Stop:  ./stop.sh
+Stop:  ./scripts/stop-all.sh
+Wipe:  ./scripts/wipe-test-data.sh
 EOF
       exit 0
       ;;

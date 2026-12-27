@@ -52,12 +52,12 @@ export function setup(): TryData {
   const home = http.get(`${WEB_URL}/`, { tags: { name: "setup_home" } });
   if (gateway.status !== 200) {
     throw new Error(
-      `Gateway ${BASE_URL}/health returned ${gateway.status}. Start ./start.sh --detach`,
+      `Gateway ${BASE_URL}/health returned ${gateway.status}. Start ./scripts/start-all.sh --detach`,
     );
   }
   if (home.status < 200 || home.status >= 400) {
     throw new Error(
-      `App ${WEB_URL}/ returned ${home.status}. Start ./start.sh --detach`,
+      `App ${WEB_URL}/ returned ${home.status}. Start ./scripts/start-all.sh --detach`,
     );
   }
 

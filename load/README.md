@@ -8,8 +8,8 @@ Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 ## Predpoklady
 
 - [k6](https://k6.io/) ≥ 0.57 — `brew install k6` (projekt overený na k6 v2.x)
-- Bežiaci stack: `./start.sh --detach`
-- **Prod-like limity (429 / Redis):** `./start.sh --detach --loadtest` — načíta `appsettings.LoadTest.json` (rate limiting + Redis cache). Bežný Development limity prakticky vypína.
+- Bežiaci stack: `./scripts/start-all.sh --detach`
+- **Prod-like limity (429 / Redis):** `./scripts/start-all.sh --detach --loadtest` — načíta `appsettings.LoadTest.json` (rate limiting + Redis cache). Bežný Development limity prakticky vypína.
 
 ## Scenáre
 
@@ -61,7 +61,7 @@ SOAK_MINUTES=30 ./scripts/load-test.sh soak
 TOKEN=… ./scripts/load-test.sh desk
 TOKEN=… ./scripts/load-test.sh favorites
 TOKEN=… ./scripts/load-test.sh admin
-./start.sh --detach --loadtest && ./scripts/load-test.sh rate-limit
+./scripts/start-all.sh --detach --loadtest && ./scripts/load-test.sh rate-limit
 ```
 
 ## PROFILE / prahy
@@ -98,7 +98,7 @@ V Development sú limity prakticky vypnuté.
 Pre prod-like beh:
 
 ```bash
-./start.sh --detach --loadtest
+./scripts/start-all.sh --detach --loadtest
 ./scripts/load-test.sh stress
 ./scripts/load-test.sh rate-limit
 ```

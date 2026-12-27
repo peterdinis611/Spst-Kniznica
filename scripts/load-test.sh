@@ -40,7 +40,7 @@
 #   SOAK_MINUTES  soak duration (default 10)
 #   BOOK_URL / AUTHOR_URL / …  override direct service origins
 #
-# Prod-like limits (Redis 429): start stack with ./start.sh --detach --loadtest
+# Prod-like limits (Redis 429): start stack with ./scripts/start-all.sh --detach --loadtest
 # then run this script. Plain Development keeps rate limits practically off.
 set -euo pipefail
 
@@ -106,7 +106,7 @@ if [[ "$NEED_GATEWAY" == "1" ]]; then
   echo "==> Probe gateway ${BASE_URL}/health"
   if ! curl -fsS --max-time 3 "${BASE_URL}/health" >/dev/null; then
     echo "Gateway not reachable at ${BASE_URL}."
-    echo "Start stack: ./start.sh --detach"
+    echo "Start stack: ./scripts/start-all.sh --detach"
     exit 1
   fi
   echo "  ✓ live"
@@ -115,7 +115,7 @@ if [[ "$NEED_WEB" == "1" ]]; then
   echo "==> Probe web ${WEB_URL}"
   if ! curl -fsS --max-time 3 "${WEB_URL}/" >/dev/null; then
     echo "Frontend not reachable at ${WEB_URL}."
-    echo "Start stack: ./start.sh --detach"
+    echo "Start stack: ./scripts/start-all.sh --detach"
     exit 1
   fi
   echo "  ✓ live"
@@ -125,7 +125,7 @@ if [[ "$NEED_BACKEND" == "1" ]]; then
   echo "==> Probe backend ${BOOK_URL}/health"
   if ! curl -fsS --max-time 3 "${BOOK_URL}/health" >/dev/null; then
     echo "BookService not reachable at ${BOOK_URL}."
-    echo "Start stack: ./start.sh --detach"
+    echo "Start stack: ./scripts/start-all.sh --detach"
     exit 1
   fi
   echo "  ✓ live"

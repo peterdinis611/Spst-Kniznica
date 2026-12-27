@@ -2,7 +2,7 @@
  * Rate-limit probe — zámerný burst (LoadTest / Production limity).
  * Očakáva niektoré 429; fail rate threshold je voľnejší.
  *
- *   ./start.sh --detach --loadtest
+ *   ./scripts/start-all.sh --detach --loadtest
  *   ./scripts/load-test.sh rate-limit
  */
 import { check, sleep } from "k6";

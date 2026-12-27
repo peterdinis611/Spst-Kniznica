@@ -12,7 +12,7 @@ docker compose --profile observability up -d
 docker compose --profile observability up -d prometheus grafana
 
 # aplikačný stack
-./start.sh --detach
+./scripts/start-all.sh --detach
 ```
 
 | Služba     | URL                         | Login (local)   |
@@ -24,7 +24,7 @@ Dashboard **SPST Knižnica — overview** je predprovisionovaný (folder SPST).
 
 ## Čo sa scrapuje
 
-Z kontajnerov cez `host.docker.internal` (služby bežia na hoste cez `./start.sh`):
+Z kontajnerov cez `host.docker.internal` (služby bežia na hoste cez `./scripts/start-all.sh`):
 
 - Gateway `:5200`
 - Book `:5203`

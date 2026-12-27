@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Restart .NET services whose /health check fails (single-host resilience).
 
-Requires a prior ./start.sh --detach so .run/pids exists.
+Requires a prior ./scripts/start-all.sh --detach so .run/pids exists.
 """
 
 from __future__ import annotations

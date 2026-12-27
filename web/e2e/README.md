@@ -23,7 +23,7 @@ CI runs **Next-only** Playwright (starts `npm run dev`) for the browser suite. C
 Full-stack checks locally:
 
 ```bash
-./start.sh --detach
+./scripts/start-all.sh --detach
 ./scripts/ci-api-smoke.py
 cd web && PLAYWRIGHT_NO_WEB_SERVER=1 PLAYWRIGHT_REQUIRE_GATEWAY=1 npm run test:e2e
 ```

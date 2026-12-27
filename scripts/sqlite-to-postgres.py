@@ -4,13 +4,13 @@
 Prerequisites:
   - docker compose up -d postgres
   - pgloader installed (brew install pgloader) OR Docker image dimitri/pgloader
-  - stop the .NET stack first (./stop.sh) so SQLite files are quiet
+  - stop the .NET stack first (./scripts/stop-all.sh) so SQLite files are quiet
 
 Usage:
   ./scripts/sqlite-to-postgres.py
   PGLOADER_IMAGE=dimitri/pgloader ./scripts/sqlite-to-postgres.py
 
-After ETL: set Database__Provider=PostgreSql and restart ./start.sh
+After ETL: set Database__Provider=PostgreSql and restart ./scripts/start-all.sh
 (EF Migrate is still required if the PG schema was never created).
 """
 
@@ -129,7 +129,7 @@ def main() -> int:
     print(f"Done ({migrated} DBs). Next:")
     print("  1. Database__Provider=PostgreSql in .env")
     print("  2. Database__Postgres__SslMode=Prefer (local) or Require (managed)")
-    print("  3. ./start.sh")
+    print("  3. ./scripts/start-all.sh")
     print("Docs: deploy/postgres/README.md")
     return 0
 

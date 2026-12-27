@@ -19,7 +19,7 @@ Database__Postgres__Password=spst
 # Database name ostáva v appsettings každej služby (spst_booking, …)
 ```
 
-Potom `./start.sh` — EF `Migrate` vytvorí schému (existujúce migrácie používajú TEXT typy, PG ich akceptuje).
+Potom `./scripts/start-all.sh` — EF `Migrate` vytvorí schému (existujúce migrácie používajú TEXT typy, PG ich akceptuje).
 
 Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 
@@ -34,12 +34,12 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 ## Migrácia dát zo SQLite
 
 ```bash
-./stop.sh
+./scripts/stop-all.sh
 docker compose up -d postgres
 # vytvor schému: krátky štart s Database__Provider=PostgreSql, alebo EF Migrate
 ./scripts/sqlite-to-postgres.py   # vyžaduje pgloader (brew) alebo Docker
 # .env → Database__Provider=PostgreSql
-./start.sh
+./scripts/start-all.sh
 ```
 
 `pgloader` skopíruje riadky do existujúcich DB (`spst_book`, …). Ak cieľová tabuľka ešte neexistuje, nechaj najprv bežať služby raz (Migrate), potom ETL.

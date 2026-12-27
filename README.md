@@ -22,9 +22,8 @@ Dokumentácia: [`docs/architecture.md`](docs/architecture.md) · [`docs/design.m
 │   ├── BookService / AuthorService / CategoryService /
 │   ├── BookingService / AuthService / AdminService / …
 │   └── tests/
-├── scripts/             # start-all / stop-all / start-storybook / status
+├── scripts/             # všetky .sh / .py (start-all, stop-all, wipe, status, …)
 ├── docker-compose.yml   # Redis · Kafka · RabbitMQ (localhost)
-├── start.sh / stop.sh / start-storybook.sh
 └── .github/workflows/ci.yml
 ```
 
@@ -37,7 +36,7 @@ Dokumentácia: [`docs/architecture.md`](docs/architecture.md) · [`docs/design.m
 ## Premenné prostredia
 
 ```bash
-cp .env.example .env          # backend + Docker + FE (načíta ./start.sh)
+cp .env.example .env          # backend + Docker + FE (načíta ./scripts/start-all.sh)
 cp web/.env.example web/.env  # keď bežíš Next samostatne (npm run dev)
 ```
 
@@ -47,7 +46,7 @@ Frontend používa `NEXT_PUBLIC_*` (API URL, Entra override, Turnstile, adresa k
 ## Rýchly štart
 
 ```bash
-./start.sh
+./scripts/start-all.sh
 ```
 
 Otvor [http://localhost:3000](http://localhost:3000) (app) a [http://localhost:6006](http://localhost:6006) (Storybook).
@@ -55,16 +54,16 @@ Otvor [http://localhost:3000](http://localhost:3000) (app) a [http://localhost:6
 Zastavenie:
 
 ```bash
-./stop.sh
+./scripts/stop-all.sh
 ```
 
 Užitočné voľby:
 
 ```bash
-./start.sh --detach         # na pozadí
-./start.sh --skip-docker    # bez Docker Compose
-./start.sh --skip-build     # bez dotnet build
-./start.sh --skip-storybook # bez Storybook
+./scripts/start-all.sh --detach         # na pozadí
+./scripts/start-all.sh --skip-docker    # bez Docker Compose
+./scripts/start-all.sh --skip-build     # bez dotnet build
+./scripts/start-all.sh --skip-storybook # bez Storybook
 ./scripts/status.py         # stav procesov
 ```
 
@@ -73,14 +72,16 @@ Užitočné voľby:
 Aj keď máš v `.env` `Database__Provider=PostgreSql`, test mode vynúti **SQLite** + DevAuth (bez Entra):
 
 ```bash
-./start-test.sh                 # Development + Sqlite + staff bez MSAL
-./start-test.sh --detach
-./start-test.sh --fresh         # zmaž *.db a nechaj seed od nuly
-./start.sh --test --fresh       # rovnaké cez start-all
+./scripts/start-test.sh                 # Development + Sqlite + staff bez MSAL
+./scripts/start-test.sh --detach
+./scripts/start-test.sh --fresh         # zmaž testovacie dáta a nechaj seed od nuly
+./scripts/start-all.sh --test --fresh       # rovnaké cez start-all
+./scripts/wipe-test-data.sh             # len zmaž SQLite + JSONL + Redis (bez štartu)
+./scripts/wipe-test-data.sh --yes       # bez potvrdenia
 ```
 
 Test mode necháva Redis cache vypnutú. Kafka aj RabbitMQ sú zapnuté, keď Docker beží; bez Dockeru sa vypnú, aby reconnect nespamoval. `--skip-docker` brokery vypne.
-Produkcia (`./start.sh --production`) Kafka aj RabbitMQ vynúti zapnuté.
+Produkcia (`./scripts/start-all.sh --production`) Kafka aj RabbitMQ vynúti zapnuté.
 
 ### Seed dát
 
@@ -161,9 +162,9 @@ npm test
 Samostatný Storybook bez celého stacku (testovanie stories):
 
 ```bash
-./start-storybook.sh            # foreground, Ctrl+C zastaví
-./start-storybook.sh --detach   # na pozadí
-./start-storybook.sh --restart  # keď už beží na :6006
+./scripts/start-storybook.sh            # foreground, Ctrl+C zastaví
+./scripts/start-storybook.sh --detach   # na pozadí
+./scripts/start-storybook.sh --restart  # keď už beží na :6006
 ```
 
 ## Vývoj backend
@@ -174,14 +175,14 @@ dotnet build SpstKniznica.sln
 dotnet test SpstKniznica.sln
 ```
 
-Ak `dotnet build` hlási `FAILED` s **0 chýbami**, ide typicky o zamknuté DLL (bežiace služby) — najprv `./stop.sh`.
+Ak `dotnet build` hlási `FAILED` s **0 chýbami**, ide typicky o zamknuté DLL (bežiace služby) — najprv `./scripts/stop-all.sh`.
 
 ## Záťažové testy
 
 k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install k6` + bežiaci stack):
 
 ```bash
-./start.sh --detach
+./scripts/start-all.sh --detach
 ./scripts/load-test.sh try              # Next + BFF (~45 s)
 ./scripts/load-test.sh catalog          # browse load cez gateway
 ./scripts/load-test.sh backend          # priamy load na Book/Author/Category
@@ -189,7 +190,7 @@ k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install
 ./scripts/load-test.sh backend-search   # search priamo na služby
 ./scripts/load-test.sh backend-ops      # bookings / audit / logs / emails
 # Prod-like Redis limity (429):
-./start.sh --detach --loadtest
+./scripts/start-all.sh --detach --loadtest
 ./scripts/load-test.sh stress
 ./scripts/load-test.sh backend-stress
 ```
@@ -204,6 +205,7 @@ Detaily: [`load/README.md`](load/README.md).
 ./scripts/backup-sqlite.py               # online záloha *.db (WAL-safe)
 ./scripts/install-daily-backup.py        # launchd/cron: denne 20:00 (+ retencia 14 dní)
 ./scripts/restore-sqlite.py .backups/... # obnova (najprv stop-all)
+./scripts/wipe-test-data.sh              # zmaž lokálne testovacie dáta
 ./scripts/pg-backup.py                   # šifrovaný pg_dump (SPST_BACKUP_KEY)
 ./scripts/check-production-secrets.py    # Entra / InternalApi / SITE_URL
 ```

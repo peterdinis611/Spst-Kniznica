@@ -1,7 +1,7 @@
 # Local infra: Redis / RabbitMQ / Kafka / PostgreSQL.
 #
 # Microservice apps (Gateway, Book, Booking, Auth, …) and Next.js are NOT
-# containerized here — run them with ./start.sh (or `dotnet run` / `npm run dev`).
+# containerized here — run them with ./scripts/start-all.sh (or `dotnet run` / `npm run dev`).
 #
 # Postgres: set Database__Provider=PostgreSql + per-service ConnectionStrings
 # (see .env.example / deploy/postgres/). Init script creates one DB per service.

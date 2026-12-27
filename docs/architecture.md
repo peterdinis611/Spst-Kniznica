@@ -32,7 +32,7 @@ Infra (compose): Postgres :5432 · Redis :6379 · Kafka :9092 · RabbitMQ :5672
 Obs (profile):   Prometheus :9090 · Grafana :3001
 ```
 
-Aplikácie bežia na hoste (`./start.sh`). Compose drží len infra (+ voliteľný monitoring).
+Aplikácie bežia na hoste (`./scripts/start-all.sh`). Compose drží len infra (+ voliteľný monitoring).
 
 ---
 
@@ -195,7 +195,7 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 
 | Script | Use |
 |--------|-----|
-| `./start.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
+| `./scripts/start-all.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
 | `./scripts/status.py` | Health snapshot |
 | `./scripts/backup-sqlite.py` / `pg-backup.py` | Backups |
 | `./scripts/sqlite-to-postgres.py` | ETL |

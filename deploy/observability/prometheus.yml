@@ -1,4 +1,4 @@
-# Scrapes host-run SPST services (./start.sh) from Docker Desktop / Compose.
+# Scrapes host-run SPST services (./scripts/start-all.sh) from Docker Desktop / Compose.
 # Development: Metrics__RequireKey defaults off. Production: set bearer token below.
 
 global:

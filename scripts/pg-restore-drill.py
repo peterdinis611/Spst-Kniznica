@@ -10,9 +10,9 @@ Real restore (DESTRUCTIVE — drops/recreates objects via pg_restore --clean):
 
 Runbook (stop → restore → start):
   1. ./scripts/pg-backup.py                    # fresh dump of the current state first
-  2. ./stop.sh                                 # stop ALL services (no writers during restore)
+  2. ./scripts/stop-all.sh                                 # stop ALL services (no writers during restore)
   3. CONFIRM=1 ./scripts/pg-restore-drill.py <backup-dir>
-  4. ./start.sh --detach                       # services re-run MigrateAsync on start
+  4. ./scripts/start-all.sh --detach                       # services re-run MigrateAsync on start
   5. ./scripts/status.py && ./scripts/ci-gateway-smoke.py http://127.0.0.1:5200
 
 Rehearse on a scratch server: point POSTGRES_HOST / POSTGRES_PORT at it
@@ -184,12 +184,12 @@ def main() -> int:
 
     if os.environ.get("CONFIRM", "0") != "1":
         print("==> DRY-RUN OK (nič sa neobnovilo).")
-        print(f'    Postup: stop (./stop.sh) → CONFIRM=1 {sys.argv[0]} "{source}" → start (./start.sh --detach).')
+        print(f'    Postup: stop (./scripts/stop-all.sh) → CONFIRM=1 {sys.argv[0]} "{source}" → start (./scripts/start-all.sh --detach).')
         print("    Bez CONFIRM=1 sa produkčné databázy nikdy neprepisujú.")
         return 0
 
     print(f"==> CONFIRM=1 — OBNOVA (destruktívna) na {host}:{port}{f' (suffix {suffix})' if suffix else ''}")
-    print("    Uisti sa, že všetky služby sú zastavené (./stop.sh).")
+    print("    Uisti sa, že všetky služby sú zastavené (./scripts/stop-all.sh).")
 
     for database in PG_DATABASES:
         target = f"{database}{suffix}"
@@ -224,7 +224,7 @@ def main() -> int:
         finally:
             tmp.unlink(missing_ok=True)
 
-    print("==> Obnova hotová. Spusti služby: ./start.sh --detach")
+    print("==> Obnova hotová. Spusti služby: ./scripts/start-all.sh --detach")
     return 0
 
 

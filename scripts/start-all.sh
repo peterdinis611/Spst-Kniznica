@@ -44,7 +44,7 @@ Options:
   --skip-csv         neimportuj data/knihy_50000.csv do SQLite databáz
   --no-stop          pred štartom nezastavuj bežiace procesy
   --test             Test mode: vynúti SQLite, Development, DevAuth (bez Entra), bez Storybook
-  --fresh            s --test: zmaž lokálne *.db pred štartom (čistý seed)
+  --fresh            s --test: zmaž testovacie dáta pred štartom (čistý seed)
   --loadtest         ASPNETCORE_ENVIRONMENT=LoadTest (Redis rate limits, cache on)
   --observability    docker compose --profile observability (Prometheus + Grafana)
   --production       Production host: Release build, Next start, deploy-ready gate, no Storybook
@@ -219,13 +219,6 @@ if [[ "$TEST_MODE" -eq 1 ]]; then
   echo "  · Entra__Enabled=false · SPST_DEV_ADMIN=1 (staff bez MSAL)"
   echo "  · Kafka__Enabled=${Kafka__Enabled} · RabbitMq__Enabled=${RabbitMq__Enabled} · Cache__Enabled=false"
   echo "  · Storybook vypnutý"
-
-  if [[ "$FRESH_SQLITE" -eq 1 ]]; then
-    echo "==> --fresh: mažem lokálne SQLite súbory v src/*/"
-    find "$SRC" -maxdepth 2 -type f \( \
-      -name '*.db' -o -name '*.db-shm' -o -name '*.db-wal' \
-    \) -print -delete 2>/dev/null || true
-  fi
 fi
 
 need_cmd() {
@@ -411,6 +404,12 @@ if [[ "$NO_STOP" -eq 0 ]]; then
   echo
 fi
 
+if [[ "$FRESH_SQLITE" -eq 1 ]]; then
+  echo "==> --fresh: mažem testovacie dáta"
+  bash "$ROOT/scripts/wipe-test-data.sh" --yes --no-stop
+  echo
+fi
+
 wait_docker_healthy() {
   local service="$1"
   local attempts="${2:-60}"
@@ -451,7 +450,7 @@ if [[ "$SKIP_DOCKER" -eq 0 ]]; then
     echo
   elif ! ensure_docker; then
     echo "==> Docker daemon nebeží – infra sa preskakuje"
-    echo "    Spusti Docker Desktop a znova ./start.sh, alebo použij --skip-docker."
+    echo "    Spusti Docker Desktop a znova ./scripts/start-all.sh, alebo použij --skip-docker."
     echo
   else
     COMPOSE_ARGS=(up -d)
@@ -663,13 +662,12 @@ cat <<EOF
 
   Logy         $LOG_DIR
   Stop         ./scripts/stop-all.sh
-               alebo: ./stop.sh
 EOF
 
 if [[ "$MODE" == "foreground" ]]; then
   echo
   echo "  Beží v popredí – Ctrl+C zastaví všetko."
-  echo "  (Na pozadí: ./start.sh --detach)"
+  echo "  (Na pozadí: ./scripts/start-all.sh --detach)"
   wait
 else
   echo

@@ -6,7 +6,6 @@
 #   ./scripts/start-storybook.sh
 #   ./scripts/start-storybook.sh --detach
 #   ./scripts/start-storybook.sh --restart
-#   ./start-storybook.sh                 # root alias
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,7 +32,7 @@ Options:
   --port PORT        iný port (default ${PORT})
   -h, --help         táto nápoveda
 
-Stop:  ./stop.sh   alebo Ctrl+C vo foregrounde
+Stop:  ./scripts/stop-all.sh   alebo Ctrl+C vo foregrounde
 Logs:  $LOG_DIR/storybook.log
 EOF
 }
@@ -162,7 +161,7 @@ if [[ "$MODE" == "detach" ]]; then
   echo "$SB_PID" >"$PIDFILE"
   wait_ready 120
   echo "    log: $LOGFILE"
-  echo "    stop: ./stop.sh"
+  echo "    stop: ./scripts/stop-all.sh"
   exit 0
 fi
 

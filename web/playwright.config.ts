@@ -40,6 +40,6 @@ export default defineConfig({
   metadata: {
     gatewayURL,
     note:
-      "Full stack E2E (gateway + services) requires ./start.sh; CI runs Next-only smoke by default.",
+      "Full stack E2E (gateway + services) requires ./scripts/start-all.sh; CI runs Next-only smoke by default.",
   },
 });

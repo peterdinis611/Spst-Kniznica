@@ -49,7 +49,7 @@ Dáta zo SQLite: `./scripts/sqlite-to-postgres.py` (pozri `deploy/postgres/READM
 ```bash
 export SPST_ENV_FILE=/etc/spst/kniznica.env
 ./scripts/run-production.sh --detach
-# ekvivalent: ./start.sh --production --detach
+# ekvivalent: ./scripts/start-all.sh --production --detach
 ```
 
 Čo urobí `--production`:
@@ -60,7 +60,7 @@ export SPST_ENV_FILE=/etc/spst/kniznica.env
 - `npm run build` + `npm run start` (nie `dev`)
 - bez Storybook
 
-Stop: `./stop.sh`
+Stop: `./scripts/stop-all.sh`
 
 ## 5. Caddy (TLS)
 
