@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useOptimistic, useState, useTransition } fro
 import { useAction } from "next-safe-action/hooks";
 import { Heart } from "@/components/icons";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import {
   addFavoriteAction,
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function FavoriteToggle({ bookId }: { bookId: string }) {
+  const hydrated = useHydrated();
   const { user, getAccessToken, entraEnabled } = useAuth();
   const [active, setActive] = useState(false);
   const [optimisticActive, setOptimisticActive] = useOptimistic(active);
@@ -41,7 +43,7 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
     void loadFavorite();
   }, [user?.isAuthenticated, bookId, entraEnabled]);
 
-  if (!user?.isAuthenticated) return null;
+  if (!hydrated || !user?.isAuthenticated) return null;
 
   return (
     <Button

@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { isFestiveSeason } from "@/lib/theme/festive";
+import { useFestiveAppearance } from "@/components/theme/festive-appearance";
 
 const CLASS = "christmas";
 
-/** Applies seasonal `christmas` class on <html> site-wide (no snow). */
+/** Keeps the `christmas` class on <html> in sync with the admin appearance flag. */
 export function FestiveSeason() {
+  const { christmasThemeEnabled } = useFestiveAppearance();
+
   useEffect(() => {
-    const on = isFestiveSeason();
-    document.documentElement.classList.toggle(CLASS, on);
+    document.documentElement.classList.toggle(CLASS, christmasThemeEnabled);
     return () => {
       document.documentElement.classList.remove(CLASS);
     };
-  }, []);
+  }, [christmasThemeEnabled]);
 
   return null;
 }

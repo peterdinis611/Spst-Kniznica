@@ -71,4 +71,17 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:admin-staff-analytics:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:admin-staff-analytics:Match:Path"].Should().Be("/api/admin/analytics");
     }
+
+    [Fact]
+    public void Site_appearance_route_is_public_get()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:site-appearance:ClusterId"].Should().Be("admin");
+        config["ReverseProxy:Routes:site-appearance:Match:Path"].Should().Be("/api/site/appearance");
+        config["ReverseProxy:Routes:site-appearance:AuthorizationPolicy"].Should().BeNull();
+    }
 }

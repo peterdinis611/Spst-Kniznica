@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { isFestiveSeason } from "@/lib/theme/festive";
+import { useFestiveAppearance } from "@/components/theme/festive-appearance";
 
 const Snowfall = dynamic(
   () => import("react-snowfall").then((mod) => mod.Snowfall),
@@ -13,12 +13,8 @@ const Snowfall = dynamic(
 /** Snow + landing accents — only mount on the home page. */
 export function FestiveHomeSnow() {
   const { resolvedTheme } = useTheme();
-  const [active, setActive] = useState(false);
+  const { christmasThemeEnabled } = useFestiveAppearance();
   const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    setActive(isFestiveSeason());
-  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,7 +24,7 @@ export function FestiveHomeSnow() {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  if (!active) return null;
+  if (!christmasThemeEnabled) return null;
 
   const isDark = resolvedTheme === "dark";
 
@@ -43,7 +39,7 @@ export function FestiveHomeSnow() {
       </div>
 
       {!reduceMotion ? (
-        <div className="pointer-events-none absolute inset-0 z-[60]" aria-hidden>
+        <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden>
           <Snowfall
             color={
               isDark ? "rgba(255, 250, 240, 0.95)" : "rgba(255, 255, 255, 0.92)"
@@ -65,7 +61,7 @@ export function FestiveHomeSnow() {
       ) : null}
 
       <div
-        className="festive-glow pointer-events-none absolute inset-0 z-[58]"
+        className="festive-glow pointer-events-none fixed inset-0 z-[58]"
         aria-hidden
       />
     </>

@@ -65,6 +65,7 @@ try
     builder.Services.AddScoped<AdminService.Services.ISupportTicketMailer, AdminService.Services.SupportTicketMailer>();
     builder.Services.AddScoped<AdminService.Services.SupportTicketService>();
     builder.Services.AddScoped<AdminService.Services.FrontendAnalyticsService>();
+    builder.Services.AddScoped<AdminService.Services.SiteAppearanceService>();
     builder.Services.AddHostedService<AdminService.Services.AdminAlertNotifyHostedService>();
 
     if (!builder.Environment.IsDevelopment())

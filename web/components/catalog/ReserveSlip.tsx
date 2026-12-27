@@ -8,6 +8,7 @@ import { ArrowRight, Ticket } from "@/components/icons";
 import { useAnnounce } from "@/components/a11y/LiveAnnouncer";
 import { SignInRequiredNotice } from "@/components/auth/NotAuthorizedNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import { resolveUserDisplayName } from "@/lib/auth/display-name";
 import { cn } from "@/lib/utils";
@@ -120,7 +121,9 @@ function readerInitials(name: string, email: string): string {
 }
 
 export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
+  const hydrated = useHydrated();
   const { ready, entraEnabled, user, account, getAccessToken } = useAuth();
+  const authReady = hydrated && ready;
   const announce = useAnnounce();
   const [open, setOpen] = useState(false);
   const [loanDays, setLoanDays] = useState(14);
@@ -247,7 +250,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
     );
   });
 
-  const triggerLabel = !ready
+  const triggerLabel = !authReady
     ? "Načítavam…"
     : existingOpen
       ? "Môj výpožičný lístok"
@@ -258,7 +261,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
           : "Rezervácia (obsadené)";
 
   function dialogBody() {
-    if (!ready) {
+    if (!authReady) {
       return (
         <SlipPanel>
           <p className="text-sm text-muted-foreground">Načítavam prístup…</p>
@@ -527,7 +530,7 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
           <FavoriteToggle bookId={bookId} />
           <Button
             type="button"
-            disabled={!ready}
+            disabled={!authReady}
             className="h-12 w-full rounded-none bg-accent px-4 text-accent-foreground hover:bg-accent-deep sm:w-auto sm:px-5"
             onClick={() => setOpen(true)}
           >

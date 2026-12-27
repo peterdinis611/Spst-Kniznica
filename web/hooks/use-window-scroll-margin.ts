@@ -14,7 +14,9 @@ export function useWindowScrollMargin(
     const el = ref.current;
     if (!el) return;
 
-    const update = () => setMargin(el.offsetTop);
+    const update = () => {
+      setMargin(el.getBoundingClientRect().top + window.scrollY);
+    };
     update();
 
     const ro = new ResizeObserver(update);

@@ -314,7 +314,7 @@ export function BooksCatalog({
                 $widthPct={100 / columns}
                 $leftPct={(virtualItem.lane * 100) / columns}
               >
-                <BookCard book={book} index={virtualItem.index} />
+                <BookCard book={book} />
               </VirtualRow>
             );
           })}

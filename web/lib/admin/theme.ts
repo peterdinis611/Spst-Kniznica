@@ -4,7 +4,9 @@ import type { RaThemeOptions } from "react-admin";
 
 /**
  * shadcn B&W base + SPST library desk tokens.
- * Light = paper/ink/sage. Dark = ink navy with sage signal, not flat black.
+ * MUI palette and styleOverrides stay hex/rgba: `alpha()` cannot parse `var(--ink)`.
+ * Light = paper/ink/sage. Dark = ink navy with sage signal. Christmas palettes
+ * follow the seasonal html tokens.
  */
 
 const fonts = {
@@ -31,25 +33,119 @@ const spstTypography = {
   },
 } satisfies NonNullable<RaThemeOptions["typography"]>;
 
-function shellOverrides() {
-  const border = "var(--rule)";
-  const surface = "var(--paper-deep)";
-  const surfaceRaised = "var(--card)";
-  const ink = "var(--ink)";
-  const sage = "var(--sage)";
-  const muted = "var(--muted-foreground)";
-  const appBg = "var(--paper)";
+export type AdminThemeTokens = {
+  mode: "light" | "dark";
+  ink: string;
+  paper: string;
+  paperDeep: string;
+  card: string;
+  rule: string;
+  muted: string;
+  sage: string;
+  accent: string;
+  onAccent: string;
+  error: string;
+  warning: string;
+};
+
+export const adminLightTokens: AdminThemeTokens = {
+  mode: "light",
+  ink: "#0e1a24",
+  paper: "#f7f3ea",
+  paperDeep: "#efe8dc",
+  card: "#f4efe6",
+  rule: "#d9d0c2",
+  muted: "#5a656f",
+  sage: "#5f7d5b",
+  accent: "#4d7356",
+  onAccent: "#f7f3ea",
+  error: "#b42318",
+  warning: "#c97d4a",
+};
+
+export const adminDarkTokens: AdminThemeTokens = {
+  mode: "dark",
+  ink: "#f0ebe3",
+  paper: "#0e1a24",
+  paperDeep: "#162230",
+  card: "#1a2836",
+  rule: "#2d3f52",
+  muted: "#9aa8b5",
+  sage: "#9ab896",
+  accent: "#8fb896",
+  onAccent: "#0e1a24",
+  error: "#ff7a59",
+  warning: "#e08a5a",
+};
+
+export const adminChristmasLightTokens: AdminThemeTokens = {
+  mode: "light",
+  ink: "#1a120e",
+  paper: "#f3e6d4",
+  paperDeep: "#e8d4bc",
+  card: "#edd9c0",
+  rule: "#c9a882",
+  muted: "#6a4e3d",
+  sage: "#257a42",
+  accent: "#1f5c34",
+  onAccent: "#fff8ee",
+  error: "#c4122e",
+  warning: "#d4a017",
+};
+
+export const adminChristmasDarkTokens: AdminThemeTokens = {
+  mode: "dark",
+  ink: "#f7ecdc",
+  paper: "#0a1610",
+  paperDeep: "#12241a",
+  card: "#183024",
+  rule: "#2f4a3a",
+  muted: "#b5c9b8",
+  sage: "#7dcea0",
+  accent: "#e8b84a",
+  onAccent: "#0a1610",
+  error: "#ef4444",
+  warning: "#f0c75e",
+};
+
+function mix(color: string, amount: number) {
+  return `color-mix(in srgb, ${color} ${amount}%, transparent)`;
+}
+
+function hexToRgb(hex: string) {
+  const raw = hex.replace("#", "");
+  const value =
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((part) => `${part}${part}`)
+          .join("")
+      : raw;
+  return {
+    r: Number.parseInt(value.slice(0, 2), 16),
+    g: Number.parseInt(value.slice(2, 4), 16),
+    b: Number.parseInt(value.slice(4, 6), 16),
+  };
+}
+
+function rgba(hex: string, alphaValue: number) {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alphaValue})`;
+}
+
+function shellOverrides(tokens: AdminThemeTokens) {
+  const { ink, paper, paperDeep, card, rule, muted, sage } = tokens;
 
   return {
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          backgroundColor: appBg,
+          backgroundColor: paper,
           color: ink,
         },
         "*::-webkit-scrollbar": { width: 8, height: 8 },
         "*::-webkit-scrollbar-thumb": {
-          backgroundColor: border,
+          backgroundColor: rule,
           borderRadius: 0,
         },
       },
@@ -58,10 +154,10 @@ function shellOverrides() {
       styleOverrides: {
         root: {
           backgroundImage: "none",
-          backgroundColor: `${surface} !important`,
+          backgroundColor: `${paperDeep} !important`,
           color: ink,
           boxShadow: "none",
-          borderBottom: `1px solid ${border}`,
+          borderBottom: `1px solid ${rule}`,
         },
       },
     },
@@ -69,8 +165,8 @@ function shellOverrides() {
       styleOverrides: {
         paper: {
           backgroundImage: "none",
-          backgroundColor: surface,
-          borderRight: `1px solid ${border}`,
+          backgroundColor: paperDeep,
+          borderRight: `1px solid ${rule}`,
           color: ink,
         },
       },
@@ -84,10 +180,10 @@ function shellOverrides() {
           borderRadius: 0,
         },
         outlined: {
-          borderColor: border,
+          borderColor: rule,
           "&:hover": {
             borderColor: sage,
-            backgroundColor: "color-mix(in srgb, var(--sage) 10%, transparent)",
+            backgroundColor: mix(sage, 10),
           },
         },
         contained: {
@@ -100,11 +196,11 @@ function shellOverrides() {
         root: {
           backgroundImage: "none",
           borderRadius: 0,
-          backgroundColor: surfaceRaised,
+          backgroundColor: card,
         },
         outlined: {
-          borderColor: border,
-          backgroundColor: surface,
+          borderColor: rule,
+          backgroundColor: paperDeep,
         },
       },
     },
@@ -112,8 +208,8 @@ function shellOverrides() {
       styleOverrides: {
         root: {
           borderRadius: 0,
-          border: `1px solid ${border}`,
-          backgroundColor: surface,
+          border: `1px solid ${rule}`,
+          backgroundColor: paperDeep,
           boxShadow: "none",
         },
       },
@@ -122,7 +218,7 @@ function shellOverrides() {
       styleOverrides: {
         root: {
           borderRadius: 0,
-          backgroundColor: "var(--paper)",
+          backgroundColor: paper,
         },
       },
     },
@@ -134,10 +230,10 @@ function shellOverrides() {
           letterSpacing: "0.12em",
           textTransform: "uppercase" as const,
           color: muted,
-          borderBottomColor: border,
+          borderBottomColor: rule,
         },
         body: {
-          borderBottomColor: border,
+          borderBottomColor: rule,
         },
       },
     },
@@ -146,10 +242,10 @@ function shellOverrides() {
         root: {
           borderRadius: 0,
           "&.Mui-selected": {
-            backgroundColor: "color-mix(in srgb, var(--sage) 14%, transparent)",
+            backgroundColor: mix(sage, 14),
             borderLeft: `3px solid ${sage}`,
             "&:hover": {
-              backgroundColor: "color-mix(in srgb, var(--sage) 20%, transparent)",
+              backgroundColor: mix(sage, 20),
             },
           },
         },
@@ -165,7 +261,7 @@ function shellOverrides() {
           color: muted,
           "&.RaMenuItemLink-active": {
             borderLeftColor: sage,
-            backgroundColor: "color-mix(in srgb, var(--sage) 14%, transparent)",
+            backgroundColor: mix(sage, 14),
             color: ink,
             fontWeight: 600,
           },
@@ -179,11 +275,11 @@ function shellOverrides() {
       styleOverrides: {
         root: {
           "& .RaLayout-content": {
-            backgroundColor: appBg,
+            backgroundColor: paper,
             paddingTop: 8,
           },
           "& .RaLayout-appFrame": {
-            backgroundColor: appBg,
+            backgroundColor: paper,
           },
         },
       },
@@ -191,13 +287,13 @@ function shellOverrides() {
     RaDatagrid: {
       styleOverrides: {
         root: {
-          backgroundColor: surface,
-          border: `1px solid ${border}`,
+          backgroundColor: paperDeep,
+          border: `1px solid ${rule}`,
           "& .RaDatagrid-headerCell": {
-            backgroundColor: surfaceRaised,
+            backgroundColor: card,
           },
           "& .RaDatagrid-rowCell": {
-            borderBottomColor: border,
+            borderBottomColor: rule,
           },
         },
       },
@@ -205,83 +301,66 @@ function shellOverrides() {
   } satisfies NonNullable<RaThemeOptions["components"]>;
 }
 
-export const adminLightTheme = deepmerge(bwLightTheme, {
-  palette: {
-    mode: "light",
-    primary: {
-      main: "#0e1a24",
-      light: "#5a656f",
-      dark: "#0a1219",
-      contrastText: "#f7f3ea",
+function buildAdminTheme(
+  base: RaThemeOptions,
+  tokens: AdminThemeTokens,
+): RaThemeOptions {
+  return deepmerge(base, {
+    palette: {
+      mode: tokens.mode,
+      primary: {
+        main: tokens.ink,
+        light: tokens.muted,
+        dark: tokens.ink,
+        contrastText: tokens.paper,
+      },
+      secondary: {
+        main: tokens.accent,
+        light: tokens.sage,
+        dark: tokens.accent,
+        contrastText: tokens.onAccent,
+      },
+      background: {
+        default: tokens.paper,
+        paper: tokens.card,
+      },
+      text: {
+        primary: tokens.ink,
+        secondary: tokens.muted,
+      },
+      divider: tokens.rule,
+      success: { main: tokens.accent, contrastText: tokens.onAccent },
+      error: { main: tokens.error },
+      warning: { main: tokens.warning },
+      info: { main: tokens.sage },
+      action: {
+        selected: rgba(tokens.accent, 0.12),
+        hover: rgba(tokens.ink, tokens.mode === "light" ? 0.04 : 0.06),
+      },
     },
-    secondary: {
-      main: "#4d7356",
-      light: "#8fb896",
-      dark: "#3d5c45",
-      contrastText: "#f7f3ea",
-    },
-    background: {
-      default: "#f7f3ea",
-      paper: "#faf7f0",
-    },
-    text: {
-      primary: "#0e1a24",
-      secondary: "#5a656f",
-    },
-    divider: "#d9d0c2",
-    success: { main: "#4d7356", contrastText: "#f7f3ea" },
-    error: { main: "#b42318" },
-    warning: { main: "#c97d4a" },
-    info: { main: "#5f7d5b" },
-    action: {
-      selected: "rgba(77, 115, 86, 0.12)",
-      hover: "rgba(14, 26, 36, 0.04)",
-    },
-  },
-  shape: { borderRadius: 0 },
-  typography: spstTypography,
-  components: shellOverrides(),
-  sidebar: { width: 248, closedWidth: 56 },
-}) as RaThemeOptions;
+    shape: { borderRadius: 0 },
+    typography: spstTypography,
+    components: shellOverrides(tokens),
+    sidebar: { width: 248, closedWidth: 56 },
+  }) as RaThemeOptions;
+}
 
-export const adminDarkTheme = deepmerge(bwDarkTheme, {
-  palette: {
-    mode: "dark",
-    primary: {
-      main: "#f0ebe3",
-      light: "#ffffff",
-      dark: "#c8c0b4",
-      contrastText: "#0e1a24",
-    },
-    secondary: {
-      main: "#8fb896",
-      light: "#b5d0ba",
-      dark: "#6f9d78",
-      contrastText: "#0e1a24",
-    },
-    background: {
-      default: "#0e1a24",
-      paper: "#162230",
-    },
-    text: {
-      primary: "#f0ebe3",
-      secondary: "#9aa8b5",
-    },
-    divider: "#2d3f52",
-    success: { main: "#8fb896", contrastText: "#0e1a24" },
-    error: { main: "#ff7a59" },
-    warning: { main: "#e08a5a" },
-    info: { main: "#9ab896" },
-    action: {
-      selected: "rgba(143, 184, 150, 0.14)",
-      hover: "rgba(240, 235, 227, 0.06)",
-    },
-  },
-  shape: { borderRadius: 0 },
-  typography: spstTypography,
-  components: shellOverrides(),
-  sidebar: { width: 248, closedWidth: 56 },
-}) as RaThemeOptions;
+export const adminLightTheme = buildAdminTheme(bwLightTheme, adminLightTokens);
+export const adminDarkTheme = buildAdminTheme(bwDarkTheme, adminDarkTokens);
+export const adminChristmasLightTheme = buildAdminTheme(
+  bwLightTheme,
+  adminChristmasLightTokens,
+);
+export const adminChristmasDarkTheme = buildAdminTheme(
+  bwDarkTheme,
+  adminChristmasDarkTokens,
+);
+
+export function resolveAdminThemes(festive: boolean) {
+  return festive
+    ? { light: adminChristmasLightTheme, dark: adminChristmasDarkTheme }
+    : { light: adminLightTheme, dark: adminDarkTheme };
+}
 
 /** @deprecated use adminLightTheme */
 export const adminTheme = adminLightTheme;

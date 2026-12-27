@@ -2,6 +2,7 @@
 export const BFF_ALLOWED_PREFIXES = [
   "health",
   "api/auth",
+  "api/site",
   "api/books",
   "api/authors",
   "api/categories",

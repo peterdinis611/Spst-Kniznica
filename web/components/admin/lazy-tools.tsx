@@ -111,6 +111,11 @@ export const LazyAuthSettingsPage = lazy(() =>
     default: m.AuthSettingsPage,
   })),
 );
+export const LazyAppearanceToolsPage = lazy(() =>
+  import("@/components/admin/tools/AppearanceToolsPage").then((m) => ({
+    default: m.AppearanceToolsPage,
+  })),
+);
 export const LazyWaitlistToolsPage = lazy(() =>
   import("@/components/admin/tools/WaitlistToolsPage").then((m) => ({
     default: m.WaitlistToolsPage,

@@ -1,14 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
+import { FestiveAppearanceProvider } from "@/components/theme/festive-appearance";
 import { FestiveSeason } from "@/components/theme/festive-season";
-
-vi.mock("@/lib/theme/festive", () => ({
-  isFestiveSeason: vi.fn(),
-}));
-
-import { isFestiveSeason } from "@/lib/theme/festive";
 
 describe("FestiveSeason", () => {
   let container: HTMLDivElement;
@@ -26,21 +21,23 @@ describe("FestiveSeason", () => {
     root = null;
     container?.remove();
     document.documentElement.classList.remove("christmas");
-    vi.mocked(isFestiveSeason).mockReset();
   });
 
-  function mount() {
+  function mount(enabled: boolean) {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
     act(() => {
-      root!.render(<FestiveSeason />);
+      root!.render(
+        <FestiveAppearanceProvider initialEnabled={enabled}>
+          <FestiveSeason />
+        </FestiveAppearanceProvider>,
+      );
     });
   }
 
-  it("adds christmas class when season is active and clears on unmount", () => {
-    vi.mocked(isFestiveSeason).mockReturnValue(true);
-    mount();
+  it("adds christmas class when admin enabled the theme and clears on unmount", () => {
+    mount(true);
     expect(document.documentElement.classList.contains("christmas")).toBe(true);
     act(() => {
       root!.unmount();
@@ -49,9 +46,8 @@ describe("FestiveSeason", () => {
     expect(document.documentElement.classList.contains("christmas")).toBe(false);
   });
 
-  it("does not add christmas class out of season", () => {
-    vi.mocked(isFestiveSeason).mockReturnValue(false);
-    mount();
+  it("keeps the default theme when christmas is off", () => {
+    mount(false);
     expect(document.documentElement.classList.contains("christmas")).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { ArrowRight } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import type { BookingStatusCode, DeskBooking } from "@/lib/bookings";
 import {
@@ -34,13 +35,15 @@ function isOpenStatus(status: number): boolean {
 }
 
 export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) {
+  const hydrated = useHydrated();
   const { ready, entraEnabled, getAccessToken } = useAuth();
+  const authReady = hydrated && ready;
   const ability = useAbility();
   const search = useAction(searchBookingsAction);
 
   const loadOpenTickets = useEffectEvent(async () => {
     if (initialItems) return;
-    if (!ready || !ability.can("access", "BookingsPage")) return;
+    if (!authReady || !ability.can("access", "BookingsPage")) return;
     try {
       const accessToken = await resolveActionAccessToken({
         entraEnabled,
@@ -60,9 +63,9 @@ export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload on auth/title/seed change; Effect Event sees latest ability/token helpers
   useEffect(() => {
     void loadOpenTickets();
-  }, [ready, bookId, entraEnabled, initialItems]);
+  }, [authReady, bookId, entraEnabled, initialItems]);
 
-  if (!ready || !ability.can("access", "BookingsPage")) {
+  if (!authReady || !ability.can("access", "BookingsPage")) {
     return null;
   }
 

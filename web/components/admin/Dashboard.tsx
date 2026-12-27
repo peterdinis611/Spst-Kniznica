@@ -62,6 +62,7 @@ const TOOL_LINKS = [
   { to: "/tools/account", label: "Účet" },
   { to: "/tools/waitlist", label: "Čakací zoznam" },
   { to: "/tools/loan-policy", label: "Pravidlá výpožičiek" },
+  { to: "/tools/appearance", label: "Vzhľad webu", adminOnly: true },
   { to: "/tools/auth-settings", label: "Prihlasovanie", adminOnly: true },
 ] as const;
 

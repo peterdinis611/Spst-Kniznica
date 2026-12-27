@@ -1,6 +1,7 @@
 "use client";
 
-import { RouteError } from "@/components/routing/RouteError";
+import { AppCrashPanel } from "@/components/routing/AppCrashPanel";
+import "./globals.css";
 
 export default function GlobalError({
   error,
@@ -12,11 +13,11 @@ export default function GlobalError({
   return (
     <html lang="sk">
       <body className="min-h-dvh bg-paper text-ink antialiased">
-        <RouteError
+        <AppCrashPanel
           error={error}
-          reset={reset}
           title="Kritická chyba"
           description="Aplikáciu sa nepodarilo obnoviť. Skús to znova; ak problém pretrváva, obnov stránku."
+          onRetry={reset}
         />
       </body>
     </html>

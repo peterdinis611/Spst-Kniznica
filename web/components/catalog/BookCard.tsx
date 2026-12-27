@@ -1,7 +1,6 @@
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { FlatCover } from "@/components/landing/FlatCover";
-import { AnimationDelayedArticle } from "@/components/styled/primitives";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -19,10 +18,9 @@ import type { CatalogBook } from "@/lib/catalog";
 
 type BookCardProps = {
   book: CatalogBook;
-  index?: number;
 };
 
-export function BookCard({ book, index = 0 }: BookCardProps) {
+export function BookCard({ book }: BookCardProps) {
   const ratio = book.totalCopies
     ? book.availableCopies / book.totalCopies
     : 0;
@@ -44,10 +42,7 @@ export function BookCard({ book, index = 0 }: BookCardProps) {
       : `${book.availableCopies} z ${book.totalCopies} exemplárov je voľných`;
 
   return (
-    <AnimationDelayedArticle
-      className="reveal h-full"
-      $delay={`${(index % 8) * 0.04}s`}
-    >
+    <article className="h-full">
       <Card
         size="sm"
         className="relative h-full gap-0 rounded-none bg-paper-deep/40 py-0 ring-rule transition duration-300 hover:-translate-y-1 hover:ring-ink/40 dark:bg-paper-deep/20 dark:ring-white/10 dark:hover:ring-white/25"
@@ -114,6 +109,6 @@ export function BookCard({ book, index = 0 }: BookCardProps) {
           </Tooltip>
         </div>
       </Card>
-    </AnimationDelayedArticle>
+    </article>
   );
 }

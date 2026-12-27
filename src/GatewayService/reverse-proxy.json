@@ -621,6 +621,14 @@
           "Path": "/api/admin/analytics"
         }
       },
+      "site-appearance": {
+        "ClusterId": "admin",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/site/appearance",
+          "Methods": [ "GET" ]
+        }
+      },
       "admin-api": {
         "ClusterId": "admin",
         "AuthorizationPolicy": "AdminOnly",

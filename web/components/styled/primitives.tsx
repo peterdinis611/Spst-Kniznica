@@ -53,29 +53,25 @@ export const RuleDotGrid = styled.div`
   background-size: 22px 22px;
 `;
 
-export const VirtualList = styled.ul<{ $height: number }>`
-  height: ${(p) => p.$height}px;
-`;
+export const VirtualList = styled.ul.attrs<{ $height: number }>((p) => ({
+  style: { height: `${p.$height}px` },
+}))``;
 
-export const VirtualOrderedList = styled.ol<{ $height: number }>`
-  height: ${(p) => p.$height}px;
-`;
+export const VirtualOrderedList = styled.ol.attrs<{ $height: number }>((p) => ({
+  style: { height: `${p.$height}px` },
+}))``;
 
-export const VirtualRow = styled.li<{
+export const VirtualRow = styled.li.attrs<{
   $start: number;
   $widthPct?: number;
   $leftPct?: number;
-}>`
-  transform: translateY(${(p) => p.$start}px);
-  ${(p) =>
-    p.$widthPct != null
-      ? `width: ${p.$widthPct}%;`
-      : ""}
-  ${(p) =>
-    p.$leftPct != null
-      ? `left: ${p.$leftPct}%;`
-      : ""}
-`;
+}>((p) => ({
+  style: {
+    transform: `translateY(${p.$start}px)`,
+    ...(p.$widthPct != null ? { width: `${p.$widthPct}%` } : {}),
+    ...(p.$leftPct != null ? { left: `${p.$leftPct}%` } : {}),
+  },
+}))``;
 
 export const ShadeOverlay = styled.span`
   background-image: linear-gradient(

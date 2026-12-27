@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Data;
 
 namespace AdminService.Data;
 
@@ -82,5 +83,22 @@ public static class AdminSchema
         await db.Database.ExecuteSqlRawAsync(
             """CREATE INDEX IF NOT EXISTS "IX_FrontendAnalyticsEvents_Path" ON "FrontendAnalyticsEvents" ("Path");""",
             cancellationToken);
+
+        var appearanceSql = SqliteGuidNormalize.IsNpgsql(db)
+            ? """
+            CREATE TABLE IF NOT EXISTS "SiteAppearances" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_SiteAppearances" PRIMARY KEY,
+                "ChristmasThemeEnabled" BOOLEAN NOT NULL DEFAULT FALSE,
+                "UpdatedAt" TIMESTAMPTZ NULL
+            );
+            """
+            : """
+            CREATE TABLE IF NOT EXISTS "SiteAppearances" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_SiteAppearances" PRIMARY KEY,
+                "ChristmasThemeEnabled" INTEGER NOT NULL DEFAULT 0,
+                "UpdatedAt" TEXT NULL
+            );
+            """;
+        await db.Database.ExecuteSqlRawAsync(appearanceSql, cancellationToken);
     }
 }

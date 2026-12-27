@@ -29,6 +29,7 @@ import NotificationImportantIcon from "@mui/icons-material/NotificationImportant
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import InsightsIcon from "@mui/icons-material/Insights";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
+import AcUnitIcon from "@mui/icons-material/AcUnit";
 import { hasAdminRole } from "@/lib/admin/roles";
 
 export function AdminMenu() {
@@ -150,6 +151,13 @@ export function AdminMenu() {
           to="/tools/retention"
           primaryText="Retencia"
           leftIcon={<DeleteSweepIcon />}
+        />
+      ) : null}
+      {isAdmin ? (
+        <Menu.Item
+          to="/tools/appearance"
+          primaryText="Vzhľad webu"
+          leftIcon={<AcUnitIcon />}
         />
       ) : null}
       <Menu.Item

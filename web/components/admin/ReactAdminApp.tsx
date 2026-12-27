@@ -13,7 +13,10 @@ import { adminAuthProvider } from "@/lib/admin/auth-provider";
 import { adminDataProvider } from "@/lib/admin/data-provider";
 import { adminI18nProvider } from "@/lib/admin/i18n";
 import { hasAdminRole } from "@/lib/admin/roles";
-import { adminDarkTheme, adminLightTheme } from "@/lib/admin/theme";
+import { resolveAdminThemes } from "@/lib/admin/theme";
+import { adminRouterProvider } from "@/lib/admin/router-provider";
+import { useFestiveAppearance } from "@/components/theme/festive-appearance";
+import { AdminError } from "@/components/admin/AdminError";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminLoginPage } from "@/components/admin/AdminLoginPage";
 import { AdminRaDashboard } from "@/components/admin/Dashboard";
@@ -50,6 +53,7 @@ import {
   LazyAccountPage,
   LazyAlertsToolsPage,
   LazyAnalyticsToolsPage,
+  LazyAppearanceToolsPage,
   LazyAuthSettingsPage,
   LazyBarcodeToolsPage,
   LazyBookExistenceLookupPage,
@@ -86,17 +90,21 @@ function tool(element: ReactNode) {
 }
 
 export default function ReactAdminApp() {
+  const { christmasThemeEnabled } = useFestiveAppearance();
+  const themes = resolveAdminThemes(christmasThemeEnabled);
   return (
     <Admin
       dataProvider={adminDataProvider}
       authProvider={adminAuthProvider}
       i18nProvider={adminI18nProvider}
       dashboard={AdminRaDashboard}
-      theme={adminLightTheme}
-      darkTheme={adminDarkTheme}
+      theme={themes.light}
+      darkTheme={themes.dark}
       defaultTheme="light"
       layout={AdminLayout}
       loginPage={AdminLoginPage}
+      error={AdminError}
+      routerProvider={adminRouterProvider}
       requireAuth
       title="SPST správa"
     >
@@ -267,6 +275,12 @@ export default function ReactAdminApp() {
             />
             <Route path="/tools/links" element={tool(<LazyLinksToolsPage />)} />
             <Route path="/tools/account" element={tool(<LazyAccountPage />)} />
+            {hasAdminRole(permissions) ? (
+              <Route
+                path="/tools/appearance"
+                element={tool(<LazyAppearanceToolsPage />)}
+              />
+            ) : null}
             <Route
               path="/tools/auth-settings"
               element={tool(<LazyAuthSettingsPage />)}

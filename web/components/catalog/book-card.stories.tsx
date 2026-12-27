@@ -50,7 +50,6 @@ const meta = {
   tags: ["autodocs"],
   args: {
     book: sampleBook,
-    index: 0,
   },
 } satisfies Meta<typeof BookCard>;
 
@@ -82,9 +81,9 @@ export const Unavailable: Story = {
 export const Grid: Story = {
   render: () => (
     <div className="grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
-      <BookCard book={sampleBook} index={0} />
-      <BookCard book={lowStock} index={1} />
-      <BookCard book={unavailable} index={2} />
+      <BookCard book={sampleBook} />
+      <BookCard book={lowStock} />
+      <BookCard book={unavailable} />
     </div>
   ),
 };

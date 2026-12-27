@@ -9,6 +9,7 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
     public DbSet<AlertNotifyState> AlertNotifyStates => Set<AlertNotifyState>();
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<FrontendAnalyticsEvent> FrontendAnalyticsEvents => Set<FrontendAnalyticsEvent>();
+    public DbSet<SiteAppearance> SiteAppearances => Set<SiteAppearance>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,6 +77,11 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             entity.HasIndex(x => x.OccurredAt);
             entity.HasIndex(x => x.Kind);
             entity.HasIndex(x => x.Path);
+        });
+
+        modelBuilder.Entity<SiteAppearance>(entity =>
+        {
+            entity.HasKey(x => x.Id);
         });
     }
 }

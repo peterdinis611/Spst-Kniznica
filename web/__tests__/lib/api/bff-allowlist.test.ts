@@ -22,6 +22,7 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/bookings/reports/summary")).toBe(true);
     expect(isBffAllowedPath("api/bookings/history/class")).toBe(true);
     expect(isBffAllowedPath("api/admin/alerts")).toBe(true);
+    expect(isBffAllowedPath("api/site/appearance")).toBe(true);
     expect(isBffAllowedPath("api/logs/purge")).toBe(true);
     expect(isBffAllowedPath("api/emails/purge")).toBe(true);
     expect(isBffAllowedPath("api/admin/audit-logs/purge")).toBe(true);
@@ -89,6 +90,7 @@ describe("isBffStaffOnlyPath", () => {
     expect(isBffStaffOnlyPath("api/books/summaries")).toBe(false);
     expect(isBffStaffOnlyPath("api/books")).toBe(false);
     expect(isBffStaffOnlyPath("api/auth/me")).toBe(false);
+    expect(isBffStaffOnlyPath("api/site/appearance")).toBe(false);
     expect(isBffStaffOnlyPath("api/administrator")).toBe(false);
     expect(isBffStaffOnlyPath("api/relations/categories/11111111-1111-1111-1111-111111111111")).toBe(false);
   });

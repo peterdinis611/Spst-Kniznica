@@ -12,8 +12,10 @@ import { FrontendAnalytics } from "@/components/ops/FrontendAnalytics";
 import { NavigationProgress } from "@/components/routing/NavigationProgress";
 import { ScrollToTopLazy } from "@/components/scroll-to-top-lazy";
 import { StyledComponentsRegistry } from "@/components/styled/registry";
+import { FestiveAppearanceProvider } from "@/components/theme/festive-appearance";
 import { FestiveSeason } from "@/components/theme/festive-season";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { getCachedSiteAppearance } from "@/lib/theme/appearance";
 import { SileoToaster } from "@/components/toast/SileoToaster";
 import { libraryJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
 import { absoluteUrl, getSiteUrl, siteConfig } from "@/lib/site";
@@ -125,11 +127,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const appearance = await getCachedSiteAppearance();
+  const christmasThemeEnabled = appearance.christmasThemeEnabled;
+
   return (
     <html
       lang={siteConfig.language}
@@ -139,6 +144,7 @@ export default function RootLayout({
         display.variable,
         body.variable,
         mono.variable,
+        christmasThemeEnabled && "christmas",
       )}
     >
       <body
@@ -157,17 +163,21 @@ export default function RootLayout({
             >
               <AuthProvider>
                 <AbilityProvider>
-                  <LiveAnnouncerProvider>
-                    <NavigationProgress />
-                    <Suspense fallback={null}>
-                      <FrontendAnalytics />
-                    </Suspense>
-                    <ServerStatusBanner />
-                    {children}
-                    <FestiveSeason />
-                    <ScrollToTopLazy />
-                    <SileoToaster />
-                  </LiveAnnouncerProvider>
+                  <FestiveAppearanceProvider
+                    initialEnabled={christmasThemeEnabled}
+                  >
+                    <LiveAnnouncerProvider>
+                      <NavigationProgress />
+                      <Suspense fallback={null}>
+                        <FrontendAnalytics />
+                      </Suspense>
+                      <ServerStatusBanner />
+                      {children}
+                      <FestiveSeason />
+                      <ScrollToTopLazy />
+                      <SileoToaster />
+                    </LiveAnnouncerProvider>
+                  </FestiveAppearanceProvider>
                 </AbilityProvider>
               </AuthProvider>
             </ThemeProvider>

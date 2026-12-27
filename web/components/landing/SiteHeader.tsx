@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, KeyRound, LogIn, Menu, Sparkles, X } from "@/components/icons";
@@ -8,6 +8,7 @@ import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthNavCluster } from "@/components/auth/AuthNavCluster";
 import { BrandLogo } from "@/components/brand-logo";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { AppTourTrigger } from "@/components/onboarding/AppTourTrigger";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -137,12 +138,17 @@ const links = [
   },
 ] as const;
 
+function isAuthGatedLink(href: string) {
+  return href === "/bookings" || href === "/library";
+}
+
 function DesktopNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const ability = useAbility();
+  const hydrated = useHydrated();
   const visibleLinks = links.filter((link) => {
-    if (link.href === "/bookings" || link.href === "/library") {
-      return ability.can("access", "BookingsPage");
+    if (isAuthGatedLink(link.href)) {
+      return hydrated && ability.can("access", "BookingsPage");
     }
     return true;
   });
@@ -175,9 +181,10 @@ function DesktopNav({ className }: { className?: string }) {
 function MobileNav({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
   const ability = useAbility();
+  const hydrated = useHydrated();
   const visibleLinks = links.filter((link) => {
-    if (link.href === "/bookings" || link.href === "/library") {
-      return ability.can("access", "BookingsPage");
+    if (isAuthGatedLink(link.href)) {
+      return hydrated && ability.can("access", "BookingsPage");
     }
     return true;
   });
@@ -255,8 +262,9 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   const { ready, user, account } = useAuth();
-  const authenticated = Boolean(ready && user?.isAuthenticated);
+  const authenticated = Boolean(hydrated && ready && user?.isAuthenticated);
   const displayName = resolveUserDisplayName(user, account);
 
   return (
@@ -265,19 +273,7 @@ export function SiteHeader() {
         <BrandLogo />
       </BrandSlot>
 
-      <Suspense
-        fallback={
-          <DesktopNavSlot as="nav" aria-hidden>
-            {links.map((link) => (
-              <span key={link.href} className="shrink-0 text-sm text-ink/50">
-                {link.label}
-              </span>
-            ))}
-          </DesktopNavSlot>
-        }
-      >
-        <DesktopNavSlot as={DesktopNav} />
-      </Suspense>
+      <DesktopNavSlot as={DesktopNav} />
 
       <ActionsCluster>
         <AppTourTrigger />
@@ -338,9 +334,7 @@ export function SiteHeader() {
             </SheetHeader>
 
             <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <Suspense fallback={null}>
-                <MobileNav onNavigate={() => setOpen(false)} />
-              </Suspense>
+              <MobileNav onNavigate={() => setOpen(false)} />
 
               <div className="mt-auto space-y-2.5 border-t border-rule p-4 sm:p-5">
                 {authenticated ? (

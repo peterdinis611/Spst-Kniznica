@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { serializeJsonLd } from "@/lib/seo/serialize-json-ld";
+import {
+  serializeJsonLd,
+  toSafariSafeJsonLd,
+} from "@/lib/seo/serialize-json-ld";
 
 describe("serializeJsonLd", () => {
   it("escapes script-breakout characters", () => {
@@ -24,5 +27,42 @@ describe("serializeJsonLd", () => {
     expect(html).toContain("\\u2028");
     expect(html).toContain("\\u2029");
     expect(JSON.parse(html)).toEqual(payload);
+  });
+
+  it("wraps a top-level JSON-LD array as a Safari-safe @graph object", () => {
+    const html = serializeJsonLd([
+      {
+        "@context": "https://schema.org",
+        "@type": "Library",
+        name: "SPST",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "SPST",
+      },
+    ]);
+
+    const parsed = JSON.parse(html) as {
+      "@context": string;
+      "@graph": Array<Record<string, unknown>>;
+    };
+
+    expect(Array.isArray(parsed)).toBe(false);
+    expect(parsed["@context"]).toBe("https://schema.org");
+    expect(parsed["@graph"]).toEqual([
+      { "@type": "Library", name: "SPST" },
+      { "@type": "WebSite", name: "SPST" },
+    ]);
+  });
+});
+
+describe("toSafariSafeJsonLd", () => {
+  it("leaves a single JSON-LD object unchanged", () => {
+    const payload = {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+    };
+    expect(toSafariSafeJsonLd(payload)).toBe(payload);
   });
 });

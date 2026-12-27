@@ -4,7 +4,10 @@ import Link from "next/link";
 import { LogIn } from "@/components/icons";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveUserDisplayName } from "@/lib/auth/display-name";
+
+const authClusterClassName = "inline-flex items-center gap-1.5 sm:gap-2";
 
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -15,12 +18,13 @@ function initialsFrom(name: string): string {
 }
 
 export function AuthNavCluster() {
+  const hydrated = useHydrated();
   const { ready, user, account } = useAuth();
   const displayName = resolveUserDisplayName(user, account);
 
-  if (!ready) {
+  if (!hydrated || !ready) {
     return (
-      <span data-tour="auth" className="inline-flex items-center">
+      <span data-tour="auth" className={authClusterClassName}>
         <Button
           size="icon"
           variant="outline"
@@ -43,7 +47,7 @@ export function AuthNavCluster() {
     const initials = initialsFrom(displayName || user.email || "?");
 
     return (
-      <span data-tour="auth" className="inline-flex items-center gap-1.5 sm:gap-2">
+      <span data-tour="auth" className={authClusterClassName}>
         {user.isStaff ? (
           <Button
             size="sm"
@@ -76,7 +80,7 @@ export function AuthNavCluster() {
   }
 
   return (
-    <span data-tour="auth" className="inline-flex items-center gap-1.5 sm:gap-2">
+    <span data-tour="auth" className={authClusterClassName}>
       <Button
         size="sm"
         className="hidden h-10 rounded-full bg-accent px-4 text-accent-foreground hover:bg-accent-deep sm:inline-flex"

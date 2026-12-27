@@ -6,6 +6,8 @@ import {
 } from "@/lib/api/catalog-cache";
 import { resolveGatewayBase } from "@/lib/auth/gateway-base";
 import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
+import { revalidateTag } from "next/cache";
+import { SITE_APPEARANCE_CACHE_TAG } from "@/lib/theme/appearance";
 import { SESSION_COOKIE } from "@/lib/auth/session-constants";
 import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
@@ -167,6 +169,13 @@ async function proxy(request: Request, pathParts: string[]) {
     const upstream = await fetch(target, init);
     if (isMutation && upstream.ok) {
       expireCatalogAfterMutation(path, method);
+      if (path.replace(/^\/+/, "").toLowerCase() === "api/admin/appearance") {
+        try {
+          revalidateTag(SITE_APPEARANCE_CACHE_TAG, { expire: 0 });
+        } catch {
+          /* Cache invalidation must not fail the write. */
+        }
+      }
     }
     const body = await upstream.arrayBuffer();
     const responseHeaders = new Headers();
