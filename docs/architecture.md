@@ -79,7 +79,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 
 ## Frontend (Next.js)
 
-- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`, `/nahlasit-chybu`), `/admin`, `/login`, status pages  
+- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`, `/report-issue`), `/admin`, `/login`, status pages  
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** sealed `spst_sid` / `__Host-spst_sid` HttpOnly; BFF berie len cookie (žiadny browser `Authorization`). Staff cesty vyžadujú `isStaff`.  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  
@@ -145,7 +145,7 @@ In-app: `GET /api/bookings/notifications/mine`. Kalendár čitateľa: `GET /api/
 Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.  
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
 AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → `POST /api/internal/admin/client-errors` (interný kľúč).  
-Používateľ môže vytvoriť tiket na `/nahlasit-chybu` (`POST /api/ops/support-tickets` → `POST /api/internal/admin/tickets`); Admin uloží hlásenie a pošle e-mail `support-ticket` na `Alerts:NotifyEmails`. Staff: `GET/PATCH /api/admin/tickets`.  
+Používateľ môže vytvoriť tiket na `/report-issue` (`POST /api/ops/support-tickets` → `POST /api/internal/admin/tickets`); Admin uloží hlásenie a pošle e-mail `support-ticket` na `Alerts:NotifyEmails`. Staff: `GET/PATCH /api/admin/tickets`. Zápis ide cez EF parametre (žiadne skladané SQL). Polia sa ukladajú ako plain text, HTML entity a značky sa odstránia, cesta musí byť relatívna, e-mail HTML tokeny sa escapujú.  
 Vlastná analytika webu: prehliadač posiela zobrazenia, vyhľadávania a detaily kníh na `POST /api/ops/analytics` → `POST /api/internal/admin/analytics`. Ukladá sa cesta, dopyt a denný hash návštevníka; IP sa neukladá. Admin a `/api` sa nesledujú. Staff: `GET /api/admin/analytics`.  
 Admin UI: `/admin#/tools/alerts`, tikety `/tools/tickets`, analytika `/tools/analytics`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 

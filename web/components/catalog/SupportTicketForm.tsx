@@ -12,7 +12,11 @@ import {
 } from "@/components/security/TurnstileWidget";
 import { RuleDotGrid } from "@/components/styled/primitives";
 import type { SupportTicketKind } from "@/lib/ops/support-ticket";
-import { SUPPORT_TICKET_KINDS } from "@/lib/ops/support-ticket";
+import {
+  isSupportTicketCode,
+  safeRelativePath,
+  SUPPORT_TICKET_KINDS,
+} from "@/lib/ops/support-ticket";
 import { cn } from "@/lib/utils";
 
 const KIND_COPY: Record<
@@ -26,11 +30,13 @@ const KIND_COPY: Record<
 };
 
 const fieldClass =
-  "w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-accent dark:border-white/15 dark:bg-paper-deep";
+  "w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-accent dark:bg-paper-deep";
 
 type TicketFormState = {
   error: string | null;
   code: string | null;
+  kind: SupportTicketKind | null;
+  pagePath: string | null;
 };
 
 function TicketSubmitButton({ disabled }: { disabled: boolean }) {
@@ -39,12 +45,12 @@ function TicketSubmitButton({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled || pending}
-      className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5 disabled:opacity-60 dark:border-white/35 dark:bg-surface-2 sm:w-auto"
+      className="split-cta group w-full border border-ink bg-paper text-ink transition hover:-translate-y-0.5 disabled:opacity-60 sm:w-auto"
     >
       <span className="flex items-center px-6 py-3.5 text-sm font-semibold tracking-wide">
         {pending ? "Odosielam…" : "Odoslať tiket"}
       </span>
-      <span className="flex items-center justify-center bg-[#0e1a24] px-4 text-[#f7f3ea] transition group-hover:bg-accent group-hover:text-accent-foreground dark:bg-[#f0ebe3] dark:text-[#0e1a24]">
+      <span className="flex items-center justify-center bg-ink px-4 text-paper transition group-hover:bg-accent group-hover:text-accent-foreground">
         <ArrowRight className="size-4" strokeWidth={2.2} aria-hidden />
       </span>
     </button>
@@ -54,7 +60,7 @@ function TicketSubmitButton({ disabled }: { disabled: boolean }) {
 export function SupportTicketForm() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const from = searchParams.get("from")?.trim() ?? "";
+  const from = safeRelativePath(searchParams.get("from") ?? "") ?? "";
   const turnstileRequired = isTurnstileConfigured();
 
   const [kind, setKind] = useState<SupportTicketKind>("bug");
@@ -85,12 +91,13 @@ export function SupportTicketForm() {
   const [state, submitTicket] = useActionState(
     async (_prev: TicketFormState, formData: FormData): Promise<TicketFormState> => {
       try {
-        const nextPath = String(formData.get("pagePath") ?? pagePath);
+        const nextPath = safeRelativePath(String(formData.get("pagePath") ?? pagePath)) ?? "";
+        const nextKind = String(formData.get("kind") ?? kind);
         const response = await fetch("/api/ops/support-tickets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            kind: String(formData.get("kind") ?? kind),
+            kind: nextKind,
             subject: String(formData.get("subject") ?? subject),
             message: String(formData.get("message") ?? message),
             pagePath: nextPath,
@@ -109,22 +116,33 @@ export function SupportTicketForm() {
           return {
             error: data.detail || "Hlásenie sa nepodarilo odoslať.",
             code: null,
+            kind: null,
+            pagePath: null,
           };
         }
-        return { error: null, code: data.code || "T-OK" };
+        return {
+          error: null,
+          code: isSupportTicketCode(data.code) ? data.code : "T-OK",
+          kind: SUPPORT_TICKET_KINDS.includes(nextKind as SupportTicketKind)
+            ? (nextKind as SupportTicketKind)
+            : kind,
+          pagePath: nextPath || null,
+        };
       } catch {
         return {
           error: "Sieť neodpovedá. Skús to znova o chvíľu.",
           code: null,
+          kind: null,
+          pagePath: null,
         };
       }
     },
-    { error: null, code: null },
+    { error: null, code: null, kind: null, pagePath: null },
   );
 
   if (state.code) {
     return (
-      <section className="relative overflow-hidden border border-rule bg-card/60 px-5 py-10 dark:border-white/12 dark:bg-surface-3/40 sm:px-8">
+      <section className="relative overflow-hidden border border-rule bg-card px-5 py-10 sm:px-8">
         <p className="font-mono text-[11px] tracking-[0.22em] text-sage uppercase">
           Tiket prijatý
         </p>
@@ -137,6 +155,30 @@ export function SupportTicketForm() {
           uložili a adminovi sme poslali e-mail; ak treba, ozveme sa na uvedenú
           adresu.
         </p>
+        <dl className="mt-6 grid max-w-lg gap-3 border-t border-rule pt-5 text-sm sm:grid-cols-2">
+          {state.kind ? (
+            <div>
+              <dt className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                Typ
+              </dt>
+              <dd className="mt-1 text-ink">{KIND_COPY[state.kind].label}</dd>
+            </div>
+          ) : null}
+          {state.pagePath ? (
+            <div>
+              <dt className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                Stránka
+              </dt>
+              <dd className="mt-1 font-mono text-xs text-ink">{state.pagePath}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              Stav
+            </dt>
+            <dd className="mt-1 text-ink">Otvorený · čaká na personál</dd>
+          </div>
+        </dl>
         <Link
           href="/books"
           className="mt-8 inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-semibold text-paper transition hover:bg-accent hover:text-accent-foreground"
@@ -162,7 +204,7 @@ export function SupportTicketForm() {
           Ak sa katalóg, výpožička alebo prihlásenie správa zvláštne, napíš čo
           sa stalo. Tiket uložíme a adminovi pošleme e-mail.
         </p>
-        <ol className="mt-8 space-y-3 border-t border-rule pt-6 text-sm dark:border-white/10">
+        <ol className="mt-8 space-y-3 border-t border-rule pt-6 text-sm">
           <li className="flex gap-3">
             <span className="font-mono text-[11px] text-sage">01</span>
             <span>Popíš, čo si robil a čo sa pokazilo.</span>
@@ -180,7 +222,7 @@ export function SupportTicketForm() {
 
       <form
         action={submitTicket}
-        className="relative border border-rule bg-paper p-5 shadow-[0_28px_70px_-52px_rgba(14,26,36,0.45)] dark:border-white/12 dark:bg-paper-deep/70 sm:p-7"
+        className="relative border border-rule bg-paper p-5 shadow-[0_28px_70px_-52px_rgba(14,26,36,0.45)] dark:bg-paper-deep sm:p-7"
       >
         <RuleDotGrid className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.1]" />
         <div className="relative space-y-5">
@@ -188,7 +230,7 @@ export function SupportTicketForm() {
             <legend className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
               Typ hlásenia
             </legend>
-            <div className="mt-3 divide-y divide-rule border border-rule dark:divide-white/10 dark:border-white/12">
+            <div className="mt-3 divide-y divide-rule border border-rule">
               {SUPPORT_TICKET_KINDS.map((value) => {
                 const active = kind === value;
                 return (
@@ -198,7 +240,7 @@ export function SupportTicketForm() {
                       "flex cursor-pointer items-start gap-3 px-3 py-3 transition",
                       active
                         ? "bg-accent text-accent-foreground"
-                        : "hover:bg-paper-deep/80 dark:hover:bg-white/5",
+                        : "hover:bg-paper-deep",
                     )}
                   >
                     <input

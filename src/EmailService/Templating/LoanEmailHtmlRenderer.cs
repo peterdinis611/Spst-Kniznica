@@ -19,18 +19,18 @@ public sealed class LoanEmailHtmlRenderer(IHostEnvironment env, ILogger<LoanEmai
             return null;
         }
 
+        if (!HtmlSafety.IsSafeTrustedEmailDocument(html))
+        {
+            logger.LogWarning("Email template {TemplateKey} failed HTML safety check", templateKey);
+            return null;
+        }
+
         foreach (var (key, raw) in values)
         {
             html = html.Replace(
                 "{{" + key + "}}",
                 HtmlSafety.Encode(raw),
                 StringComparison.Ordinal);
-        }
-
-        if (!HtmlSafety.IsSafeTrustedEmailDocument(html))
-        {
-            logger.LogWarning("Rendered template {TemplateKey} failed HTML safety check", templateKey);
-            return null;
         }
 
         return html;

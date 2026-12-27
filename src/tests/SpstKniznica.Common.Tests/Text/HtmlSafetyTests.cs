@@ -25,6 +25,38 @@ public class HtmlSafetyTests
         HtmlSafety.IsPlainText(value).Should().BeFalse();
     }
 
+    [Fact]
+    public void ToPlainText_strips_tags_entities_and_controls()
+    {
+        HtmlSafety.ToPlainText("  <b>Zlá signatúra</b>  ", 160)
+            .Should().Be("Zlá signatúra");
+        HtmlSafety.ToPlainText("&lt;script&gt;alert(1)&lt;/script&gt;Katalóg", 160)
+            .Should().Be("Katalóg");
+        HtmlSafety.ToPlainText("riadok\n<script>x</script>", 160, allowNewlines: true)
+            .Should().Be("riadok");
+        HtmlSafety.ToPlainText("a\0b\u202Ecd", 160).Should().Be("abcd");
+    }
+
+    [Theory]
+    [InlineData("/books")]
+    [InlineData("/books?q=data")]
+    [InlineData("/report-issue")]
+    public void SafeRelativePath_accepts_site_paths(string path)
+    {
+        HtmlSafety.SafeRelativePath(path).Should().Be(path);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("//evil.example/x")]
+    [InlineData("/\\evil")]
+    [InlineData("https://evil.example")]
+    [InlineData("/books?next=javascript:alert(1)")]
+    public void SafeRelativePath_rejects_unsafe_paths(string path)
+    {
+        HtmlSafety.SafeRelativePath(path).Should().BeNull();
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -93,6 +93,53 @@ public class SupportTicketServiceTests : IAsyncLifetime
         updated.ClosedAt.Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task CreateAsync_strips_xss_and_stores_sql_payload_as_text()
+    {
+        var created = await _sut.CreateAsync(new CreateSupportTicketRequest
+        {
+            Subject = "<script>alert(1)</script>Katalóg",
+            Message = "Popis &lt;img src=x onerror=alert(1)&gt; a dosť dlhý text.",
+            PagePath = "javascript:alert(1)",
+            ReporterName = "Jana",
+            ReporterEmail = "jana@spst.sk",
+        }, CancellationToken.None);
+
+        var stored = await _db.SupportTickets.SingleAsync(x => x.Id == created.Id);
+        stored.Subject.Should().Be("Katalóg");
+        stored.Message.Should().NotContain("<");
+        stored.Message.Should().NotContain("onerror");
+        stored.PagePath.Should().BeNull();
+
+        var listed = await _sut.ListAsync(null, CancellationToken.None);
+        listed.Items.Should().ContainSingle(x => x.Id == created.Id);
+        (await _db.SupportTickets.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CreateAsync_keeps_sql_injection_text_literal()
+    {
+        const string payload = "'; DROP TABLE SupportTickets;--";
+        await _sut.CreateAsync(new CreateSupportTicketRequest
+        {
+            Subject = payload,
+            Message = "Používateľ vložil SQL text do popisu hlásenia.",
+            ReporterName = "Jana",
+            ReporterEmail = "jana@spst.sk",
+        }, CancellationToken.None);
+
+        var stored = await _db.SupportTickets.SingleAsync();
+        stored.Subject.Should().Be(payload);
+        (await _db.SupportTickets.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ListAsync_rejects_unknown_status_filter()
+    {
+        var act = () => _sut.ListAsync("open' OR '1'='1", CancellationToken.None);
+        await act.Should().ThrowAsync<AppValidationException>();
+    }
+
     private sealed class FakeMailer : ISupportTicketMailer
     {
         public List<SupportTicket> Sent { get; } = [];

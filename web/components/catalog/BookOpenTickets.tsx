@@ -78,8 +78,8 @@ export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) 
   const canSeeNames = ability.can("manage", "BookingsDesk");
 
   return (
-    <section className="mt-8 max-w-xl border border-rule dark:border-white/10">
-      <div className="flex items-end justify-between gap-3 border-b border-rule px-4 py-3 dark:border-white/10">
+    <section className="mt-8 max-w-xl border border-rule">
+      <div className="flex items-end justify-between gap-3 border-b border-rule px-4 py-3">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">
             Otvorené lístky
@@ -101,7 +101,7 @@ export function BookOpenTickets({ bookId, initialItems }: BookOpenTicketsProps) 
           <ArrowRight className="size-3.5" aria-hidden />
         </Button>
       </div>
-      <ul className="divide-y divide-rule dark:divide-white/10">
+      <ul className="divide-y divide-rule">
         {items.map((item) => {
           const status = normalizeBookingStatus(item.status) as BookingStatusCode;
           return (

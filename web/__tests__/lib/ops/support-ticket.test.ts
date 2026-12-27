@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeSupportTicketPayload } from "@/lib/ops/support-ticket";
+import {
+  isSupportTicketCode,
+  safeRelativePath,
+  sanitizeSupportTicketPayload,
+  toPlainText,
+} from "@/lib/ops/support-ticket";
 
 describe("sanitizeSupportTicketPayload", () => {
   it("accepts a complete report and strips markup", () => {
@@ -14,10 +19,29 @@ describe("sanitizeSupportTicketPayload", () => {
 
     expect(payload).toMatchObject({
       kind: "catalog",
-      subject: "bZlá signatúra/b",
+      subject: "Zlá signatúra",
       reporterEmail: "jana@spst.sk",
       source: "web",
     });
+  });
+
+  it("drops encoded XSS and unsafe page paths", () => {
+    expect(toPlainText("&lt;script&gt;alert(1)&lt;/script&gt;Katalóg", 160)).toBe(
+      "Katalóg",
+    );
+    expect(safeRelativePath("javascript:alert(1)")).toBeUndefined();
+    expect(safeRelativePath("//evil.example")).toBeUndefined();
+    expect(safeRelativePath("/books?q=fyzika")).toBe("/books?q=fyzika");
+
+    const payload = sanitizeSupportTicketPayload({
+      subject: "<img src=x onerror=alert(1)>Chyba",
+      message: "Dosť dlhý popis problému s katalógom.",
+      pagePath: "javascript:alert(1)",
+      reporterName: "Jana",
+      reporterEmail: "jana@spst.sk",
+    });
+    expect(payload?.subject).toBe("Chyba");
+    expect(payload?.pagePath).toBeUndefined();
   });
 
   it("rejects honeypot, short copy, and invalid email", () => {
@@ -48,5 +72,10 @@ describe("sanitizeSupportTicketPayload", () => {
         reporterEmail: "nie-email",
       }),
     ).toBeNull();
+  });
+
+  it("accepts only generated ticket codes", () => {
+    expect(isSupportTicketCode("T-A1B2C3")).toBe(true);
+    expect(isSupportTicketCode("<img src=x onerror=alert(1)>")).toBe(false);
   });
 });

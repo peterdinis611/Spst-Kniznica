@@ -1,9 +1,11 @@
+using System.Net.Mail;
 using AdminService.Data;
 using AdminService.DTOs;
 using AdminService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Errors;
+using SpstKniznica.Common.Text;
 
 namespace AdminService.Services;
 
@@ -27,7 +29,7 @@ public sealed class SupportTicketService(
         CancellationToken cancellationToken)
     {
         var subject = RequirePlain(request.Subject, 160, "subject");
-        var message = RequirePlain(request.Message, 2000, "message");
+        var message = RequirePlain(request.Message, 2000, "message", allowNewlines: true);
         if (message.Length < 10)
         {
             throw AppValidationException.ForField("message", "Popis musí mať aspoň 10 znakov.");
@@ -47,10 +49,10 @@ public sealed class SupportTicketService(
             Kind = kind,
             Subject = subject,
             Message = message,
-            PagePath = Sanitize(request.PagePath, 240),
+            PagePath = HtmlSafety.SafeRelativePath(request.PagePath),
             ReporterName = reporterName,
             ReporterEmail = reporterEmail,
-            ReporterUserId = Sanitize(request.ReporterUserId, 80),
+            ReporterUserId = HtmlSafety.ToPlainText(request.ReporterUserId, 80),
             Source = source,
             Status = "open",
             NotifyStatus = "pending",
@@ -90,9 +92,14 @@ public sealed class SupportTicketService(
         CancellationToken cancellationToken)
     {
         var query = db.SupportTickets.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(status) && Statuses.Contains(status.Trim()))
+        if (!string.IsNullOrWhiteSpace(status))
         {
             var normalized = status.Trim().ToLowerInvariant();
+            if (!Statuses.Contains(normalized))
+            {
+                throw AppValidationException.ForField("status", "Neplatný stav tiketu.");
+            }
+
             query = query.Where(x => x.Status == normalized);
         }
 
@@ -151,7 +158,7 @@ public sealed class SupportTicketService(
 
         if (request.StaffNote is not null)
         {
-            ticket.StaffNote = Sanitize(request.StaffNote, 1000);
+            ticket.StaffNote = HtmlSafety.ToPlainText(request.StaffNote, 1000, allowNewlines: true);
         }
 
         ticket.UpdatedAt = DateTimeOffset.UtcNow;
@@ -160,7 +167,7 @@ public sealed class SupportTicketService(
     }
 
     public static string? Sanitize(string? value, int max)
-        => AdminClientErrorService.Sanitize(value, max);
+        => HtmlSafety.ToPlainText(value, max, allowNewlines: true);
 
     private async Task<string> NextCodeAsync(CancellationToken cancellationToken)
     {
@@ -188,9 +195,9 @@ public sealed class SupportTicketService(
         return value;
     }
 
-    private static string RequirePlain(string? value, int max, string field)
+    private static string RequirePlain(string? value, int max, string field, bool allowNewlines = false)
     {
-        var sanitized = Sanitize(value, max);
+        var sanitized = HtmlSafety.ToPlainText(value, max, allowNewlines);
         if (string.IsNullOrWhiteSpace(sanitized))
         {
             throw AppValidationException.ForField(field, $"{field} is required.");
@@ -201,13 +208,28 @@ public sealed class SupportTicketService(
 
     private static string RequireEmail(string? value)
     {
-        var email = Sanitize(value, 320)?.ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal) || email.StartsWith('@') || email.EndsWith('@'))
+        var email = HtmlSafety.ToPlainText(value, 320)?.ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
         {
             throw AppValidationException.ForField("reporterEmail", "Zadaj platný e-mail.");
         }
 
-        return email;
+        try
+        {
+            var parsed = new MailAddress(email);
+            if (!string.Equals(parsed.Address, email, StringComparison.OrdinalIgnoreCase) ||
+                parsed.Address.StartsWith('@') ||
+                !parsed.Address.Contains('.', StringComparison.Ordinal))
+            {
+                throw AppValidationException.ForField("reporterEmail", "Zadaj platný e-mail.");
+            }
+
+            return parsed.Address.ToLowerInvariant();
+        }
+        catch (FormatException)
+        {
+            throw AppValidationException.ForField("reporterEmail", "Zadaj platný e-mail.");
+        }
     }
 
     private static SupportTicketDto ToDto(SupportTicket ticket) => new()
@@ -215,17 +237,17 @@ public sealed class SupportTicketService(
         Id = ticket.Id,
         Code = ticket.Code,
         Kind = ticket.Kind,
-        Subject = ticket.Subject,
-        Message = ticket.Message,
-        PagePath = ticket.PagePath,
-        ReporterName = ticket.ReporterName,
-        ReporterEmail = ticket.ReporterEmail,
-        ReporterUserId = ticket.ReporterUserId,
+        Subject = HtmlSafety.ToPlainText(ticket.Subject, 160) ?? string.Empty,
+        Message = HtmlSafety.ToPlainText(ticket.Message, 2000, allowNewlines: true) ?? string.Empty,
+        PagePath = HtmlSafety.SafeRelativePath(ticket.PagePath),
+        ReporterName = HtmlSafety.ToPlainText(ticket.ReporterName, 120) ?? string.Empty,
+        ReporterEmail = HtmlSafety.ToPlainText(ticket.ReporterEmail, 320) ?? string.Empty,
+        ReporterUserId = HtmlSafety.ToPlainText(ticket.ReporterUserId, 80),
         Source = ticket.Source,
         Status = ticket.Status,
-        StaffNote = ticket.StaffNote,
+        StaffNote = HtmlSafety.ToPlainText(ticket.StaffNote, 1000, allowNewlines: true),
         NotifyStatus = ticket.NotifyStatus,
-        NotifyError = ticket.NotifyError,
+        NotifyError = HtmlSafety.ToPlainText(ticket.NotifyError, 500),
         CreatedAt = ticket.CreatedAt.ToString("O"),
         UpdatedAt = ticket.UpdatedAt?.ToString("O"),
         ClosedAt = ticket.ClosedAt?.ToString("O"),

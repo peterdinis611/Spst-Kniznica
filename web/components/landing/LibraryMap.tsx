@@ -73,7 +73,7 @@ export function LibraryMap({
       <iframe
         title={`Mapa školy: ${siteConfig.addressShort}`}
         src={data.osmEmbedUrl}
-        className="h-44 w-full border border-rule bg-paper-deep dark:border-white/10 sm:h-52"
+        className="h-44 w-full border border-rule bg-paper-deep sm:h-52"
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
       />

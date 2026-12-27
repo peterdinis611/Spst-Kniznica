@@ -295,7 +295,7 @@ export function HttpStatusPanel({
           >
             Ak problém ostáva,{" "}
             <Link
-              href="/nahlasit-chybu"
+              href="/report-issue"
               className="font-medium text-ink underline decoration-rule underline-offset-4 hover:text-sage"
             >
               nahlás chybu adminovi

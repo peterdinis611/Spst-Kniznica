@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using Ganss.Xss;
 
@@ -49,6 +50,106 @@ public static partial class HtmlSafety
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Decode entities, strip markup, and drop control / bidi characters.
+    /// Stored ticket fields stay plain text so HTML sinks cannot execute scripts.
+    /// </summary>
+    public static string? ToPlainText(string? value, int max, bool allowNewlines = false)
+    {
+        if (string.IsNullOrWhiteSpace(value) || max <= 0)
+        {
+            return null;
+        }
+
+        var decoded = value;
+        for (var i = 0; i < 3; i++)
+        {
+            var next = WebUtility.HtmlDecode(decoded);
+            if (string.Equals(next, decoded, StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            decoded = next;
+        }
+
+        var withoutScripts = ScriptOrStyleRegex().Replace(decoded, string.Empty);
+        var withoutTags = HtmlTagRegex().Replace(withoutScripts, string.Empty);
+        var buffer = new StringBuilder(withoutTags.Length);
+        foreach (var c in withoutTags)
+        {
+            if (c is '<' or '>' or '\0')
+            {
+                continue;
+            }
+
+            if (IsBidiOrFormat(c))
+            {
+                continue;
+            }
+
+            if (c is '\r')
+            {
+                continue;
+            }
+
+            if (c is '\n' or '\t')
+            {
+                buffer.Append(allowNewlines ? c : ' ');
+                continue;
+            }
+
+            if (c < 0x20)
+            {
+                continue;
+            }
+
+            buffer.Append(c);
+        }
+
+        var cleaned = allowNewlines
+            ? CollapseBlankLines(buffer.ToString()).Trim()
+            : CollapseSpaces(buffer.ToString()).Trim();
+        if (cleaned.Length == 0)
+        {
+            return null;
+        }
+
+        return cleaned.Length <= max ? cleaned : cleaned[..max];
+    }
+
+    /// <summary>
+    /// Same-origin relative path only. Blocks <c>javascript:</c>, protocol-relative,
+    /// and backslash tricks if a path is later used as a link.
+    /// </summary>
+    public static string? SafeRelativePath(string? value, int max = 240)
+    {
+        var path = ToPlainText(value, max, allowNewlines: false);
+        if (string.IsNullOrWhiteSpace(path) || path[0] != '/')
+        {
+            return null;
+        }
+
+        if (path.StartsWith("//", StringComparison.Ordinal) ||
+            path.Contains('\\', StringComparison.Ordinal) ||
+            path.Contains(':', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        foreach (var c in path)
+        {
+            if (char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '_' or '.' or '?' or '=' or '&' or '%' or '#')
+            {
+                continue;
+            }
+
+            return null;
+        }
+
+        return path;
     }
 
     /// <summary>
@@ -176,6 +277,17 @@ public static partial class HtmlSafety
     public static string Encode(string? value)
         => WebUtility.HtmlEncode(value ?? string.Empty);
 
+    private static bool IsBidiOrFormat(char c)
+        => c is '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F'
+            or '\u202A' or '\u202B' or '\u202C' or '\u202D' or '\u202E'
+            or '\u2066' or '\u2067' or '\u2068' or '\u2069' or '\uFEFF';
+
+    private static string CollapseSpaces(string value)
+        => SpaceRegex().Replace(value, " ");
+
+    private static string CollapseBlankLines(string value)
+        => BlankLineRegex().Replace(value.Replace('\t', ' '), "\n\n");
+
     private static HtmlSanitizer CreateEmailSanitizer()
     {
         var sanitizer = new HtmlSanitizer();
@@ -246,6 +358,18 @@ public static partial class HtmlSafety
         @"<script\b|</script\b|javascript:|data\s*:|vbscript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|<link\b|<meta\b|<base\b|<form\b|<input\b|<button\b|<textarea\b|<select\b|<style\b|</style\b|\bon\w+\s*=|expression\s*\(",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DangerousHtmlRegex();
+
+    [GeneratedRegex(@"<(script|style)\b[^>]*>[\s\S]*?</\1>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ScriptOrStyleRegex();
+
+    [GeneratedRegex(@"<[^>]*>", RegexOptions.CultureInvariant)]
+    private static partial Regex HtmlTagRegex();
+
+    [GeneratedRegex(@"[^\S\n]+", RegexOptions.CultureInvariant)]
+    private static partial Regex SpaceRegex();
+
+    [GeneratedRegex(@"\n{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex BlankLineRegex();
 
     [GeneratedRegex(
         @"<meta\b(?![^>]*\bhttp-equiv\s*=\s*[""']?refresh)[^>]*/?>",

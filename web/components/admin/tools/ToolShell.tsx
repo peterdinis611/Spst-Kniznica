@@ -17,7 +17,7 @@ export function ToolShell({
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6 p-4 md:p-8">
       <Title title={title} />
-      <header className="border-b border-rule pb-5 dark:border-white/10">
+      <header className="border-b border-rule pb-5">
         <p className="font-mono text-[10px] tracking-[0.22em] text-sage uppercase">
           {eyebrow}
         </p>
@@ -41,7 +41,7 @@ export function ToolCard({
   children: ReactNode;
 }) {
   return (
-    <section className="border border-rule bg-card/70 p-4 dark:border-white/10 dark:bg-paper-deep/70">
+    <section className="border border-rule bg-card p-4">
       <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
         {title}
       </p>

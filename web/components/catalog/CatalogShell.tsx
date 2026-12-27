@@ -12,7 +12,7 @@ export function CatalogShell({ children }: { children: React.ReactNode }) {
       <p className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-muted-foreground sm:px-6 md:px-8">
         Niečo nefunguje?{" "}
         <Link
-          href="/nahlasit-chybu"
+          href="/report-issue"
           className="font-medium text-ink underline decoration-rule underline-offset-4 transition hover:text-sage"
         >
           Nahlásiť chybu

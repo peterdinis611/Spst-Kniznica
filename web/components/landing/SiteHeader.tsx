@@ -161,7 +161,7 @@ function DesktopNav({ className }: { className?: string }) {
               "relative text-sm font-medium tracking-wide transition",
               active
                 ? "text-ink after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:bg-accent"
-                : "text-ink/60 hover:text-ink dark:text-white/80 dark:hover:text-white",
+                : "text-ink/60 hover:text-ink",
             )}
           >
             {link.label}
@@ -187,7 +187,7 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
       <p className="px-5 font-mono text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
         Obsah
       </p>
-      <ul className="mt-4 border-y border-rule dark:border-white/10">
+      <ul className="mt-4 border-y border-rule">
         {visibleLinks.map((link, index) => {
           const active = link.isActive(pathname);
           const n = String(index + 1).padStart(2, "0");
@@ -200,10 +200,10 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "group relative flex items-baseline gap-4 px-5 py-4 transition",
-                  "border-b border-rule last:border-b-0 dark:border-white/10",
+                  "border-b border-rule last:border-b-0",
                   active
                     ? "bg-accent text-accent-foreground"
-                    : "hover:bg-paper-deep/80 dark:hover:bg-white/5",
+                    : "hover:bg-paper-deep",
                 )}
               >
                 <span
@@ -290,7 +290,7 @@ export function SiteHeader() {
               <MenuTriggerButton
                 variant="outline"
                 size="icon"
-                className="border-rule dark:border-white/25 dark:text-white"
+                className="border-rule text-ink"
                 aria-label={open ? "Zavrieť menu" : "Otvoriť menu"}
                 aria-expanded={open}
                 aria-controls="mobile-nav-sheet"
@@ -303,7 +303,7 @@ export function SiteHeader() {
             id="mobile-nav-sheet"
             side="right"
             showCloseButton={false}
-            className="w-[min(100%,22rem)] gap-0 border-l border-rule bg-paper p-0 shadow-[-18px_0_40px_rgba(0,0,0,0.18)] dark:border-white/10 dark:shadow-[-18px_0_40px_rgba(0,0,0,0.55)]"
+            className="w-[min(100%,22rem)] gap-0 border-l border-rule bg-paper p-0 shadow-[-18px_0_40px_rgba(0,0,0,0.18)] dark:shadow-[-18px_0_40px_rgba(0,0,0,0.55)]"
           >
             <DotGridOverlay
               aria-hidden
@@ -311,7 +311,7 @@ export function SiteHeader() {
               className="pointer-events-none absolute inset-0 opacity-[0.035] dark:opacity-[0.05]"
             />
 
-            <SheetHeader className="relative border-b border-rule px-5 py-5 dark:border-white/10">
+            <SheetHeader className="relative border-b border-rule px-5 py-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <SheetTitle className="font-display text-2xl tracking-tight text-ink">
@@ -327,7 +327,7 @@ export function SiteHeader() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="size-9 shrink-0 rounded-full border-rule dark:border-white/20"
+                      className="size-9 shrink-0 rounded-full border-rule"
                       aria-label="Zavrieť menu"
                     />
                   }
@@ -342,7 +342,7 @@ export function SiteHeader() {
                 <MobileNav onNavigate={() => setOpen(false)} />
               </Suspense>
 
-              <div className="mt-auto space-y-2.5 border-t border-rule p-4 sm:p-5 dark:border-white/10">
+              <div className="mt-auto space-y-2.5 border-t border-rule p-4 sm:p-5">
                 {authenticated ? (
                   <Link
                     href="/login"
@@ -386,10 +386,10 @@ export function SiteHeader() {
                   </Link>
                 )}
                 <Link
-                  href="/nahlasit-chybu"
+                  href="/report-issue"
                   prefetch="navigation"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-11 items-center justify-center border border-rule px-3 text-sm font-medium text-ink transition hover:border-accent dark:border-white/20"
+                  className="inline-flex h-11 items-center justify-center border border-rule px-3 text-sm font-medium text-ink transition hover:border-accent"
                 >
                   Nahlásiť chybu
                 </Link>

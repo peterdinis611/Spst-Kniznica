@@ -340,14 +340,14 @@ public sealed class EmailDispatchService(
         var site = (dispatchOptions.Value.PublicSiteUrl ?? "http://localhost:3000").TrimEnd('/');
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["TicketCode"] = string.IsNullOrWhiteSpace(request.TicketCode) ? "T-000000" : request.TicketCode.Trim(),
-            ["KindLabel"] = string.IsNullOrWhiteSpace(request.KindLabel) ? "Chyba v aplikácii" : request.KindLabel.Trim(),
-            ["ReporterName"] = string.IsNullOrWhiteSpace(request.ReporterName) ? "Neznámy" : request.ReporterName.Trim(),
-            ["ReporterEmail"] = string.IsNullOrWhiteSpace(request.ReporterEmail) ? "—" : request.ReporterEmail.Trim(),
-            ["PagePath"] = string.IsNullOrWhiteSpace(request.PagePath) ? "—" : request.PagePath.Trim(),
-            ["MessageText"] = string.IsNullOrWhiteSpace(request.MessageText)
-                ? request.BodyText.Trim()
-                : request.MessageText.Trim(),
+            ["TicketCode"] = HtmlSafety.ToPlainText(request.TicketCode, 16) ?? "T-000000",
+            ["KindLabel"] = HtmlSafety.ToPlainText(request.KindLabel, 40) ?? "Chyba v aplikácii",
+            ["ReporterName"] = HtmlSafety.ToPlainText(request.ReporterName, 120) ?? "Neznámy",
+            ["ReporterEmail"] = HtmlSafety.ToPlainText(request.ReporterEmail, 320) ?? "—",
+            ["PagePath"] = HtmlSafety.SafeRelativePath(request.PagePath) ?? "—",
+            ["MessageText"] = HtmlSafety.ToPlainText(request.MessageText, 2000, allowNewlines: true)
+                ?? HtmlSafety.ToPlainText(request.BodyText, 2000, allowNewlines: true)
+                ?? "—",
             ["TicketsUrl"] = $"{site}/admin#/tools/tickets",
             ["CatalogUrl"] = $"{site}/books",
             ["MyLibraryUrl"] = $"{site}/admin#/tools/tickets",

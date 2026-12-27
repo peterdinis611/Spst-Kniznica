@@ -31,15 +31,14 @@ const spstTypography = {
   },
 } satisfies NonNullable<RaThemeOptions["typography"]>;
 
-function shellOverrides(mode: "light" | "dark") {
-  const isDark = mode === "dark";
-  const border = isDark ? "#2d3f52" : "#d9d0c2";
-  const surface = isDark ? "#162230" : "#faf7f0";
-  const surfaceRaised = isDark ? "#1a2836" : "#f4efe6";
-  const ink = isDark ? "#f0ebe3" : "#0e1a24";
-  const sage = isDark ? "#8fb896" : "#4d7356";
-  const muted = isDark ? "#9aa8b5" : "#5a656f";
-  const appBg = isDark ? "#0e1a24" : "#f7f3ea";
+function shellOverrides() {
+  const border = "var(--rule)";
+  const surface = "var(--paper-deep)";
+  const surfaceRaised = "var(--card)";
+  const ink = "var(--ink)";
+  const sage = "var(--sage)";
+  const muted = "var(--muted-foreground)";
+  const appBg = "var(--paper)";
 
   return {
     MuiCssBaseline: {
@@ -50,7 +49,7 @@ function shellOverrides(mode: "light" | "dark") {
         },
         "*::-webkit-scrollbar": { width: 8, height: 8 },
         "*::-webkit-scrollbar-thumb": {
-          backgroundColor: isDark ? "#2d3f52" : "#d9d0c2",
+          backgroundColor: border,
           borderRadius: 0,
         },
       },
@@ -88,9 +87,7 @@ function shellOverrides(mode: "light" | "dark") {
           borderColor: border,
           "&:hover": {
             borderColor: sage,
-            backgroundColor: isDark
-              ? "rgba(143, 184, 150, 0.08)"
-              : "rgba(77, 115, 86, 0.08)",
+            backgroundColor: "color-mix(in srgb, var(--sage) 10%, transparent)",
           },
         },
         contained: {
@@ -125,7 +122,7 @@ function shellOverrides(mode: "light" | "dark") {
       styleOverrides: {
         root: {
           borderRadius: 0,
-          backgroundColor: isDark ? "#12202c" : "#f7f3ea",
+          backgroundColor: "var(--paper)",
         },
       },
     },
@@ -149,14 +146,10 @@ function shellOverrides(mode: "light" | "dark") {
         root: {
           borderRadius: 0,
           "&.Mui-selected": {
-            backgroundColor: isDark
-              ? "rgba(143, 184, 150, 0.14)"
-              : "rgba(77, 115, 86, 0.12)",
+            backgroundColor: "color-mix(in srgb, var(--sage) 14%, transparent)",
             borderLeft: `3px solid ${sage}`,
             "&:hover": {
-              backgroundColor: isDark
-                ? "rgba(143, 184, 150, 0.2)"
-                : "rgba(77, 115, 86, 0.16)",
+              backgroundColor: "color-mix(in srgb, var(--sage) 20%, transparent)",
             },
           },
         },
@@ -172,9 +165,7 @@ function shellOverrides(mode: "light" | "dark") {
           color: muted,
           "&.RaMenuItemLink-active": {
             borderLeftColor: sage,
-            backgroundColor: isDark
-              ? "rgba(143, 184, 150, 0.14)"
-              : "rgba(77, 115, 86, 0.12)",
+            backgroundColor: "color-mix(in srgb, var(--sage) 14%, transparent)",
             color: ink,
             fontWeight: 600,
           },
@@ -249,7 +240,7 @@ export const adminLightTheme = deepmerge(bwLightTheme, {
   },
   shape: { borderRadius: 0 },
   typography: spstTypography,
-  components: shellOverrides("light"),
+  components: shellOverrides(),
   sidebar: { width: 248, closedWidth: 56 },
 }) as RaThemeOptions;
 
@@ -288,7 +279,7 @@ export const adminDarkTheme = deepmerge(bwDarkTheme, {
   },
   shape: { borderRadius: 0 },
   typography: spstTypography,
-  components: shellOverrides("dark"),
+  components: shellOverrides(),
   sidebar: { width: 248, closedWidth: 56 },
 }) as RaThemeOptions;
 

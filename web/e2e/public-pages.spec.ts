@@ -35,7 +35,7 @@ test.describe("public pages chrome", () => {
   });
 
   test("report issue page shows the ticket form", async ({ page }) => {
-    await page.goto("/nahlasit-chybu");
+    await page.goto("/report-issue");
     await expect(
       page.getByRole("heading", { name: /Nahlásiť/i }),
     ).toBeVisible({ timeout: 45_000 });

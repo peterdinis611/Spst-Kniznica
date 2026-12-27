@@ -21,7 +21,7 @@ const nav = [
 const secondary = [
   { href: "/#faq", label: "Otázky a odpovede" },
   { href: "/#ako-pouzivat", label: "Ako to používať" },
-  { href: "/nahlasit-chybu", label: "Nahlásiť chybu" },
+  { href: "/report-issue", label: "Nahlásiť chybu" },
   { href: "/login", label: "Prihlásenie" },
 ] as const;
 
@@ -87,7 +87,7 @@ export async function SiteFooter() {
       />
 
       <div className="relative mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6 md:px-8 md:pt-16">
-        <div className="flex flex-col gap-6 border-b border-rule pb-10 dark:border-white/10 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-6 border-b border-rule pb-10 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="font-mono text-[10px] tracking-[0.22em] text-sage uppercase">
               {siteConfig.city} · školský fond
@@ -113,7 +113,7 @@ export async function SiteFooter() {
             </Link>
             <Link
               href="/bookings"
-              className="inline-flex items-center gap-2 border border-ink px-5 py-3 text-sm font-semibold text-ink transition hover:bg-ink hover:text-paper dark:border-white/25"
+              className="inline-flex items-center gap-2 border border-ink px-5 py-3 text-sm font-semibold text-ink transition hover:bg-ink hover:text-paper"
             >
               Výpožičný pult
             </Link>
@@ -165,7 +165,7 @@ export async function SiteFooter() {
             >
               Novinky z fondu
             </h2>
-            <ul className="mt-5 space-y-0 divide-y divide-rule dark:divide-white/10">
+            <ul className="mt-5 space-y-0 divide-y divide-rule">
               <Suspense
                 fallback={
                   <li className="py-3 text-sm text-muted-foreground">
@@ -179,12 +179,12 @@ export async function SiteFooter() {
           </section>
 
           <section
-            className="border border-rule bg-paper p-5 dark:border-white/10 dark:bg-paper-deep/60"
+            className="border border-rule bg-paper p-5 dark:bg-paper-deep"
             aria-labelledby="footer-map-heading"
           >
             <div className="flex items-start gap-3">
               <span
-                className="mt-0.5 flex size-8 shrink-0 items-center justify-center border border-sage/30 bg-mint/40 text-sage dark:bg-sage/15"
+                className="mt-0.5 flex size-8 shrink-0 items-center justify-center border border-sage/30 bg-mint text-sage"
                 aria-hidden
               >
                 <MapPin className="size-3.5" strokeWidth={1.8} />
@@ -207,7 +207,7 @@ export async function SiteFooter() {
             <div className="mt-4">
               <LibraryMap query={siteConfig.geocodeQuery} />
             </div>
-            <dl className="mt-4 grid grid-cols-1 gap-2 border-t border-rule pt-4 text-xs dark:border-white/10 sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-2 border-t border-rule pt-4 text-xs sm:grid-cols-2">
               <div>
                 <dt className="font-mono tracking-[0.14em] text-muted-foreground uppercase">
                   Telefón
@@ -238,7 +238,7 @@ export async function SiteFooter() {
           </section>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-rule py-6 text-xs text-muted-foreground dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-rule py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {siteConfig.name}
             <span className="mx-2 text-rule" aria-hidden>

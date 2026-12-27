@@ -117,6 +117,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/nahlasit-chybu",
+        destination: "/report-issue",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

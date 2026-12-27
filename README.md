@@ -142,7 +142,7 @@ Odpoveď cursoru: `{ items, nextCursor, hasMore, limit }`.
 - Verejný katalóg: `/books`, `/authors`, `/categories`
 - Výpožičný pult: `/bookings`, denná tabuľa `/desk`
 - Admin (personál): `/admin` — CRUD, import kníh, export, health, cache, messaging, tikety
-- Nahlásiť chybu: `/nahlasit-chybu` — tiket sa uloží a admin dostane e-mail
+- Nahlásiť chybu: `/report-issue` — tiket sa uloží a admin dostane e-mail
 
 Import kníh (CSV / XML / XLSX), ISBN lookup (Open Library) a dohľadanie existencie vo fonde aj online (`/admin#/tools/lookup`, `GET /api/books/lookup/exist`) vyžadujú rolu personálu / admina. Autori sa dajú obohatiť z Wikidata.
 

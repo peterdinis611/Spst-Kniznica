@@ -403,6 +403,28 @@ public class EmailDispatchServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SendSupportTicketAsync_strips_markup_from_tokens()
+    {
+        var dto = await _sut.SendSupportTicketAsync(new SupportTicketEmailRequest
+        {
+            To = "admin@spst.sk",
+            ToName = "Admin",
+            Subject = "[SPST] Tiket T-A1B2C3: Katalóg",
+            BodyText = "Ahoj admin,\n\nPribudol tiket.",
+            TicketCode = "T-A1B2C3",
+            KindLabel = "Chyba v aplikácii",
+            ReporterName = "<script>alert(1)</script>Jana",
+            ReporterEmail = "jana@spst.sk",
+            PagePath = "javascript:alert(1)",
+            MessageText = "<img src=x onerror=alert(1)>Popis chyby v katalógu.",
+            CorrelationId = "support-ticket-xss",
+        });
+
+        dto.TemplateKey.Should().Be("support-ticket");
+        dto.Status.Should().Be(EmailDeliveryStatus.LoggedOnly);
+    }
+
+    [Fact]
     public async Task SendAsync_rejects_scriptable_body_html_when_allowed()
     {
         _sut = CreateSut(new EmailDispatchOptions

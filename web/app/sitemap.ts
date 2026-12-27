@@ -54,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     }),
-    entry("/nahlasit-chybu", {
+    entry("/report-issue", {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
