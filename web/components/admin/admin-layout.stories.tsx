@@ -29,7 +29,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Obal okolo `react-admin` `Layout` + `AdminMenu`. Story beží v minimálnom `Admin` kontexte s testovacím data providerom.",
+          "Obal okolo `react-admin` `Layout` + `AdminMenu`. Ľavé menu sa zbalí a otvorí šípkou v paneli aj hamburgerom v lište.",
       },
     },
   },

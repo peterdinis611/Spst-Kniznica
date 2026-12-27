@@ -895,6 +895,32 @@ html.christmas body::-webkit-scrollbar-corner {
   max-width: 100%;
 }
 
+.admin-shell .RaMenu-closed {
+  overflow-x: hidden;
+}
+
+.admin-shell .RaMenu-closed .RaMenuItemLink-root {
+  justify-content: center;
+  margin-inline: 6px;
+  padding-inline: 0;
+  min-height: 40px;
+}
+
+.admin-shell .RaMenu-closed .RaMenuItemLink-root .MuiTypography-root,
+.admin-shell .RaMenu-closed .RaMenuItemLink-root .RaMenuItemLink-shortcut {
+  display: none !important;
+}
+
+.admin-shell .RaMenu-closed .RaMenuItemLink-icon {
+  min-width: 0;
+  margin-right: 0;
+  justify-content: center;
+}
+
+.admin-shell .RaMenu-closed .RaMenuItemLink-icon svg {
+  font-size: 1.35rem;
+}
+
 @media (max-width: 640px) {
   .admin-shell .RaLayout-content,
   .admin-shell .RaLayout-appFrame {

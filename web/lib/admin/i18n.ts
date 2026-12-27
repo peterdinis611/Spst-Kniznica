@@ -24,6 +24,8 @@ const skMessages = {
       back: "Späť",
       bulk_actions: "%{smart_count} vybrané",
       confirm: "Potvrdiť",
+      open_menu: "Otvoriť menu",
+      close_menu: "Zatvoriť menu",
     },
     navigation: {
       ...englishMessages.ra.navigation,

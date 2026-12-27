@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppBarProps } from "react-admin";
 import {
   AppBar,
   LoadingIndicator,
@@ -20,9 +21,9 @@ function AdminToolbar() {
   );
 }
 
-export function AdminAppBar() {
+export function AdminAppBar(props: AppBarProps) {
   return (
-    <AppBar toolbar={<AdminToolbar />}>
+    <AppBar {...props} toolbar={<AdminToolbar />}>
       <TitlePortal />
     </AppBar>
   );

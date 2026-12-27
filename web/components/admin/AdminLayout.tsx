@@ -13,7 +13,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <div className="admin-shell min-w-0 overflow-x-clip">
       <AdminThemeSync />
       <AdminOpsSync />
-      <Layout menu={AdminMenu} appBar={AdminAppBar} error={AdminError}>
+      <Layout
+        menu={AdminMenu}
+        appBar={AdminAppBar}
+        error={AdminError}
+        appBarAlwaysOn
+      >
         {children}
       </Layout>
     </div>

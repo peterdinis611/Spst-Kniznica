@@ -268,6 +268,24 @@ function shellOverrides(tokens: AdminThemeTokens) {
           "& .RaMenuItemLink-icon": {
             color: "inherit",
           },
+          ".RaMenu-closed &": {
+            justifyContent: "center",
+            marginInline: 6,
+            paddingInline: 0,
+            minHeight: 40,
+            "& .MuiTypography-root, & .RaMenuItemLink-shortcut": {
+              display: "none",
+            },
+            "& .RaMenuItemLink-icon": {
+              minWidth: 0,
+              marginRight: 0,
+              justifyContent: "center",
+              color: "inherit",
+            },
+            "& .RaMenuItemLink-icon svg": {
+              fontSize: "1.35rem",
+            },
+          },
         },
       },
     },
@@ -341,7 +359,7 @@ function buildAdminTheme(
     shape: { borderRadius: 0 },
     typography: spstTypography,
     components: shellOverrides(tokens),
-    sidebar: { width: 248, closedWidth: 56 },
+    sidebar: { width: 248, closedWidth: 68 },
   }) as RaThemeOptions;
 }
 

@@ -31,6 +31,7 @@ import InsightsIcon from "@mui/icons-material/Insights";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import AcUnitIcon from "@mui/icons-material/AcUnit";
 import { hasAdminRole } from "@/lib/admin/roles";
+import { AdminSidebarToggle } from "@/components/admin/AdminSidebarToggle";
 
 export function AdminMenu() {
   const { permissions } = usePermissions();
@@ -38,6 +39,7 @@ export function AdminMenu() {
 
   return (
     <Menu data-tour="admin-menu">
+      <AdminSidebarToggle />
       <Menu.DashboardItem />
       <Menu.ResourceItems />
       <Menu.Item

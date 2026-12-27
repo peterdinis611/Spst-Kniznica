@@ -16,6 +16,16 @@ const CANDIDATE_STEPS: Array<DriveStep & { element: string }> = [
     },
   },
   {
+    element: '[data-tour="admin-menu-toggle"]',
+    popover: {
+      title: "Zbaliť a otvoriť menu",
+      description:
+        "Šípka v ľavom menu zbalí bočný panel na ikony a znova ho rozbalí. Lišta ostáva hore aj pri scrollovaní.",
+      side: "right",
+      align: "start",
+    },
+  },
+  {
     element: '[data-tour="admin-dashboard"]',
     popover: {
       title: "Prevádzkový pult",
