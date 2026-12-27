@@ -200,6 +200,9 @@ async function BookDetailContent({
             bookId={book.id}
             title={book.title}
             available={available}
+            author={book.author}
+            accent={book.accent}
+            secondary={book.secondary}
           />
 
           <Suspense fallback={null}>

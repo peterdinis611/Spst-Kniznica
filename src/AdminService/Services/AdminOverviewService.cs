@@ -33,6 +33,7 @@ public sealed class AdminOverviewService(
             Bookings = await bookingStatsTask,
             Services = health.Services,
             HealthyCount = health.HealthyCount,
+            DegradedCount = health.DegradedCount,
             UnhealthyCount = health.UnhealthyCount,
             Attention = await attentionTask,
             SchoolYear = await schoolYearTask,

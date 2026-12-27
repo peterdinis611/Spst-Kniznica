@@ -168,6 +168,7 @@ function OverviewGrid({
   const diskAlert = alerts.some((alert) => alert.code === "disk.low");
   const emailAlert = alerts.some((alert) => alert.code === "email.failed");
   const serviceAlert = overview.unhealthyCount > 0;
+  const serviceDegraded = (overview.degradedCount ?? 0) > 0;
   const freeRatio = overview.diskFreeRatio ?? null;
 
   return (
@@ -177,11 +178,20 @@ function OverviewGrid({
           label="Služby"
           value={`${overview.healthyCount} zdravých`}
           detail={
-            overview.unhealthyCount === 0
+            overview.unhealthyCount === 0 && !serviceDegraded
               ? "Žiadna služba nie je dole."
-              : `${overview.unhealthyCount} mimo prevádzky`
+              : [
+                  overview.unhealthyCount > 0
+                    ? `${overview.unhealthyCount} mimo prevádzky`
+                    : null,
+                  serviceDegraded
+                    ? `${overview.degradedCount} degradované`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
           }
-          tone={serviceAlert ? "critical" : "ok"}
+          tone={serviceAlert ? "critical" : serviceDegraded ? "warning" : "ok"}
         />
         <OverviewTile
           label="E-maily"

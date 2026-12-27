@@ -28,7 +28,7 @@ public static class AdminAlertMailComposer
         body.AppendLine($"Stav k {FormatTime(snapshot.GeneratedAt)}.");
         body.AppendLine();
         body.AppendLine("Prehľad");
-        body.AppendLine($"- Služby: {snapshot.Overview.HealthyCount} zdravých, {snapshot.Overview.UnhealthyCount} mimo prevádzky");
+        body.AppendLine($"- Služby: {snapshot.Overview.HealthyCount} zdravých, {snapshot.Overview.DegradedCount} degradovaných, {snapshot.Overview.UnhealthyCount} mimo prevádzky");
         if (snapshot.Overview.ErrorsLast24Hours is { } errors)
         {
             body.AppendLine($"- Logy za 24 h: {errors} chýb z {snapshot.Overview.LogLast24Hours ?? 0} záznamov");

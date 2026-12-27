@@ -7,6 +7,7 @@ public sealed class AdminDashboardDto
     public IReadOnlyList<string> Roles { get; init; } = [];
     public IReadOnlyList<ServiceHealthDto> Services { get; init; } = [];
     public int HealthyCount { get; init; }
+    public int DegradedCount { get; init; }
     public int UnhealthyCount { get; init; }
 }
 
@@ -15,8 +16,25 @@ public sealed class ServiceHealthDto
     public string Name { get; init; } = string.Empty;
     public string Url { get; init; } = string.Empty;
     public bool Healthy { get; init; }
+    public bool Degraded { get; init; }
     public string Status { get; init; } = string.Empty;
     public int? LatencyMs { get; init; }
+    public string? LiveStatus { get; init; }
+    public int? LiveHttpStatus { get; init; }
+    public string? ReadyUrl { get; init; }
+    public bool ReadyAvailable { get; init; }
+    public string? ReadyStatus { get; init; }
+    public int? ReadyHttpStatus { get; init; }
+    public int? ReadyLatencyMs { get; init; }
+    public string? Detail { get; init; }
+    public int? UptimeSeconds { get; init; }
+    public long? WorkingSetBytes { get; init; }
+    public int? ThreadCount { get; init; }
+    public int? HttpTotal { get; init; }
+    public int? Http5xx { get; init; }
+    public double? HttpAvgDurationMs { get; init; }
+    public IReadOnlyDictionary<string, double>? Gauges { get; init; }
+    public string? CheckedAt { get; init; }
 }
 
 public sealed class ServiceRegistryDto
@@ -42,6 +60,7 @@ public sealed class AdminOverviewDto
     public BookingStatsDto Bookings { get; init; } = new();
     public IReadOnlyList<ServiceHealthDto> Services { get; init; } = [];
     public int HealthyCount { get; init; }
+    public int DegradedCount { get; init; }
     public int UnhealthyCount { get; init; }
     public IReadOnlyList<BookingAttentionDto> Attention { get; init; } = [];
     public SchoolYearStatsDto SchoolYear { get; init; } = new();
@@ -131,6 +150,7 @@ public sealed class AdminAlertNotifyDto
 public sealed class AdminAlertOverviewDto
 {
     public int HealthyCount { get; init; }
+    public int DegradedCount { get; init; }
     public int UnhealthyCount { get; init; }
     public bool? EmailsAvailable { get; init; }
     public bool? SmtpEnabled { get; init; }
@@ -208,5 +228,6 @@ public sealed class AdminProbeDto
     public string GeneratedAt { get; init; } = string.Empty;
     public IReadOnlyList<ServiceHealthDto> Services { get; init; } = [];
     public int HealthyCount { get; init; }
+    public int DegradedCount { get; init; }
     public int UnhealthyCount { get; init; }
 }

@@ -18,7 +18,8 @@ public sealed class AdminDashboardService(AdminDownstreamClient downstream)
             Roles = roles,
             Services = checks,
             HealthyCount = checks.Count(c => c.Healthy),
-            UnhealthyCount = checks.Count(c => !c.Healthy),
+            DegradedCount = checks.Count(c => c.Degraded),
+            UnhealthyCount = checks.Count(c => !c.Healthy && !c.Degraded),
         };
     }
 
@@ -30,7 +31,8 @@ public sealed class AdminDashboardService(AdminDownstreamClient downstream)
             GeneratedAt = DateTimeOffset.UtcNow.ToString("O"),
             Services = checks,
             HealthyCount = checks.Count(c => c.Healthy),
-            UnhealthyCount = checks.Count(c => !c.Healthy),
+            DegradedCount = checks.Count(c => c.Degraded),
+            UnhealthyCount = checks.Count(c => !c.Healthy && !c.Degraded),
         };
     }
 
@@ -59,19 +61,11 @@ public sealed class AdminDashboardService(AdminDownstreamClient downstream)
     {
         var probes = await Task.WhenAll(ServiceTargets.All.Select(async target =>
         {
-            var result = await downstream.ProbeHealthAsync(
+            return await downstream.ProbeHealthAsync(
                 target.Name,
                 target.ConfigKey,
                 target.Fallback,
                 cancellationToken);
-            return new ServiceHealthDto
-            {
-                Name = result.Name,
-                Url = result.Url,
-                Healthy = result.Healthy,
-                Status = result.Status,
-                LatencyMs = result.LatencyMs,
-            };
         }));
 
         return probes;

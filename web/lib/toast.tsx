@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 import type { SileoOptions, SileoPosition } from "sileo";
 import { sileo } from "sileo";
+import { ToastBody } from "@/components/toast/ToastBody";
+import type {
+  ToastBookInfo,
+  ToastBookMotion,
+  ToastMetaItem,
+} from "@/components/toast/ToastBook";
 import type { ToastIconName } from "@/lib/toast-icons";
-import {
-  resolveToastIcon,
-  toastIcons,
-} from "@/lib/toast-icons";
+import { resolveToastIcon, toastIcons } from "@/lib/toast-icons";
 
 export type {
   SileoButton,
@@ -20,6 +23,11 @@ export {
   resolveToastIcon,
 } from "@/lib/toast-icons";
 export type { ToastIconName } from "@/lib/toast-icons";
+export type {
+  ToastBookInfo,
+  ToastBookMotion,
+  ToastMetaItem,
+} from "@/components/toast/ToastBook";
 
 export { sileo };
 
@@ -32,13 +40,24 @@ const FILL = {
   sky: "#2f5f7a",
 } as const;
 
-type ToastInput = Omit<SileoOptions, "title" | "description" | "icon"> & {
+export type ToastInput = Omit<SileoOptions, "title" | "description" | "icon"> & {
   title: string;
   description?: ReactNode | string;
   /** Vlastná SVG / React ikona v badge. `null` skryje ikonu. */
   icon?: ReactNode | null;
   /** Predpripravená animovaná SVG ikona podľa mena. */
   iconName?: ToastIconName;
+  /** Mini kniha + názov/autor v rozbalenom toaste. */
+  book?: ToastBookInfo;
+  /** Krátke štítky (termín, pozícia, zoznam…). */
+  meta?: ToastMetaItem[];
+};
+
+export type DomainToastFields = {
+  title?: string;
+  description?: string;
+  book?: ToastBookInfo;
+  meta?: ToastMetaItem[];
 };
 
 function pickIcon(
@@ -50,22 +69,45 @@ function pickIcon(
   return fallback;
 }
 
+function composeDescription(input: ToastInput): ReactNode | string | undefined {
+  if (!input.book && !input.meta?.length) return input.description;
+  return (
+    <ToastBody
+      book={input.book}
+      meta={input.meta}
+      message={input.description}
+    />
+  );
+}
+
 function withDefaults(
   input: ToastInput,
   defaults: Partial<SileoOptions> & { icon: ReactNode },
 ): SileoOptions {
-  const { iconName: _iconName, ...rest } = input;
+  const {
+    iconName: _iconName,
+    book,
+    meta: _meta,
+    description: _description,
+    ...rest
+  } = input;
+  const rich = Boolean(book || input.meta?.length);
   return {
-    duration: 6200,
+    duration: rich ? 8400 : 6200,
     roundness: 18,
     // Expand soon so description animates in; collapse late for a calm read.
-    autopilot: { expand: 420, collapse: 3400 },
+    autopilot: rich
+      ? { expand: 360, collapse: 5600 }
+      : { expand: 420, collapse: 3400 },
     ...defaults,
     ...rest,
+    description: composeDescription(input),
     icon: pickIcon(input, defaults.icon),
     styles: {
       title: "font-semibold tracking-tight!",
-      description: "text-[13px] leading-snug opacity-80!",
+      description: rich
+        ? "text-[13px] leading-snug opacity-100!"
+        : "text-[13px] leading-snug opacity-80!",
       badge: "gap-1.5 px-2.5!",
       button: "font-medium!",
       ...defaults.styles,
@@ -219,28 +261,149 @@ function promise<T>(
   });
 }
 
-/** Doménové skratky s predvolenými SVG ikonami. */
+type DomainKind = "success" | "info" | "library" | "warning";
+
+function showKind(kind: DomainKind, input: ToastInput) {
+  switch (kind) {
+    case "success":
+      return success(input);
+    case "info":
+      return info(input);
+    case "library":
+      return library(input);
+    case "warning":
+      return warning(input);
+  }
+}
+
+function domainToast(
+  fallbackTitle: string,
+  iconName: ToastIconName,
+  kind: DomainKind,
+  motion: ToastBookMotion,
+  titleOrOpts?: string | DomainToastFields,
+  description?: string,
+) {
+  const fields: DomainToastFields =
+    titleOrOpts && typeof titleOrOpts === "object"
+      ? titleOrOpts
+      : { title: titleOrOpts, description };
+  return showKind(kind, {
+    title: fields.title ?? fallbackTitle,
+    description: fields.description,
+    iconName,
+    book: fields.book ? { motion, ...fields.book } : undefined,
+    meta: fields.meta,
+  });
+}
+
+/** Doménové skratky s predvolenými SVG ikonami a voliteľnou knižnou kartou. */
 const domain = {
-  reserved: (title = "Rezervácia vystavená", description?: string) =>
-    success({ title, description, iconName: "book" }),
-  renewed: (title = "Termín predĺžený", description?: string) =>
-    success({ title, description, iconName: "renew" }),
-  cancelled: (title = "Lístok zrušený", description?: string) =>
-    info({ title, description, iconName: "cancel" }),
-  returned: (title = "Kniha vrátená", description?: string) =>
-    success({ title, description, iconName: "checkStack" }),
-  favorited: (title = "Pridané medzi obľúbené", description?: string) =>
-    library({ title, description, iconName: "heart" }),
-  copied: (title = "Skopírované", description?: string) =>
-    info({ title, description, iconName: "copy" }),
-  scanned: (title = "Kód načítaný", description?: string) =>
-    success({ title, description, iconName: "scan" }),
-  offline: (title = "Ste offline", description?: string) =>
-    warning({ title, description, iconName: "offline" }),
-  dueSoon: (title = "Blíži sa termín", description?: string) =>
-    warning({ title, description, iconName: "clock" }),
-  welcome: (title = "Vitaj v knižnici", description?: string) =>
-    library({ title, description, iconName: "spark" }),
+  reserved: (
+    titleOrOpts?: string | DomainToastFields,
+    description?: string,
+  ) =>
+    domainToast(
+      "Rezervácia vystavená",
+      "book",
+      "success",
+      "shelve",
+      titleOrOpts,
+      description,
+    ),
+  renewed: (
+    titleOrOpts?: string | DomainToastFields,
+    description?: string,
+  ) =>
+    domainToast(
+      "Termín predĺžený",
+      "renew",
+      "success",
+      "flip",
+      titleOrOpts,
+      description,
+    ),
+  cancelled: (
+    titleOrOpts?: string | DomainToastFields,
+    description?: string,
+  ) =>
+    domainToast(
+      "Lístok zrušený",
+      "cancel",
+      "info",
+      "return",
+      titleOrOpts,
+      description,
+    ),
+  returned: (
+    titleOrOpts?: string | DomainToastFields,
+    description?: string,
+  ) =>
+    domainToast(
+      "Kniha vrátená",
+      "checkStack",
+      "success",
+      "return",
+      titleOrOpts,
+      description,
+    ),
+  favorited: (
+    titleOrOpts?: string | DomainToastFields,
+    description?: string,
+  ) =>
+    domainToast(
+      "Pridané medzi obľúbené",
+      "heart",
+      "library",
+      "open",
+      titleOrOpts,
+      description,
+    ),
+  copied: (titleOrOpts?: string | DomainToastFields, description?: string) =>
+    domainToast(
+      "Skopírované",
+      "copy",
+      "info",
+      "flip",
+      titleOrOpts,
+      description,
+    ),
+  scanned: (titleOrOpts?: string | DomainToastFields, description?: string) =>
+    domainToast(
+      "Kód načítaný",
+      "scan",
+      "success",
+      "flip",
+      titleOrOpts,
+      description,
+    ),
+  offline: (titleOrOpts?: string | DomainToastFields, description?: string) =>
+    domainToast(
+      "Ste offline",
+      "offline",
+      "warning",
+      "return",
+      titleOrOpts,
+      description,
+    ),
+  dueSoon: (titleOrOpts?: string | DomainToastFields, description?: string) =>
+    domainToast(
+      "Blíži sa termín",
+      "clock",
+      "warning",
+      "flip",
+      titleOrOpts,
+      description,
+    ),
+  welcome: (titleOrOpts?: string | DomainToastFields, description?: string) =>
+    domainToast(
+      "Vitaj v knižnici",
+      "spark",
+      "library",
+      "open",
+      titleOrOpts,
+      description,
+    ),
 } as const;
 
 /** Brandované toast API pre SPST knižnicu (animované SVG ikony v badge). */

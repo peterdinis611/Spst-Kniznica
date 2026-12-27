@@ -4,8 +4,25 @@ export type ServiceHealth = {
   name: string;
   url: string;
   healthy: boolean;
+  degraded?: boolean;
   status: string;
   latencyMs?: number | null;
+  liveStatus?: string | null;
+  liveHttpStatus?: number | null;
+  readyUrl?: string | null;
+  readyAvailable?: boolean;
+  readyStatus?: string | null;
+  readyHttpStatus?: number | null;
+  readyLatencyMs?: number | null;
+  detail?: string | null;
+  uptimeSeconds?: number | null;
+  workingSetBytes?: number | null;
+  threadCount?: number | null;
+  httpTotal?: number | null;
+  http5xx?: number | null;
+  httpAvgDurationMs?: number | null;
+  gauges?: Record<string, number> | null;
+  checkedAt?: string | null;
 };
 
 export type AdminDashboard = {
@@ -14,6 +31,7 @@ export type AdminDashboard = {
   roles: string[];
   services: ServiceHealth[];
   healthyCount: number;
+  degradedCount?: number;
   unhealthyCount: number;
 };
 
@@ -67,6 +85,7 @@ export type AdminOverview = {
   bookings: BookingStats;
   services: ServiceHealth[];
   healthyCount: number;
+  degradedCount?: number;
   unhealthyCount: number;
   attention: BookingAttention[];
   schoolYear?: SchoolYearStats;
@@ -86,6 +105,7 @@ export type AdminProbe = {
   generatedAt: string;
   services: ServiceHealth[];
   healthyCount: number;
+  degradedCount?: number;
   unhealthyCount: number;
 };
 

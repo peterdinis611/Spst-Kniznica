@@ -11,12 +11,16 @@ import { tooltip } from "@tanstack/charts/tooltip";
 type ServiceRow = {
   name: string;
   healthy: boolean;
+  degraded?: boolean;
   status: string;
+  latencyMs?: number | null;
+  readyLatencyMs?: number | null;
 };
 
 type AdminHealthChartProps = {
   services: ServiceRow[];
   healthyCount: number;
+  degradedCount?: number;
   unhealthyCount: number;
 };
 
@@ -27,18 +31,21 @@ function shortName(name: string) {
 export function AdminHealthChart({
   services,
   healthyCount,
+  degradedCount = 0,
   unhealthyCount,
 }: AdminHealthChartProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const ok = isDark ? "#8fb896" : "#4d7356";
+  const warn = isDark ? "#e0a36a" : "#c97d4a";
   const down = isDark ? "#ff7a59" : "#b42318";
 
   const rows = useMemo(
     () =>
       services.map((service) => ({
         name: shortName(service.name),
-        score: service.healthy ? 1 : 0,
+        latency: Math.max(service.latencyMs ?? 0, service.readyLatencyMs ?? 0),
+        tone: service.degraded ? "degraded" : service.healthy ? "ok" : "down",
         status: service.status,
       })),
     [services],
@@ -47,9 +54,10 @@ export function AdminHealthChart({
   const summary = useMemo(
     () => [
       { label: "V poriadku", count: healthyCount },
+      { label: "Degradované", count: degradedCount },
       { label: "Nefunguje", count: unhealthyCount },
     ],
-    [healthyCount, unhealthyCount],
+    [healthyCount, degradedCount, unhealthyCount],
   );
 
   const serviceChart = useMemo(
@@ -58,8 +66,9 @@ export function AdminHealthChart({
         marks: [
           barY(rows, {
             x: "name",
-            y: "score",
-            fill: (d) => (d.score === 1 ? ok : down),
+            y: "latency",
+            fill: (d) =>
+              d.tone === "ok" ? ok : d.tone === "degraded" ? warn : down,
           }),
         ],
         scales: {
@@ -73,19 +82,16 @@ export function AdminHealthChart({
           },
           y: {
             scale: scaleLinear,
-            domain: [0, 1],
-            nice: false,
+            nice: true,
             grid: true,
             axis: {
-              ticks: {
-                format: (value) => (Number(value) >= 1 ? "OK" : ""),
-              },
+              label: "ms",
             },
           },
         },
         tooltip,
       }),
-    [rows, ok, down],
+    [rows, ok, warn, down],
   );
 
   const summaryChart = useMemo(
@@ -95,7 +101,12 @@ export function AdminHealthChart({
           barY(summary, {
             x: "label",
             y: "count",
-            fill: (d) => (d.label === "V poriadku" ? ok : down),
+            fill: (d) =>
+              d.label === "V poriadku"
+                ? ok
+                : d.label === "Degradované"
+                  ? warn
+                  : down,
           }),
         ],
         scales: {
@@ -111,7 +122,7 @@ export function AdminHealthChart({
         },
         tooltip,
       }),
-    [summary, ok, down],
+    [summary, ok, warn, down],
   );
 
   if (services.length === 0) return null;
@@ -120,13 +131,13 @@ export function AdminHealthChart({
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(11rem,0.45fr)]">
       <section className="border border-rule bg-card/80 p-4 dark:border-white/10 dark:bg-paper-deep/80">
         <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-          Stav služieb
+          Odozva služieb
         </p>
         <div className="mt-3 min-h-[200px]">
           <Chart
             definition={serviceChart}
             height={200}
-            ariaLabel="Zdravie mikroslužieb"
+            ariaLabel="Odozva mikroslužieb v milisekundách"
           />
         </div>
       </section>
@@ -138,13 +149,17 @@ export function AdminHealthChart({
           <Chart
             definition={summaryChart}
             height={200}
-            ariaLabel="Počet služieb v poriadku a mimo prevádzky"
+            ariaLabel="Počet služieb v poriadku, degradovaných a mimo prevádzky"
           />
         </div>
         <dl className="mt-2 flex gap-4 font-mono text-[11px] tracking-wide text-muted-foreground">
           <div>
             <dt className="uppercase opacity-70">V poriadku</dt>
             <dd className="text-lg text-sage tabular-nums">{healthyCount}</dd>
+          </div>
+          <div>
+            <dt className="uppercase opacity-70">Degrad.</dt>
+            <dd className="text-lg text-stair-1 tabular-nums">{degradedCount}</dd>
           </div>
           <div>
             <dt className="uppercase opacity-70">Nefunguje</dt>

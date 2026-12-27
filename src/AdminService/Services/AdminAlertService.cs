@@ -27,7 +27,7 @@ public sealed class AdminAlertService(
         var probe = await dashboard.ProbeAsync(cancellationToken);
         var alerts = new List<AdminAlertDto>();
 
-        foreach (var service in probe.Services.Where(s => !s.Healthy))
+        foreach (var service in probe.Services.Where(s => !s.Healthy && !s.Degraded))
         {
             alerts.Add(new AdminAlertDto
             {
@@ -41,8 +41,33 @@ public sealed class AdminAlertService(
                 [
                     Fact("Služba", service.Name),
                     Fact("Stav", SlovakStatus(service.Status)),
+                    Fact("Živé", SlovakStatus(service.LiveStatus ?? service.Status)),
+                    Fact("Pripravenosť", service.ReadyAvailable ? SlovakStatus(service.ReadyStatus ?? "—") : "bez /health/ready"),
                     Fact("Health URL", service.Url),
                     Fact("Odozva", service.LatencyMs is { } ms ? $"{ms} ms" : "—"),
+                    Fact("Detail", string.IsNullOrWhiteSpace(service.Detail) ? "—" : service.Detail),
+                ],
+            });
+        }
+
+        foreach (var service in probe.Services.Where(s => s.Degraded))
+        {
+            alerts.Add(new AdminAlertDto
+            {
+                Severity = "warning",
+                Source = service.Name,
+                Code = "service.degraded",
+                Title = "Služba je degradovaná",
+                Message = $"{service.Name} beží, ale pripravenosť hlási {SlovakStatus(service.ReadyStatus ?? service.Status)}.",
+                Href = "/tools/health",
+                Facts =
+                [
+                    Fact("Služba", service.Name),
+                    Fact("Živé", SlovakStatus(service.LiveStatus ?? "Healthy")),
+                    Fact("Pripravenosť", SlovakStatus(service.ReadyStatus ?? service.Status)),
+                    Fact("Odozva live", service.LatencyMs is { } liveMs ? $"{liveMs} ms" : "—"),
+                    Fact("Odozva ready", service.ReadyLatencyMs is { } readyMs ? $"{readyMs} ms" : "—"),
+                    Fact("Detail", string.IsNullOrWhiteSpace(service.Detail) ? "—" : service.Detail),
                 ],
             });
         }
@@ -151,6 +176,7 @@ public sealed class AdminAlertService(
             Overview = new AdminAlertOverviewDto
             {
                 HealthyCount = probe.HealthyCount,
+                DegradedCount = probe.DegradedCount,
                 UnhealthyCount = probe.UnhealthyCount,
                 EmailsAvailable = email is not null,
                 SmtpEnabled = email?.SmtpEnabled,
@@ -443,6 +469,9 @@ public sealed class AdminAlertService(
     private static string SlovakStatus(string status) => status switch
     {
         "Unreachable" => "nedostupná",
+        "Healthy" => "v poriadku",
+        "Degraded" => "degradovaná",
+        "Unhealthy" => "mimo prevádzky",
         _ => status,
     };
 

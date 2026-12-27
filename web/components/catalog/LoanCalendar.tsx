@@ -17,6 +17,7 @@ import type {
   ReaderCalendar,
   ReaderCalendarItem,
 } from "@/lib/bookings/calendar";
+import { toast } from "@/lib/toast";
 import {
   WEEKDAY_LABELS_SK,
   groupLoansByDueDay,
@@ -363,9 +364,27 @@ function LoanSlip({
     const result = await renew.executeAsync({ id: loan.id });
     if (result?.data) {
       onChanged?.();
+      toast.renewed({
+        description: "Nový termín je uložený na lístku.",
+        book: loan.bookTitle
+          ? {
+              title: loan.bookTitle,
+              author: loan.bookAuthor || undefined,
+            }
+          : undefined,
+        meta: [{ label: "Termín", value: formatDeskDate(result.data.dueDate) }],
+      });
       return null;
     }
-    return result?.serverError ?? "Predĺženie zlyhalo.";
+    const message = result?.serverError ?? "Predĺženie zlyhalo.";
+    toast.error({
+      title: "Predĺženie zlyhalo",
+      description: message,
+      book: loan.bookTitle
+        ? { title: loan.bookTitle, author: loan.bookAuthor || undefined }
+        : undefined,
+    });
+    return message;
   }, null);
 
   return (

@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import Link from "next/link";
 import { AdminErrorBanner } from "@/components/admin/AdminErrorBanner";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
+import { ServiceHealthBoard } from "@/components/admin/ServiceHealthBoard";
 import { useAdminAlerts, useAdminOverview } from "@/hooks/use-admin-ops";
 import type { AdminOverview } from "@/lib/admin/ops";
 import { hasAdminRole } from "@/lib/admin/roles";
@@ -123,7 +124,7 @@ function CatalogWidgets({ data }: { data: AdminOverview }) {
   ];
 
   return (
-    <section aria-labelledby="admin-catalog-heading">
+    <section data-tour="admin-catalog" aria-labelledby="admin-catalog-heading">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <p
           id="admin-catalog-heading"
@@ -409,7 +410,10 @@ export function AdminDashboardPanels({
     <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
       <Title title="Prehľad" />
 
-      <header className="flex flex-col gap-5 border-b border-rule pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
+      <header
+        data-tour="admin-dashboard"
+        className="flex flex-col gap-5 border-b border-rule pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-white/10"
+      >
         <div className="min-w-0">
           <p className="font-mono text-[10px] tracking-[0.22em] text-sage uppercase">
             AdminService · prehľad
@@ -434,6 +438,14 @@ export function AdminDashboardPanels({
                 <span className="text-sage tabular-nums">
                   {data.healthyCount} v poriadku
                 </span>
+                {(data.degradedCount ?? 0) > 0 ? (
+                  <>
+                    {" / "}
+                    <span className="tabular-nums text-stair-1">
+                      {data.degradedCount} degradované
+                    </span>
+                  </>
+                ) : null}
                 {" / "}
                 <span
                   className={cn(
@@ -489,7 +501,11 @@ export function AdminDashboardPanels({
         </div>
       </header>
 
-      <nav className="flex flex-wrap gap-2" aria-label="Nástroje správy">
+      <nav
+        data-tour="admin-tools"
+        className="flex flex-wrap gap-2"
+        aria-label="Nástroje správy"
+      >
         {TOOL_LINKS.filter(
           (item) => !("adminOnly" in item && item.adminOnly) || isAdmin,
         ).map((item) => (
@@ -510,6 +526,7 @@ export function AdminDashboardPanels({
 
       {alertCount > 0 ? (
         <section
+          data-tour="admin-alerts"
           className="border border-stair-2/40 bg-stair-2/10 px-4 py-3"
           aria-labelledby="admin-alerts-heading"
         >
@@ -549,58 +566,21 @@ export function AdminDashboardPanels({
           <AdminHealthChart
             services={data.services}
             healthyCount={data.healthyCount}
+            degradedCount={data.degradedCount ?? 0}
             unhealthyCount={data.unhealthyCount}
           />
 
-          <section aria-labelledby="admin-services-heading">
-            <p
-              id="admin-services-heading"
-              className="mb-3 font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
-            >
-              Mikroslužby
-            </p>
-            <ul
-              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-              aria-label="Stav mikroslužieb"
-            >
-              {data.services.map((service) => (
-                <li
-                  key={service.name}
-                  className={cn(
-                    "relative border border-rule bg-card/70 px-4 py-4 dark:border-white/10 dark:bg-paper-deep/70",
-                    "before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
-                    service.healthy ? "before:bg-sage" : "before:bg-stair-2",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-3 pl-1">
-                    <h2 className="font-display text-xl leading-tight tracking-tight text-ink">
-                      {service.name.replace(/Service$/i, "")}
-                      <span className="font-sans text-sm font-normal text-muted-foreground">
-                        {" "}
-                        služba
-                      </span>
-                    </h2>
-                    <span
-                      className={cn(
-                        "shrink-0 font-mono text-[10px] tracking-[0.16em] uppercase",
-                        service.healthy ? "text-sage" : "text-stair-2",
-                      )}
-                    >
-                      {service.healthy ? "v poriadku" : service.status}
-                    </span>
-                  </div>
-                  <p className="mt-2 truncate pl-1 font-mono text-[11px] text-muted-foreground">
-                    {service.url}
-                  </p>
-                  {typeof service.latencyMs === "number" ? (
-                    <p className="mt-1 pl-1 font-mono text-[10px] text-muted-foreground tabular-nums">
-                      {service.latencyMs} ms
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ServiceHealthBoard
+            services={data.services}
+            healthyCount={data.healthyCount}
+            degradedCount={data.degradedCount ?? 0}
+            unhealthyCount={data.unhealthyCount}
+            generatedAt={data.generatedAt}
+            dataUpdatedAt={dataUpdatedAt}
+            isFetching={isFetching}
+            isAdmin={isAdmin}
+            onRefresh={onRefresh}
+          />
         </>
       ) : (
         <AdminSkeleton variant="dashboard" rows={4} />

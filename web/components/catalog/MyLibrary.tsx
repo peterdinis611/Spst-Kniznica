@@ -51,6 +51,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 
 type CatalogRef = { id: string; title: string; author: string };
 
@@ -279,7 +280,20 @@ export function MyLibrary({
       setFavorites((prev) =>
         prev.some((f) => f.id === saved.id) ? prev : [saved, ...prev],
       );
+      const book = titles.get(pickBookId);
+      toast.favorited({
+        description: `Uložené do zoznamu ${targetList}.`,
+        book: book
+          ? { title: book.title, author: book.author }
+          : undefined,
+        meta: [{ label: "Zoznam", value: targetList }],
+      });
       setPickBookId("");
+    } else if (result?.serverError) {
+      toast.error({
+        title: "Obľúbené sa nepodarilo uložiť",
+        description: result.serverError,
+      });
     }
   }
 
@@ -361,9 +375,23 @@ export function MyLibrary({
     const result = await cancel.executeAsync({ id, accessToken });
     setPendingId(null);
     if (result?.data) {
+      const previous = bookings.find((b) => b.id === id);
       setBookings((prev) => prev.map((b) => (b.id === id ? result.data! : b)));
+      toast.cancelled({
+        description: "Rezervácia bola zrušená a fond sa uvoľnil.",
+        book: previous?.bookTitle
+          ? {
+              title: previous.bookTitle,
+              author: previous.bookAuthor ?? undefined,
+            }
+          : undefined,
+      });
     } else if (result?.serverError) {
       setError(result.serverError);
+      toast.error({
+        title: "Lístok sa nepodarilo zrušiť",
+        description: result.serverError,
+      });
     }
   }
 
@@ -374,9 +402,24 @@ export function MyLibrary({
     const result = await renew.executeAsync({ id, accessToken });
     setPendingId(null);
     if (result?.data) {
+      const previous = bookings.find((b) => b.id === id);
       setBookings((prev) => prev.map((b) => (b.id === id ? result.data! : b)));
+      toast.renewed({
+        description: "Nový termín je uložený na lístku.",
+        book: previous?.bookTitle
+          ? {
+              title: previous.bookTitle,
+              author: previous.bookAuthor ?? undefined,
+            }
+          : undefined,
+        meta: [{ label: "Termín", value: formatDeskDate(result.data.dueDate) }],
+      });
     } else if (result?.serverError) {
       setError(result.serverError);
+      toast.error({
+        title: "Predĺženie zlyhalo",
+        description: result.serverError,
+      });
     }
   }
 
@@ -721,13 +764,36 @@ export function MyLibrary({
                       className="rounded-none"
                       onClick={async () => {
                         const accessToken = await withToken();
-                        await leaveWait.executeAsync({
+                        const left = await leaveWait.executeAsync({
                           id: entry.id,
                           accessToken,
                         });
+                        if (left?.serverError) {
+                          toast.error({
+                            title: "Frontu sa nepodarilo opustiť",
+                            description: left.serverError,
+                            book: book
+                              ? { title: book.title, author: book.author }
+                              : undefined,
+                          });
+                          return;
+                        }
                         setWaitlist((prev) =>
                           prev.filter((w) => w.id !== entry.id),
                         );
+                        toast.cancelled({
+                          title: "Opustil si čakací zoznam",
+                          description: "Na tento titul už nečakáš.",
+                          book: book
+                            ? { title: book.title, author: book.author }
+                            : undefined,
+                          meta: [
+                            {
+                              label: "Pozícia",
+                              value: `#${entry.position}`,
+                            },
+                          ],
+                        });
                       }}
                     >
                       Opustiť

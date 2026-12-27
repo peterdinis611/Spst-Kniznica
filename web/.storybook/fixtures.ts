@@ -414,27 +414,47 @@ export const sampleAdminOverview: AdminOverview = {
   services: [
     {
       name: "BookService",
-      url: "http://127.0.0.1:5203",
+      url: "http://127.0.0.1:5203/health",
       healthy: true,
       status: "Healthy",
       latencyMs: 12,
+      liveStatus: "Healthy",
+      readyAvailable: false,
+      uptimeSeconds: 1482,
+      workingSetBytes: 134823936,
     },
     {
       name: "BookingService",
-      url: "http://127.0.0.1:5208",
+      url: "http://127.0.0.1:5208/health",
       healthy: true,
       status: "Healthy",
       latencyMs: 18,
+      liveStatus: "Healthy",
+      readyAvailable: false,
+    },
+    {
+      name: "GatewayService",
+      url: "http://127.0.0.1:5200/health",
+      healthy: false,
+      degraded: true,
+      status: "Degraded",
+      latencyMs: 6,
+      liveStatus: "Healthy",
+      readyAvailable: true,
+      readyStatus: "Degraded",
+      readyLatencyMs: 5010,
+      detail: "Pripravenosť: {\"status\":\"Degraded\"}",
     },
     {
       name: "RoleService",
-      url: "http://127.0.0.1:5213",
+      url: "http://127.0.0.1:5213/health",
       healthy: false,
       status: "Unhealthy",
       latencyMs: null,
     },
   ],
   healthyCount: 2,
+  degradedCount: 1,
   unhealthyCount: 1,
   attention: [
     {
@@ -572,6 +592,7 @@ function hourAgo(hours: number): string {
 
 export const sampleAlertOverview: AdminAlertOverview = {
   healthyCount: 8,
+  degradedCount: 1,
   unhealthyCount: 1,
   emailsAvailable: true,
   smtpEnabled: true,

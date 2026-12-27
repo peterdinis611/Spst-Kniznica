@@ -18,6 +18,10 @@ const meta = {
   tags: ["autodocs"],
   args: {
     bookId: "book-1984",
+    bookTitle: "1984",
+    author: "George Orwell",
+    accent: "#4d7356",
+    secondary: "#d8e8d4",
   },
   parameters: {
     layout: "centered",

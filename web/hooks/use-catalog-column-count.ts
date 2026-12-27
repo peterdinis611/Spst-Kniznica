@@ -19,9 +19,11 @@ export function useCatalogColumnCount() {
     sync();
     sm.addEventListener("change", sync);
     lg.addEventListener("change", sync);
+    window.addEventListener("resize", sync);
     return () => {
       sm.removeEventListener("change", sync);
       lg.removeEventListener("change", sync);
+      window.removeEventListener("resize", sync);
     };
   }, []);
 

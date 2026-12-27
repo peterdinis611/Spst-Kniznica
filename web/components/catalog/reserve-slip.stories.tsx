@@ -29,6 +29,9 @@ const meta = {
     bookId: sampleBook.id,
     title: sampleBook.title,
     available: true,
+    author: sampleBook.author,
+    accent: sampleBook.accent,
+    secondary: sampleBook.secondary,
   },
   parameters: {
     layout: "padded",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useEffectEvent, useId, useState, useTransition } from "react";
+import { useActionState, useEffect, useEffectEvent, useId, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
@@ -33,11 +33,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FavoriteToggle } from "@/components/catalog/FavoriteToggle";
+import { toast } from "@/lib/toast";
 
 type ReserveSlipProps = {
   bookId: string;
   title: string;
   available: boolean;
+  author?: string;
+  accent?: string;
+  secondary?: string;
 };
 
 function dateInputValue(date: Date): string {
@@ -120,7 +124,14 @@ function readerInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
+export function ReserveSlip({
+  bookId,
+  title,
+  available,
+  author,
+  accent,
+  secondary,
+}: ReserveSlipProps) {
   const hydrated = useHydrated();
   const { ready, entraEnabled, user, account, getAccessToken } = useAuth();
   const authReady = hydrated && ready;
@@ -148,6 +159,9 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
   const dueDateId = `${formIds}-due-date`;
   const notesId = `${formIds}-notes`;
   const errorId = `${formIds}-error`;
+  const toastedIssuedId = useRef<string | null>(null);
+  const toastedWaitlist = useRef(false);
+  const lastToastedError = useRef<string | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear reservation error when the signed-in reader changes
   useEffect(() => {
@@ -230,16 +244,47 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
   });
 
   useEffect(() => {
-    if (error) announceError(error);
-  }, [error]);
+    if (!error) {
+      lastToastedError.current = null;
+      return;
+    }
+    announceError(error);
+    if (lastToastedError.current === error) return;
+    lastToastedError.current = error;
+    toast.error({
+      title: available ? "Lístok sa nepodarilo vystaviť" : "Fronta zlyhala",
+      description: error,
+      book: { title, author, accent, secondary },
+    });
+  }, [accent, author, available, error, secondary, title]);
 
   useEffect(() => {
-    if (issued) announceIssued();
-  }, [issued]);
+    if (!issued) return;
+    announceIssued();
+    if (toastedIssuedId.current === issued.id) return;
+    toastedIssuedId.current = issued.id;
+    toast.reserved({
+      description: "Lístok nájdeš v časti Moja knižnica.",
+      book: { title, author, accent, secondary },
+      meta: [
+        { label: "Termín", value: formatDeskDate(issued.dueDate) },
+        { label: "Lístok", value: issued.id.replace(/-/g, "").slice(0, 8) },
+      ],
+    });
+  }, [accent, author, issued, secondary, title]);
 
   useEffect(() => {
-    if (waitlistJoined) announceWaitlist();
-  }, [waitlistJoined]);
+    if (!waitlistJoined) return;
+    announceWaitlist();
+    if (toastedWaitlist.current) return;
+    toastedWaitlist.current = true;
+    toast.library({
+      title: "Si v čakacom zozname",
+      description: "Ozveme sa, keď sa titul vráti do fondu.",
+      iconName: "clock",
+      book: { title, author, accent, secondary, motion: "open" },
+    });
+  }, [accent, author, secondary, title, waitlistJoined]);
 
   const existingOpen = (lookupMineResult?.data?.items ?? []).find((item) => {
     const status = normalizeBookingStatus(item.status);
@@ -527,7 +572,13 @@ export function ReserveSlip({ bookId, title, available }: ReserveSlipProps) {
           </p>
         </div>
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <FavoriteToggle bookId={bookId} />
+          <FavoriteToggle
+            bookId={bookId}
+            bookTitle={title}
+            author={author}
+            accent={accent}
+            secondary={secondary}
+          />
           <Button
             type="button"
             disabled={!authReady}

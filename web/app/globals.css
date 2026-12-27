@@ -465,6 +465,38 @@
   }
 }
 
+@keyframes hero-reader-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(-9px);
+  }
+  24% {
+    transform: translateY(0);
+  }
+  36% {
+    transform: translateY(-6px);
+  }
+  48% {
+    transform: translateY(0);
+  }
+  60% {
+    transform: translateY(-4px);
+  }
+  72% {
+    transform: translateY(0);
+  }
+  84% {
+    transform: translateY(-2px);
+  }
+}
+
+.hero-reader-dot {
+  animation: hero-reader-bounce 4s cubic-bezier(0.34, 1.35, 0.64, 1) both;
+}
+
 @keyframes not-auth-drift {
   0%,
   100% {
@@ -698,6 +730,7 @@ html.christmas body::-webkit-scrollbar-corner {
   .reveal-delay-2,
   .reveal-delay-3,
   .reveal-delay-4,
+  .hero-reader-dot,
   .not-auth-ambient,
   .not-auth-ambient-delayed,
   .not-found-watermark-drift,

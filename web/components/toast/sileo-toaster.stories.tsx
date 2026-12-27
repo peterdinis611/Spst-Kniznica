@@ -3,6 +3,13 @@ import { SileoToaster } from "./SileoToaster";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 
+const sampleToastBook = {
+  title: "1984",
+  author: "George Orwell",
+  accent: "#4d7356",
+  secondary: "#d8e8d4",
+};
+
 function ToastDemo() {
   return (
     <div className="flex flex-wrap gap-3">
@@ -45,6 +52,67 @@ function ToastDemo() {
       >
         Knižnica
       </Button>
+      <Button
+        type="button"
+        className="rounded-none bg-ink text-paper hover:bg-ink/90"
+        onClick={() =>
+          toast.reserved({
+            description: "Lístok nájdeš v časti Moja knižnica.",
+            book: sampleToastBook,
+            meta: [
+              { label: "Termín", value: "10. 1. 2027" },
+              { label: "Lístok", value: "a1b2c3d4" },
+            ],
+          })
+        }
+      >
+        Kniha · rezervácia
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="rounded-none border-rule"
+        onClick={() =>
+          toast.favorited({
+            description: "Nájdeš ho v Mojej knižnici medzi obľúbenými.",
+            book: {
+              title: "Malý princ",
+              author: "Antoine de Saint-Exupéry",
+              accent: "#c97d4a",
+              secondary: "#efe8dc",
+            },
+          })
+        }
+      >
+        Kniha · obľúbené
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="rounded-none border-rule"
+        onClick={() =>
+          toast.renewed({
+            description: "Nový termín je uložený na lístku.",
+            book: sampleToastBook,
+            meta: [{ label: "Termín", value: "17. 1. 2027" }],
+          })
+        }
+      >
+        Kniha · predĺženie
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="rounded-none border-rule"
+        onClick={() =>
+          toast.returned({
+            description: "Výtlačok je späť vo fonde.",
+            book: sampleToastBook,
+          })
+        }
+      >
+        Kniha · vrátenie
+      </Button>
       <SileoToaster />
     </div>
   );
@@ -58,7 +126,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Globálny `Sileo` toaster; v aplikácii volaj `toast.*` z `@/lib/toast`.",
+          "Globálny `Sileo` toaster; v aplikácii volaj `toast.*` z `@/lib/toast`. Knižné toasty nesú mini obálku, autora a meta štítky.",
       },
     },
   },

@@ -42,6 +42,11 @@ try
             client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         })
         .AddSpstResilienceTight();
+    builder.Services.AddHttpClient("admin-health", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
+        });
 
     builder.Services.AddDbContext<AdminDbContext>(options =>
         options.UseSpstDatabase(builder.Configuration, "admin.db")

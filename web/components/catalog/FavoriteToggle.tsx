@@ -11,10 +11,23 @@ import {
   listFavoritesAction,
   removeFavoriteByBookAction,
 } from "@/lib/bookings";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function FavoriteToggle({ bookId }: { bookId: string }) {
+export function FavoriteToggle({
+  bookId,
+  bookTitle,
+  author,
+  accent,
+  secondary,
+}: {
+  bookId: string;
+  bookTitle?: string;
+  author?: string;
+  accent?: string;
+  secondary?: string;
+}) {
   const hydrated = useHydrated();
   const { user, getAccessToken, entraEnabled } = useAuth();
   const [active, setActive] = useState(false);
@@ -45,6 +58,10 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
 
   if (!hydrated || !user?.isAuthenticated) return null;
 
+  const toastBook = bookTitle
+    ? { title: bookTitle, author, accent, secondary }
+    : undefined;
+
   return (
     <Button
       type="button"
@@ -69,11 +86,38 @@ export function FavoriteToggle({ bookId }: { bookId: string }) {
             getAccessToken,
           });
           if (currentlyActive) {
-            await remove.executeAsync({ bookId, accessToken });
+            const result = await remove.executeAsync({ bookId, accessToken });
+            if (result?.serverError) {
+              setOptimisticActive(true);
+              toast.error({
+                title: "Obľúbené sa nepodarilo upraviť",
+                description: result.serverError,
+                book: toastBook,
+              });
+              return;
+            }
             setActive(false);
+            toast.cancelled({
+              title: "Odstránené z obľúbených",
+              description: "Titul už nie je v tvojom zozname.",
+              book: toastBook,
+            });
           } else {
-            await add.executeAsync({ bookId, accessToken });
+            const result = await add.executeAsync({ bookId, accessToken });
+            if (result?.serverError) {
+              setOptimisticActive(false);
+              toast.error({
+                title: "Obľúbené sa nepodarilo uložiť",
+                description: result.serverError,
+                book: toastBook,
+              });
+              return;
+            }
             setActive(true);
+            toast.favorited({
+              description: "Nájdeš ho v Mojej knižnici medzi obľúbenými.",
+              book: toastBook,
+            });
           }
         });
       }}

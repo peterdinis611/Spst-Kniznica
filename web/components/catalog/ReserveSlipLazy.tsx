@@ -21,10 +21,25 @@ export function ReserveSlipLazy({
   bookId,
   title,
   available,
+  author,
+  accent,
+  secondary,
 }: {
   bookId: string;
   title: string;
   available: boolean;
+  author?: string;
+  accent?: string;
+  secondary?: string;
 }) {
-  return <ReserveSlip bookId={bookId} title={title} available={available} />;
+  return (
+    <ReserveSlip
+      bookId={bookId}
+      title={title}
+      available={available}
+      author={author}
+      accent={accent}
+      secondary={secondary}
+    />
+  );
 }

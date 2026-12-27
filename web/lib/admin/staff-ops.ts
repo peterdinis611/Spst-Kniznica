@@ -114,6 +114,7 @@ export type AdminAlert = {
 
 export type AdminAlertOverview = {
   healthyCount: number;
+  degradedCount?: number;
   unhealthyCount: number;
   emailsAvailable?: boolean | null;
   smtpEnabled?: boolean | null;

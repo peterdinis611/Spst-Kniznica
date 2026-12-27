@@ -1,6 +1,15 @@
 "use client";
 
-import { Activity, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { X } from "@/components/icons";
 import { ResultsStatus } from "@/components/a11y/ResultsStatus";
@@ -31,6 +40,11 @@ type BooksCatalogProps = {
   initialAuthors: CatalogAuthor[];
   shelfZones: Array<{ id: string; label: string }>;
 };
+
+/** Upper-bound row height so unmeasured virtual rows never overlap. */
+function catalogRowEstimate(columns: number) {
+  return columns === 2 ? 352 : 448;
+}
 
 /** Advanced filters that live in the dialog (category/author/available are inline). */
 function countAdvancedFilters(filters: BooksCatalogFilters): number {
@@ -103,13 +117,33 @@ export function BooksCatalog({
   ]);
   const virtualizer = useWindowVirtualizer({
     count: results.length,
-    estimateSize: () => 360,
+    estimateSize: () => catalogRowEstimate(columns),
     overscan: 14,
     lanes: columns,
     scrollMargin,
+    getItemKey: (index) => results[index]?.id ?? index,
   });
 
   const virtualItems = virtualizer.getVirtualItems();
+  const firstVirtualIndex = virtualItems[0]?.index ?? -1;
+  const lastVirtualIndex = virtualItems.at(-1)?.index ?? -1;
+
+  useLayoutEffect(() => {
+    const root = gridRef.current;
+    if (
+      !root ||
+      columns < 1 ||
+      firstVirtualIndex < 0 ||
+      lastVirtualIndex < firstVirtualIndex
+    ) {
+      return;
+    }
+    for (let index = firstVirtualIndex; index <= lastVirtualIndex; index += 1) {
+      const node = root.querySelector<HTMLElement>(`[data-index="${index}"]`);
+      if (!node || node.offsetHeight <= 0) continue;
+      virtualizer.resizeItem(index, node.offsetHeight);
+    }
+  }, [columns, firstVirtualIndex, lastVirtualIndex, virtualizer]);
   useEffect(() => {
     const last = virtualItems.at(-1);
     if (!last) return;

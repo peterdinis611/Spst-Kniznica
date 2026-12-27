@@ -79,11 +79,12 @@ export function HeroSection({ books }: HeroSectionProps) {
                 "var(--sage)",
                 "var(--stair-4)",
               ] as const
-            ).map((color) => (
+            ).map((color, index) => (
               <AccentFill
                 key={color}
                 $color={color}
-                className="size-8 rounded-full border-2 border-paper sm:size-9"
+                className="hero-reader-dot size-8 rounded-full border-2 border-paper sm:size-9"
+                style={{ animationDelay: `${0.4 + index * 0.12}s` }}
                 aria-hidden
               />
             ))}
