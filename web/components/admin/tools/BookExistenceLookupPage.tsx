@@ -14,6 +14,7 @@ import {
   existenceVerdict,
   lookupExistPath,
 } from "@/lib/admin/book-existence";
+import { CoverImage } from "@/components/catalog/CoverImage";
 import { isAllowedCoverUrl } from "@/lib/catalog/covers";
 import { isSafeHttpUrl } from "@/lib/security/safe-url";
 import { cn } from "@/lib/utils";
@@ -197,11 +198,15 @@ export function BookExistenceLookupPage() {
                       className="flex gap-3 py-3 first:pt-0 last:pb-0"
                     >
                       {hit.coverUrl && isAllowedCoverUrl(hit.coverUrl) ? (
-                        // biome-ignore lint/performance/noImgElement: lookup covers are external URLs
-                        <img
+                        <CoverImage
                           src={hit.coverUrl}
                           alt=""
-                          className="h-16 w-11 shrink-0 border border-rule object-cover"
+                          title={hit.title ?? undefined}
+                          compact
+                          className="h-16 w-11 shrink-0 border border-rule"
+                          fallback={
+                            <span className="h-16 w-11 shrink-0 border border-rule bg-paper-deep" />
+                          }
                         />
                       ) : (
                         <span className="h-16 w-11 shrink-0 border border-rule bg-paper-deep" />

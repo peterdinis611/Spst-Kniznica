@@ -339,6 +339,11 @@
     height: auto;
   }
 
+  .cover-image__photo {
+    max-width: none;
+    height: 100%;
+  }
+
   canvas {
     max-width: 100%;
   }
@@ -885,6 +890,176 @@ html.christmas body::-webkit-scrollbar-corner {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* Cover image — library plate while the photograph develops */
+.cover-image {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+  margin: 0;
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.cover-image--compact {
+  aspect-ratio: auto;
+  width: auto;
+}
+
+.cover-image__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.035);
+  filter: saturate(0.82);
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 640ms ease;
+}
+
+.cover-image[data-state="loaded"] .cover-image__photo {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.cover-image__plate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--paper-deep) 70%, var(--sage)) 0%,
+      var(--paper-deep) 52%,
+      color-mix(in srgb, var(--paper-deep) 78%, var(--ink)) 100%
+    );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rule) 90%, transparent);
+  transition: opacity 420ms ease;
+}
+
+.cover-image[data-state="loaded"] .cover-image__plate {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cover-image__plate--failed {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+}
+
+.cover-image__grain,
+.cover-image__frame,
+.cover-image__scan {
+  pointer-events: none;
+  position: absolute;
+}
+
+.cover-image__grain {
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(var(--grain) 0.6px, transparent 0.7px);
+  background-size: 3px 3px;
+  mix-blend-mode: multiply;
+}
+
+.dark .cover-image__grain {
+  mix-blend-mode: screen;
+}
+
+.cover-image__frame {
+  inset: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--rule));
+}
+
+.cover-image__plate--compact .cover-image__frame {
+  inset: 0.28rem;
+}
+
+.cover-image__scan {
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--sage) 22%, transparent),
+    transparent
+  );
+  animation: cover-develop 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+.cover-image__type {
+  position: relative;
+  z-index: 1;
+  padding: 1.15rem 1rem;
+}
+
+.cover-image__plate--compact .cover-image__type {
+  padding: 0.35rem;
+  text-align: center;
+}
+
+.cover-image__kicker {
+  margin: 0;
+  font-family: var(--font-mono-family), ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+
+.cover-image__title {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-display-family), Georgia, serif;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.cover-image__author {
+  margin: 0.28rem 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+
+@keyframes cover-develop {
+  from {
+    transform: translateY(-120%);
+  }
+  to {
+    transform: translateY(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-image__photo,
+  .cover-image__plate {
+    transition: none;
+    transform: none;
+    filter: none;
+  }
+
+  .cover-image__scan {
+    animation: none;
+    opacity: 0;
   }
 }
 

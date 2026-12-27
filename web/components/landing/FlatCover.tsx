@@ -21,19 +21,19 @@ export function FlatCover({
       $from={accent}
       $to={shade(accent, -28)}
       className={cn(
-        "relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden p-4 text-white shadow-[8px_12px_0_rgba(11,11,11,0.12)]",
+        "@container relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden p-[9%] text-white shadow-[8px_12px_0_rgba(11,11,11,0.12)]",
         className,
       )}
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-3 top-3 bottom-10 border border-white/25"
+        className="pointer-events-none absolute inset-[6.5%] bottom-[18%] border border-white/25"
       />
-      <p className="relative font-display text-[clamp(0.95rem,2vw,1.35rem)] leading-tight">
+      <p className="relative line-clamp-5 font-display text-[clamp(0.68rem,12.5cqw,1.2rem)] leading-[1.15] break-words hyphens-auto">
         {title}
       </p>
       {author ? (
-        <p className="relative text-[10px] tracking-[0.12em] uppercase opacity-80">
+        <p className="relative line-clamp-2 text-[clamp(0.48rem,6.2cqw,0.62rem)] leading-snug tracking-[0.08em] break-words uppercase opacity-80">
           {author}
         </p>
       ) : (

@@ -52,14 +52,14 @@ export function BookCard({ book }: BookCardProps) {
           className="group flex h-full flex-col"
           aria-label={`${book.title}, ${book.author}. ${stockHint}.`}
         >
-          <div className="overflow-hidden bg-black/5 p-4 sm:p-5 dark:bg-white/5">
+          <div className="overflow-hidden bg-black/5 px-3 py-4 sm:px-4 sm:py-5 dark:bg-white/5">
             <ViewTransition
               name={`book-cover-${book.id}`}
               share="morph"
               default="none"
             >
               <div
-                className="mx-auto w-[78%] max-w-[10.5rem] transition duration-300 group-hover:scale-[1.02]"
+                className="mx-auto w-[82%] max-w-[10.5rem] transition duration-300 group-hover:scale-[1.02]"
                 aria-hidden
               >
                 <FlatCover
@@ -73,17 +73,17 @@ export function BookCard({ book }: BookCardProps) {
             </ViewTransition>
           </div>
 
-          <CardHeader className="gap-1 px-3 pt-3 pb-0 sm:gap-1.5 sm:px-5">
-            <CardTitle className="line-clamp-2 min-h-[2.5em] font-display text-base leading-snug text-ink sm:min-h-0 sm:text-xl">
+          <CardHeader className="gap-1 px-3 pt-3 pb-0 sm:gap-1.5 sm:px-4 lg:px-5">
+            <CardTitle className="line-clamp-2 min-h-[2.5em] font-display text-[0.95rem] leading-snug break-words text-ink sm:text-lg lg:min-h-0 lg:text-xl">
               {book.title}
             </CardTitle>
-            <CardDescription className="line-clamp-1 text-xs sm:text-sm">
+            <CardDescription className="line-clamp-1 text-xs break-words sm:text-sm">
               {book.author}
             </CardDescription>
           </CardHeader>
 
-          <CardFooter className="mt-auto justify-between gap-2 border-t-0 bg-transparent px-3 pt-2.5 pb-3.5 text-[10px] sm:px-5 sm:pt-3 sm:pb-5 sm:text-xs">
-            <span className="truncate tracking-[0.1em] text-muted-foreground uppercase">
+          <CardFooter className="mt-auto min-w-0 justify-between gap-2 border-t-0 bg-transparent px-3 pt-2.5 pb-3.5 text-[10px] sm:px-4 sm:pt-3 sm:pb-5 sm:text-xs lg:px-5">
+            <span className="min-w-0 truncate tracking-[0.1em] text-muted-foreground uppercase">
               {book.categoryName ?? "Katalóg"}
             </span>
             <span className="shrink-0 font-medium tabular-nums text-ink">
@@ -92,7 +92,7 @@ export function BookCard({ book }: BookCardProps) {
           </CardFooter>
         </Link>
 
-        <div className="absolute top-3 right-3 z-10" aria-hidden>
+        <div className="absolute top-2 right-2 z-10 sm:top-3 sm:right-3" aria-hidden>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -100,7 +100,7 @@ export function BookCard({ book }: BookCardProps) {
               }
             >
               <Badge
-                className={`h-auto rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide ${stockClass}`}
+                className={`h-auto rounded-full px-2 py-0.5 text-[9px] font-semibold tracking-wide sm:px-2.5 sm:py-1 sm:text-[10px] ${stockClass}`}
               >
                 {stockLabel}
               </Badge>

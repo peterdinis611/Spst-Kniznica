@@ -43,3 +43,23 @@ export function resolveBookCoverUrl(book: {
   if (cover && isAllowedCoverUrl(cover)) return cover;
   return openLibraryCoverUrl(book.isbn);
 }
+
+/**
+ * Open Library returns a 1×1 GIF when a cover is missing.
+ * `default=false` turns that into a 404 so the UI can show a designed fallback.
+ */
+export function coverImageSrc(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (
+      parsed.hostname === "covers.openlibrary.org" &&
+      !parsed.searchParams.has("default")
+    ) {
+      parsed.searchParams.set("default", "false");
+      return parsed.toString();
+    }
+  } catch {
+    return url;
+  }
+  return url;
+}

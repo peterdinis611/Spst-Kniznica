@@ -31,6 +31,7 @@ export const PlaskaObalka: Story = {};
 export const SIsbn: Story = {
   args: {
     isbn: sampleBook.isbn,
+    coverUrl: "https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg",
   },
 };
 

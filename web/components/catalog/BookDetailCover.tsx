@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { CoverImage } from "@/components/catalog/CoverImage";
 import { FlatCover } from "@/components/landing/FlatCover";
 import { resolveBookCoverUrl } from "@/lib/catalog/covers";
 import { cn } from "@/lib/utils";
@@ -25,18 +26,7 @@ export function BookDetailCover({
   className,
 }: BookDetailCoverProps) {
   const resolved = resolveBookCoverUrl({ coverUrl, isbn });
-  const cover = resolved ? (
-    // biome-ignore lint/performance/noImgElement: external Open Library / CDN covers
-    <img
-      src={resolved}
-      alt={`Obálka: ${title}`}
-      className={cn(
-        "aspect-[2/3] w-full object-cover shadow-[0_32px_64px_-44px_rgba(14,26,36,0.45)]",
-        className,
-      )}
-      loading="lazy"
-    />
-  ) : (
+  const fallback = (
     <FlatCover
       title={title}
       author={author}
@@ -44,6 +34,22 @@ export function BookDetailCover({
       secondary={secondary}
       className={className}
     />
+  );
+  const cover = resolved ? (
+    <CoverImage
+      src={resolved}
+      alt={`Obálka: ${title}`}
+      title={title}
+      author={author}
+      priority
+      fallback={fallback}
+      className={cn(
+        "shadow-[0_32px_64px_-44px_rgba(14,26,36,0.45)]",
+        className,
+      )}
+    />
+  ) : (
+    fallback
   );
 
   if (!bookId) return cover;

@@ -61,7 +61,7 @@ export async function AuthorMoreBooks({
         </Link>
       </div>
 
-      <ul className="mt-8 grid grid-cols-2 gap-3 pb-4 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5">
+      <ul className="mt-8 grid grid-cols-2 gap-3 pb-4 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         {books.map((book) => (
           <li key={book.id}>
             <BookCard book={book} />

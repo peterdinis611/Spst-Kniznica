@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { openLibraryCoverUrl, resolveBookCoverUrl } from "@/lib/catalog/covers";
+import {
+  coverImageSrc,
+  openLibraryCoverUrl,
+  resolveBookCoverUrl,
+} from "@/lib/catalog/covers";
 
 describe("openLibraryCoverUrl", () => {
   it("builds cover URL from ISBN-13", () => {
@@ -47,5 +51,23 @@ describe("resolveBookCoverUrl", () => {
     expect(resolveBookCoverUrl({ isbn: "9780131103627" })).toContain(
       "covers.openlibrary.org",
     );
+  });
+});
+
+describe("coverImageSrc", () => {
+  it("asks Open Library to 404 missing covers", () => {
+    expect(
+      coverImageSrc(
+        "https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg",
+      ),
+    ).toBe(
+      "https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg?default=false",
+    );
+  });
+
+  it("leaves Wikimedia URLs unchanged", () => {
+    const url =
+      "https://upload.wikimedia.org/wikipedia/commons/5/51/1984_first_edition_cover.jpg";
+    expect(coverImageSrc(url)).toBe(url);
   });
 });
