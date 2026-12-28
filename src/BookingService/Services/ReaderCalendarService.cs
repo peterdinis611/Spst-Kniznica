@@ -2,6 +2,7 @@ using BookingService.Data;
 using BookingService.DTOs;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Services;
 
@@ -20,7 +21,7 @@ public sealed class ReaderCalendarService(
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var now = DateTimeOffset.UtcNow;
         var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
         var pickupDays = policy.PickupDays > 0 ? policy.PickupDays : 3;

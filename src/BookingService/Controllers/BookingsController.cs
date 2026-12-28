@@ -7,6 +7,7 @@ using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Pagination;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Controllers;
 
@@ -213,7 +214,7 @@ public class BookingsController(
         {
             var email = User.GetEmail();
             if (string.IsNullOrWhiteSpace(email)
-                || !string.Equals(booking.BorrowerEmail, email, StringComparison.OrdinalIgnoreCase))
+                || !StringNormalize.EmailEquals(booking.BorrowerEmail, email))
             {
                 // Hide existence of foreign bookings from non-staff callers.
                 return NotFound();

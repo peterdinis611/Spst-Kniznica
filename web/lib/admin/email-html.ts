@@ -45,6 +45,8 @@ const ALLOWED_ATTR = [
   "data-email-button",
 ] as const;
 
+const MAX_EMAIL_HTML_CHARS = 100_000;
+
 export const STARTER_HTML =
   '<p>kniha „{{BookTitle}}“ ťa čaká.</p><p data-email-button="true" style="margin:16px 0"><a data-email-button="true" href="{{CatalogUrl}}" style="display:inline-block;padding:10px 18px;background-color:#5f7d5b;color:#f7f3ea;text-decoration:none;font-weight:700">Otvoriť katalóg</a></p>';
 
@@ -86,8 +88,10 @@ export function hexColor(value: string, fallback: string): string {
  */
 export function sanitizeEmailHtml(html: string): string {
   if (!html) return "";
+  const sample =
+    html.length <= MAX_EMAIL_HTML_CHARS ? html : html.slice(0, MAX_EMAIL_HTML_CHARS);
   ensurePurifyHooks();
-  return DOMPurify.sanitize(html, {
+  return DOMPurify.sanitize(sample, {
     ALLOWED_TAGS: [...ALLOWED_TAGS],
     ALLOWED_ATTR: [...ALLOWED_ATTR],
     ALLOW_DATA_ATTR: false,
@@ -98,8 +102,11 @@ export function sanitizeEmailHtml(html: string): string {
 /** True when the fragment has no obvious active content (deny-list + purify). */
 export function isSafeEmailHtml(html: string): boolean {
   if (!html.trim()) return true;
-  if (DANGEROUS_HTML.test(html)) return false;
-  const cleaned = sanitizeEmailHtml(html);
+  const sample =
+    html.length <= MAX_EMAIL_HTML_CHARS ? html : html.slice(0, MAX_EMAIL_HTML_CHARS);
+  if (html.length > MAX_EMAIL_HTML_CHARS) return false;
+  if (DANGEROUS_HTML.test(sample)) return false;
+  const cleaned = sanitizeEmailHtml(sample);
   return !DANGEROUS_HTML.test(cleaned);
 }
 

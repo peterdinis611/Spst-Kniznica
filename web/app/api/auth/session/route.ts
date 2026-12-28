@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/session";
 import { resolveGatewayBase } from "@/lib/auth/gateway-base";
 import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
+import { readCappedJson } from "@/lib/http/read-capped-body";
 import { sealAccessToken, unsealAccessToken } from "@/lib/auth/session-seal";
 import { isTurnstileEnforced } from "@/lib/security/turnstile";
 import {
@@ -68,7 +69,14 @@ export async function POST(request: Request) {
 
   let body: { accessToken?: string };
   try {
-    body = (await request.json()) as { accessToken?: string };
+    const raw = await readCappedJson(request, 8_192);
+    if (raw === null) {
+      return NextResponse.json(
+        { error: "Payload too large" },
+        { status: 413, headers: SESSION_CACHE_HEADERS },
+      );
+    }
+    body = (raw ?? {}) as { accessToken?: string };
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON" },

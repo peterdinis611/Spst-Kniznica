@@ -7,6 +7,7 @@ using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Pagination;
+using SpstKniznica.Common.Text;
 
 namespace AdminService.Services;
 
@@ -22,7 +23,7 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
             EntityType = TruncateRequired(entry.EntityType, 80),
             EntityId = TruncateRequired(entry.EntityId, 200),
             ActorIdHash = Truncate(entry.ActorIdHash, 128),
-            ActorEmail = Truncate(entry.ActorEmail, 256),
+            ActorEmail = Truncate(StringNormalize.EmailOrNull(entry.ActorEmail), 256),
             ActorName = Truncate(entry.ActorName, 200),
             Roles = TruncateRequired(entry.Roles, 256),
             DetailsJson = Truncate(entry.DetailsJson, 4000),
@@ -228,8 +229,11 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
 
         if (!string.IsNullOrWhiteSpace(query.ActorEmail))
         {
-            var email = query.ActorEmail.Trim().ToLowerInvariant();
-            q = q.Where(x => x.ActorEmail != null && x.ActorEmail.ToLower() == email);
+            var email = StringNormalize.EmailOrNull(query.ActorEmail);
+            if (email is not null)
+            {
+                q = q.Where(x => x.ActorEmail != null && x.ActorEmail.ToLower() == email);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(query.SourceService))

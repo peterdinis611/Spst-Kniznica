@@ -23,7 +23,7 @@ public sealed class WaitlistService(
             });
         }
 
-        var email = StringNormalize.Required(request.BorrowerEmail).ToLowerInvariant();
+        var email = StringNormalize.Email(request.BorrowerEmail);
         var name = StringNormalize.Required(request.BorrowerName);
 
         var existing = await db.Waitlist.AsNoTracking()
@@ -116,7 +116,12 @@ public sealed class WaitlistService(
         string borrowerEmail,
         CancellationToken cancellationToken = default)
     {
-        var email = borrowerEmail.Trim().ToLowerInvariant();
+        var email = StringNormalize.EmailOrNull(borrowerEmail);
+        if (email is null)
+        {
+            return [];
+        }
+
         var items = (await db.Waitlist.AsNoTracking()
                 .Where(w => w.BorrowerEmail == email)
                 .ToListAsync(cancellationToken))
@@ -140,7 +145,7 @@ public sealed class WaitlistService(
         if (!isStaff)
         {
             if (string.IsNullOrWhiteSpace(ownerEmail)
-                || !string.Equals(entry.BorrowerEmail, ownerEmail, StringComparison.OrdinalIgnoreCase))
+                || !StringNormalize.EmailEquals(entry.BorrowerEmail, ownerEmail))
             {
                 throw new NotFoundException($"Waitlist entry '{id}' was not found.");
             }

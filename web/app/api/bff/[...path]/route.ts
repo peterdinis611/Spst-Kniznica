@@ -12,7 +12,8 @@ import { SESSION_COOKIE } from "@/lib/auth/session-constants";
 import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
 import { unsealAccessToken } from "@/lib/auth/session-seal";
-import { lastForwardedIp } from "@/lib/security/client-ip";
+import { readCappedBytes } from "@/lib/http/read-capped-body";
+import { clientIpFromRequest } from "@/lib/security/client-ip";
 
 const API_BASE = resolveGatewayBase();
 
@@ -115,8 +116,8 @@ async function proxy(request: Request, pathParts: string[]) {
   if (accept) headers.set("accept", accept);
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
-  const clientIp = lastForwardedIp(request.headers.get("x-forwarded-for"));
-  if (clientIp) headers.set("x-forwarded-for", clientIp);
+  const clientIp = clientIpFromRequest(request);
+  if (clientIp !== "unknown") headers.set("x-forwarded-for", clientIp);
 
   // After login the browser holds only the HttpOnly session cookie.
   // Browser-supplied Authorization is ignored so XSS cannot replay a stolen Bearer.
@@ -138,8 +139,8 @@ async function proxy(request: Request, pathParts: string[]) {
 
   if (isMutation) {
     const maxBytes = maxBodyBytesFor(path);
-    const contentLength = Number(request.headers.get("content-length") ?? "0");
-    if (contentLength > maxBytes) {
+    const body = await readCappedBytes(request, maxBytes);
+    if (!body) {
       clearTimeout(timer);
       return NextResponse.json(
         {
@@ -150,19 +151,9 @@ async function proxy(request: Request, pathParts: string[]) {
         { status: 413 },
       );
     }
-    const body = await request.arrayBuffer();
-    if (body.byteLength > maxBytes) {
-      clearTimeout(timer);
-      return NextResponse.json(
-        {
-          title: "Payload Too Large",
-          detail: "Request body exceeds BFF limit.",
-          status: 413,
-        },
-        { status: 413 },
-      );
-    }
-    init.body = body;
+    const copy = new Uint8Array(body.byteLength);
+    copy.set(body);
+    init.body = copy.buffer;
   }
 
   try {

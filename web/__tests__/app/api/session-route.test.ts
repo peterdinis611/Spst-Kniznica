@@ -13,6 +13,7 @@ function fakeRequest(
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => [k.toLowerCase(), v as string]),
   );
+  const bodyBytes = new TextEncoder().encode(init?.body ?? "{}");
   return {
     url: "http://localhost/api/auth/session",
     method: init?.method ?? "POST",
@@ -21,6 +22,11 @@ function fakeRequest(
         return map.get(name.toLowerCase()) ?? null;
       },
     },
+    arrayBuffer: async () =>
+      bodyBytes.buffer.slice(
+        bodyBytes.byteOffset,
+        bodyBytes.byteOffset + bodyBytes.byteLength,
+      ),
     json: async () => JSON.parse(init?.body ?? "{}"),
   } as Request;
 }

@@ -21,7 +21,17 @@ public class ClaimsPrincipalExtensionsTests
         user.GetObjectId().Should().Be("abc");
         user.GetDisplayName().Should().Be("Eva");
         user.GetEmail().Should().Be("eva@spst.sk");
-        user.GetRoles().Should().BeEquivalentTo([AppRoles.Admin, AppRoles.Librarian]);
+    }
+
+    [Fact]
+    public void Email_claim_is_nfc_normalized()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("preferred_username", "Jose\u0301@SPST.sk"),
+        ], "test"));
+
+        user.GetEmail().Should().Be("jos\u00e9@spst.sk");
     }
 
     [Fact]

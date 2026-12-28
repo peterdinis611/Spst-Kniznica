@@ -3,6 +3,7 @@ import {
   isSameOriginRequest,
   isSameSiteFetch,
 } from "@/lib/auth/session";
+import { readCappedJson } from "@/lib/http/read-capped-body";
 import { clientIpFromRequest } from "@/lib/security/client-ip";
 import {
   isTurnstileEnforced,
@@ -25,7 +26,11 @@ export async function POST(request: Request) {
 
   let body: { token?: string };
   try {
-    body = (await request.json()) as { token?: string };
+    const raw = await readCappedJson(request, 4_096);
+    if (raw === null) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    body = (raw ?? {}) as { token?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Controllers;
 
@@ -43,14 +44,16 @@ public class BookingReportsController(
         [FromQuery] string? email,
         CancellationToken cancellationToken)
     {
-        var requested = string.IsNullOrWhiteSpace(email) ? User.GetEmail() : email.Trim();
+        var requested = string.IsNullOrWhiteSpace(email)
+            ? User.GetEmail()
+            : StringNormalize.EmailOrNull(email);
         if (string.IsNullOrWhiteSpace(requested))
         {
             return Unauthorized();
         }
 
         if (!User.IsStaff() &&
-            !string.Equals(requested, User.GetEmail(), StringComparison.OrdinalIgnoreCase))
+            !StringNormalize.EmailEquals(requested, User.GetEmail()))
         {
             return Forbid();
         }

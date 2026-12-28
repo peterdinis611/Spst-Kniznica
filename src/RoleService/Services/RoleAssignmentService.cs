@@ -3,6 +3,7 @@ using RoleService.Data;
 using RoleService.DTOs;
 using RoleService.Models;
 using SpstKniznica.Common.Auth;
+using SpstKniznica.Common.Text;
 
 namespace RoleService.Services;
 
@@ -102,10 +103,11 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
             .ToListAsync(cancellationToken);
 
         return emails
-            .Select(e => e.Trim().ToLowerInvariant())
-            .Where(e => e.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(e => e, StringComparer.OrdinalIgnoreCase)
+            .Select(StringNormalize.EmailOrNull)
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(e => e, StringComparer.Ordinal)
             .ToArray();
     }
 
@@ -127,7 +129,8 @@ public sealed class RoleAssignmentService(RoleDbContext db) : IRoleAssignmentSer
 
         var now = DateTimeOffset.UtcNow;
         var displayName = TrimOrNull(request.DisplayName) ?? existing.FirstOrDefault()?.DisplayName;
-        var email = TrimOrNull(request.Email) ?? existing.FirstOrDefault()?.Email;
+        var email = StringNormalize.EmailOrNull(request.Email)
+            ?? StringNormalize.EmailOrNull(existing.FirstOrDefault()?.Email);
         // null = keep existing; empty/whitespace = clear.
         var className = request.ClassName is null
             ? existing.Select(x => x.ClassName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))

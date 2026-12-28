@@ -6,6 +6,7 @@ using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Pagination;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Repositories;
 
@@ -44,7 +45,7 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         {
             var emails = filter.BorrowerEmails
                 .Where(static e => !string.IsNullOrWhiteSpace(e))
-                .Select(e => e.Trim().ToLowerInvariant())
+                .Select(e => StringNormalize.Email(e))
                 .Distinct()
                 .ToList();
             // Empty class roster → zero rows (never widen to unscoped list).
@@ -54,7 +55,7 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         }
         else if (!string.IsNullOrWhiteSpace(filter.BorrowerEmail))
         {
-            var email = filter.BorrowerEmail.Trim().ToLowerInvariant();
+            var email = StringNormalize.Email(filter.BorrowerEmail);
             query = query.Where(b => b.BorrowerEmail.ToLower() == email);
         }
 
@@ -308,7 +309,7 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             return Task.FromResult(false);
         }
 
-        var normalized = borrowerEmail.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(borrowerEmail);
         var query = db.Bookings.AsNoTracking()
             .Where(b =>
                 b.BookId == bookId &&
@@ -336,7 +337,7 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
             return Task.FromResult(0);
         }
 
-        var normalized = borrowerEmail.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(borrowerEmail);
         var query = db.Bookings.AsNoTracking()
             .Where(b =>
                 b.BorrowerEmail.ToLower() == normalized &&

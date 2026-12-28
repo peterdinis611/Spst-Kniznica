@@ -9,6 +9,7 @@ import {
 import { DEV_SESSION_PLACEHOLDER } from "@/lib/auth/session-constants";
 import type { SupportTicketPayload } from "@/lib/ops/support-ticket";
 import { sanitizeSupportTicketPayload } from "@/lib/ops/support-ticket";
+import { readCappedJson } from "@/lib/http/read-capped-body";
 import { clientIpFromRequest } from "@/lib/security/client-ip";
 import { isTurnstileEnforced, verifyTurnstileToken } from "@/lib/security/turnstile";
 
@@ -81,11 +82,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "too_large" }, { status: 413 });
-  }
-
   if (!allow(clientIpFromRequest(request))) {
     return NextResponse.json(
       { error: "rate_limited", detail: "Príliš veľa hlásení. Skús to neskôr." },
@@ -95,9 +91,12 @@ export async function POST(request: Request) {
 
   let raw: unknown;
   try {
-    raw = await request.json();
+    raw = await readCappedJson(request, MAX_BODY_BYTES);
   } catch {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
+  }
+  if (raw === null) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
   }
 
   const body = (raw ?? {}) as SupportTicketPayload;

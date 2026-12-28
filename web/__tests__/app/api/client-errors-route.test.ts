@@ -19,6 +19,13 @@ function fakeRequest(
         return map.get(name.toLowerCase()) ?? null;
       },
     },
+    arrayBuffer: async () => {
+      const bodyBytes = new TextEncoder().encode(init?.body ?? "{}");
+      return bodyBytes.buffer.slice(
+        bodyBytes.byteOffset,
+        bodyBytes.byteOffset + bodyBytes.byteLength,
+      );
+    },
     json: async () => JSON.parse(init?.body ?? "{}"),
   } as Request;
 }

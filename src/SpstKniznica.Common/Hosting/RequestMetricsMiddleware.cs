@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -114,17 +116,30 @@ public static class RequestMetricsExtensions
         }
 
         if (request.Headers.TryGetValue(MetricsKeyHeader, out var metricsKey)
-            && string.Equals(metricsKey.ToString(), expected, StringComparison.Ordinal))
+            && SecretEquals(metricsKey.ToString(), expected))
         {
             return true;
         }
 
         if (request.Headers.TryGetValue(InternalApiOptions.HeaderName, out var internalKey)
-            && string.Equals(internalKey.ToString(), expected, StringComparison.Ordinal))
+            && SecretEquals(internalKey.ToString(), expected))
         {
             return true;
         }
 
         return false;
+    }
+
+    public static bool SecretEquals(string? provided, string expected)
+    {
+        if (string.IsNullOrEmpty(provided) || string.IsNullOrEmpty(expected))
+        {
+            return false;
+        }
+
+        var providedBytes = Encoding.UTF8.GetBytes(provided.Trim());
+        var expectedBytes = Encoding.UTF8.GetBytes(expected);
+        return providedBytes.Length == expectedBytes.Length
+            && CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes);
     }
 }

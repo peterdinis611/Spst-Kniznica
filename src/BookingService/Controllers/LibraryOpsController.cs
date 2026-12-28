@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Controllers;
 
@@ -276,7 +277,7 @@ public class LibraryOpsController(
         {
             var email = User.GetEmail();
             if (string.IsNullOrWhiteSpace(email)
-                || !string.Equals(existing.BorrowerEmail, email, StringComparison.OrdinalIgnoreCase))
+                || !StringNormalize.EmailEquals(existing.BorrowerEmail, email))
             {
                 return NotFound();
             }
@@ -301,7 +302,7 @@ public class LibraryOpsController(
         {
             var email = User.GetEmail();
             if (string.IsNullOrWhiteSpace(email)
-                || !string.Equals(existing.BorrowerEmail, email, StringComparison.OrdinalIgnoreCase))
+                || !StringNormalize.EmailEquals(existing.BorrowerEmail, email))
             {
                 return NotFound();
             }

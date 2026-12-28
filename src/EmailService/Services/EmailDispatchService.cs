@@ -667,7 +667,7 @@ public sealed class EmailDispatchService(
     }
 
     private static string NormalizeEmail(string email)
-        => StringNormalize.Required(email).ToLowerInvariant();
+        => StringNormalize.Email(email);
 
     private static string DisplayName(string? name)
         => string.IsNullOrWhiteSpace(name) ? "čitateľ" : name.Trim();

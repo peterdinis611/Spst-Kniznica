@@ -35,6 +35,8 @@ public class HtmlSafetyTests
         HtmlSafety.ToPlainText("riadok\n<script>x</script>", 160, allowNewlines: true)
             .Should().Be("riadok");
         HtmlSafety.ToPlainText("a\0b\u202Ecd", 160).Should().Be("abcd");
+        HtmlSafety.ToPlainText(new string('x', 10_000) + "<b>keep</b>", 8)
+            .Should().Be("xxxxxxxx");
     }
 
     [Theory]

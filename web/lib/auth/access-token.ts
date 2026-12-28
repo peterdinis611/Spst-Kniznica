@@ -24,6 +24,6 @@ export function readerFromAuth(
   if (!user?.email) return null;
   return {
     name: user.name?.trim() || user.email,
-    email: user.email,
+    email: user.email.normalize("NFC").toLowerCase(),
   };
 }

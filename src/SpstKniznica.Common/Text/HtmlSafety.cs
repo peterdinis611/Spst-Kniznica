@@ -11,7 +11,14 @@ namespace SpstKniznica.Common.Text;
 /// </summary>
 public static partial class HtmlSafety
 {
+    static HtmlSafety()
+    {
+        RegexMatchDefaults.ApplyDefaultMatchTimeout();
+    }
+
     private static readonly Lazy<HtmlSanitizer> EmailSanitizer = new(CreateEmailSanitizer);
+
+    internal const int MaxEmailHtmlChars = 100_000;
 
     private static readonly HashSet<string> EmailTokenNames = new(StringComparer.Ordinal)
     {
@@ -63,7 +70,21 @@ public static partial class HtmlSafety
             return null;
         }
 
-        var decoded = value;
+        try
+        {
+            return ToPlainTextCore(value, max, allowNewlines);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ToPlainTextCore(string value, int max, bool allowNewlines)
+    {
+        // Bound regex work before HtmlDecode / strip. Slack keeps a truncated
+        // prefix long enough to fill `max` after markup is removed.
+        var decoded = ClipForScan(value, max);
         for (var i = 0; i < 3; i++)
         {
             var next = WebUtility.HtmlDecode(decoded);
@@ -240,7 +261,19 @@ public static partial class HtmlSafety
             return true;
         }
 
-        return !DangerousHtmlRegex().IsMatch(html);
+        if (html.Length > MaxEmailHtmlChars)
+        {
+            return false;
+        }
+
+        try
+        {
+            return !DangerousHtmlRegex().IsMatch(html);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -254,8 +287,20 @@ public static partial class HtmlSafety
             return true;
         }
 
-        var withoutSafeMeta = SafeEmailMetaRegex().Replace(html, string.Empty);
-        return !DangerousHtmlRegex().IsMatch(withoutSafeMeta);
+        if (html.Length > MaxEmailHtmlChars)
+        {
+            return false;
+        }
+
+        try
+        {
+            var withoutSafeMeta = SafeEmailMetaRegex().Replace(html, string.Empty);
+            return !DangerousHtmlRegex().IsMatch(withoutSafeMeta);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -269,13 +314,27 @@ public static partial class HtmlSafety
             return string.Empty;
         }
 
-        var withPlaceholders = ProtectEmailTokens(html);
-        var cleaned = EmailSanitizer.Value.Sanitize(withPlaceholders);
-        return RestoreEmailTokens(cleaned);
+        html = ClipForScan(html, MaxEmailHtmlChars);
+        try
+        {
+            var withPlaceholders = ProtectEmailTokens(html);
+            var cleaned = EmailSanitizer.Value.Sanitize(withPlaceholders);
+            return RestoreEmailTokens(cleaned);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return string.Empty;
+        }
     }
 
     public static string Encode(string? value)
         => WebUtility.HtmlEncode(value ?? string.Empty);
+
+    private static string ClipForScan(string value, int max)
+    {
+        var limit = Math.Max(max, Math.Min(max * 4, MaxEmailHtmlChars));
+        return value.Length <= limit ? value : value[..limit];
+    }
 
     private static bool IsBidiOrFormat(char c)
         => c is '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F'
@@ -356,33 +415,37 @@ public static partial class HtmlSafety
 
     [GeneratedRegex(
         @"<script\b|</script\b|javascript:|data\s*:|vbscript:|<iframe\b|<object\b|<embed\b|<svg\b|<math\b|<link\b|<meta\b|<base\b|<form\b|<input\b|<button\b|<textarea\b|<select\b|<style\b|</style\b|\bon\w+\s*=|expression\s*\(",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
     private static partial Regex DangerousHtmlRegex();
 
-    [GeneratedRegex(@"<(script|style)\b[^>]*>[\s\S]*?</\1>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<(script|style)\b[^>]*>[\s\S]*?</\1>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex ScriptOrStyleRegex();
 
-    [GeneratedRegex(@"<[^>]*>", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<[^>]*>", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex HtmlTagRegex();
 
-    [GeneratedRegex(@"[^\S\n]+", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[^\S\n]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex SpaceRegex();
 
-    [GeneratedRegex(@"\n{3,}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\n{3,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex BlankLineRegex();
 
     [GeneratedRegex(
         @"<meta\b(?![^>]*\bhttp-equiv\s*=\s*[""']?refresh)[^>]*/?>",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
     private static partial Regex SafeEmailMetaRegex();
 
     [GeneratedRegex(
         @"href\s*=\s*([""'])\{\{([A-Za-z][A-Za-z0-9]{0,40})\}\}\1",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
     private static partial Regex EmailTokenHrefRegex();
 
     [GeneratedRegex(
         @"href\s*=\s*([""'])spst-token:([A-Za-z][A-Za-z0-9]{0,40})\1",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        matchTimeoutMilliseconds: 250)]
     private static partial Regex SpstTokenHrefRegex();
 }

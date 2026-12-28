@@ -85,7 +85,8 @@ sudo systemctl enable --now spst-kniznica.service
 ## 7. Go-live checklist
 
 - [ ] `check-deploy-ready.py` OK + `check-production-overlays.py` OK  
-- [ ] Firewall: len 80/443 verejne; `:5200` a mikroslužby na `127.0.0.1`  
+- [ ] Firewall: len 80/443 verejne; `:3000`, `:5200` a mikroslužby na `127.0.0.1`
+- [ ] `TRUST_PROXY_HEADERS=true` (Next dôveruje forwarded IP len za Caddy)  
 - [ ] `Entra__Enabled=true`, silné secrets, `SPST_SESSION_SECRET`, Redis, Postgres SSL  
 - [ ] Turnstile (`TURNSTILE_*` + `Turnstile__*` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY`)  
 - [ ] `NEXT_PUBLIC_CATALOG_DIRECT=0`, `GATEWAY_URL=http://127.0.0.1:5200`  

@@ -14,7 +14,11 @@ kniznica.skola.sk {
 
 	# Next.js (BFF + UI) — loopback only
 	handle {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3000 {
+			# Overwrite client-supplied values; Next trusts these only with TRUST_PROXY_HEADERS.
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+		}
 	}
 
 	header {

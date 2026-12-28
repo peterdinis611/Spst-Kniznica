@@ -669,7 +669,7 @@ public class BookingAppService(
     }
 
     private static string NormalizeEmail(string email)
-        => StringNormalize.Required(email).ToLowerInvariant();
+        => StringNormalize.Email(email);
 
     private static BookingDto Map(Booking booking) => new()
     {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using SpstKniznica.Common.Text;
 
 namespace SpstKniznica.Common.Auth;
 
@@ -40,10 +41,11 @@ public static class ClaimsPrincipalExtensions
     }
 
     public static string? GetEmail(this ClaimsPrincipal user)
-        => user.FindFirstValue(ClaimTypes.Email)
-           ?? user.FindFirstValue("preferred_username")
-           ?? user.FindFirstValue("upn")
-           ?? user.FindFirstValue("emails");
+        => StringNormalize.EmailOrNull(
+            user.FindFirstValue(ClaimTypes.Email)
+            ?? user.FindFirstValue("preferred_username")
+            ?? user.FindFirstValue("upn")
+            ?? user.FindFirstValue("emails"));
 
     public static IReadOnlyList<string> GetRoles(this ClaimsPrincipal user)
     {

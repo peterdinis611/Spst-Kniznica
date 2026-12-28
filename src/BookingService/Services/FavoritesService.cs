@@ -14,7 +14,7 @@ public sealed class FavoritesService(BookingDbContext db, ILogger<FavoritesServi
         string? listName = null,
         CancellationToken cancellationToken = default)
     {
-        var email = ownerEmail.Trim().ToLowerInvariant();
+        var email = StringNormalize.Email(ownerEmail);
         var query = db.Favorites.AsNoTracking().Where(f => f.OwnerEmail == email);
         if (!string.IsNullOrWhiteSpace(listName))
         {
@@ -43,7 +43,7 @@ public sealed class FavoritesService(BookingDbContext db, ILogger<FavoritesServi
             });
         }
 
-        var email = ownerEmail.Trim().ToLowerInvariant();
+        var email = StringNormalize.Email(ownerEmail);
         var listName = string.IsNullOrWhiteSpace(request.ListName)
             ? "Obľúbené"
             : StringNormalize.Required(request.ListName);
@@ -76,7 +76,7 @@ public sealed class FavoritesService(BookingDbContext db, ILogger<FavoritesServi
         string ownerEmail,
         CancellationToken cancellationToken = default)
     {
-        var email = ownerEmail.Trim().ToLowerInvariant();
+        var email = StringNormalize.Email(ownerEmail);
         var favorite = await db.Favorites.FirstOrDefaultAsync(
             f => f.Id == id && f.OwnerEmail == email,
             cancellationToken) ?? throw new NotFoundException($"Favorite '{id}' was not found.");
@@ -91,7 +91,7 @@ public sealed class FavoritesService(BookingDbContext db, ILogger<FavoritesServi
         string? listName,
         CancellationToken cancellationToken = default)
     {
-        var email = ownerEmail.Trim().ToLowerInvariant();
+        var email = StringNormalize.Email(ownerEmail);
         var name = string.IsNullOrWhiteSpace(listName) ? "Obľúbené" : listName.Trim();
         var favorite = await db.Favorites.FirstOrDefaultAsync(
             f => f.OwnerEmail == email && f.BookId == bookId && f.ListName == name,

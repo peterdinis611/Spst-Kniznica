@@ -21,6 +21,10 @@ describe("email html", () => {
     ).toContain("Eva");
   });
 
+  it("rejects oversized html before scanning", () => {
+    expect(isSafeEmailHtml(`<p>${"x".repeat(100_001)}</p>`)).toBe(false);
+  });
+
   it("rejects script and javascript links", () => {
     expect(isSafeEmailHtml("<p>ok</p><script>alert(1)</script>")).toBe(false);
     expect(emailHref("javascript:alert(1)")).toBeNull();

@@ -167,6 +167,7 @@ if [[ "$PRODUCTION" -eq 1 ]]; then
   export ASPNETCORE_ENVIRONMENT=Production
   export DOTNET_ENVIRONMENT=Production
   export SPST_FORCE_ENVIRONMENT=Production
+  export TRUST_PROXY_HEADERS="${TRUST_PROXY_HEADERS:-true}"
   echo "==> Production mode (Release + Next start)"
   export Kafka__Enabled=true
   export RabbitMq__Enabled=true

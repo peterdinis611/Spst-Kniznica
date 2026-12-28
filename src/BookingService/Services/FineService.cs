@@ -3,6 +3,7 @@ using BookingService.DTOs;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Errors;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Services;
 
@@ -67,7 +68,7 @@ public sealed class FineService(
     {
         var policy = await loanPolicy.GetEffectiveAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var rows = await db.Bookings.AsNoTracking()
             .Where(b => b.BorrowerEmail == normalized)
             .ToListAsync(cancellationToken);

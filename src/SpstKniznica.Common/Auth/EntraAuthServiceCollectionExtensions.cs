@@ -77,6 +77,9 @@ public static class EntraAuthServiceCollectionExtensions
                         ],
                         NameClaimType = "name",
                         RoleClaimType = ClaimTypes.Role,
+                        RequireSignedTokens = true,
+                        ValidateIssuerSigningKey = true,
+                        ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
                     };
 
                     options.Events = new JwtBearerEvents

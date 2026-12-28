@@ -208,7 +208,7 @@ public sealed class SupportTicketService(
 
     private static string RequireEmail(string? value)
     {
-        var email = HtmlSafety.ToPlainText(value, 320)?.ToLowerInvariant();
+        var email = StringNormalize.EmailOrNull(HtmlSafety.ToPlainText(value, 320));
         if (string.IsNullOrWhiteSpace(email))
         {
             throw AppValidationException.ForField("reporterEmail", "Zadaj platný e-mail.");
@@ -217,14 +217,14 @@ public sealed class SupportTicketService(
         try
         {
             var parsed = new MailAddress(email);
-            if (!string.Equals(parsed.Address, email, StringComparison.OrdinalIgnoreCase) ||
+            if (!StringNormalize.EmailEquals(parsed.Address, email) ||
                 parsed.Address.StartsWith('@') ||
                 !parsed.Address.Contains('.', StringComparison.Ordinal))
             {
                 throw AppValidationException.ForField("reporterEmail", "Zadaj platný e-mail.");
             }
 
-            return parsed.Address.ToLowerInvariant();
+            return StringNormalize.Email(parsed.Address);
         }
         catch (FormatException)
         {

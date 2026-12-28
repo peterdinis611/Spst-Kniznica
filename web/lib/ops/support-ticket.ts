@@ -71,11 +71,13 @@ export function toPlainText(
 ): string | undefined {
   if (!value) return undefined;
 
-  let text = value;
+  const scanLimit = Math.max(max * 4, max);
+  let text = value.length <= scanLimit ? value : value.slice(0, scanLimit);
   for (let i = 0; i < 3; i += 1) {
     const decoded = decodeEntities(text);
     if (decoded === text) break;
     text = decoded;
+    if (text.length > scanLimit) text = text.slice(0, scanLimit);
   }
 
   text = text
@@ -119,7 +121,9 @@ export function sanitizeSupportTicketPayload(
   const subject = toPlainText(input.subject, 160);
   const message = toPlainText(input.message, 2000, true);
   const reporterName = toPlainText(input.reporterName, 120);
-  const reporterEmail = toPlainText(input.reporterEmail, 320)?.toLowerCase();
+  const reporterEmail = toPlainText(input.reporterEmail, 320)
+    ?.normalize("NFC")
+    .toLowerCase();
   if (!subject || !message || message.length < 10 || !reporterName || !reporterEmail) {
     return null;
   }

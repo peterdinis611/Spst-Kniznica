@@ -4,6 +4,7 @@ import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
 import type { FrontendAnalyticsPayload } from "@/lib/ops/frontend-analytics";
 import { sanitizeFrontendAnalyticsPayload } from "@/lib/ops/frontend-analytics";
 import { visitorKeyFromRequest } from "@/lib/ops/visitor-key";
+import { readCappedJson } from "@/lib/http/read-capped-body";
 import { clientIpFromRequest } from "@/lib/security/client-ip";
 
 const MAX_BODY_BYTES = 2_048;
@@ -37,20 +38,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_BODY_BYTES) {
-    return new NextResponse(null, { status: 204 });
-  }
-
   if (!allow(clientIpFromRequest(request))) {
     return new NextResponse(null, { status: 204 });
   }
 
   let raw: unknown;
   try {
-    raw = await request.json();
+    raw = await readCappedJson(request, MAX_BODY_BYTES);
   } catch {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
+  }
+  if (raw === null) {
+    return new NextResponse(null, { status: 204 });
   }
 
   const payload = sanitizeFrontendAnalyticsPayload(

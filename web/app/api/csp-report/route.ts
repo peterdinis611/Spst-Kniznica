@@ -6,6 +6,7 @@ import {
   recordCspViolation,
   summarizeCspReport,
 } from "@/lib/security/csp-report-sink";
+import { readCappedText } from "@/lib/http/read-capped-body";
 import { readCookie } from "@/lib/security/turnstile-ticket";
 
 const MAX_BODY_BYTES = 8_192;
@@ -13,34 +14,7 @@ let lastLogAt = 0;
 let lastWebhookAt = 0;
 
 async function readCappedBody(request: Request): Promise<string | null> {
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_BODY_BYTES) return null;
-  if (!request.body) {
-    const raw = await request.text();
-    return raw.length > MAX_BODY_BYTES ? null : raw;
-  }
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!value) continue;
-    total += value.byteLength;
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const packed = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    packed.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(packed);
+  return readCappedText(request, MAX_BODY_BYTES);
 }
 
 /**

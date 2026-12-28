@@ -11,6 +11,7 @@ function fakeRequest(
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => [k.toLowerCase(), v as string]),
   );
+  const bodyBytes = new TextEncoder().encode(init?.body ?? "{}");
   return {
     url: "http://localhost:3000/api/ops/support-tickets",
     method: "POST",
@@ -19,6 +20,11 @@ function fakeRequest(
         return map.get(name.toLowerCase()) ?? null;
       },
     },
+    arrayBuffer: async () =>
+      bodyBytes.buffer.slice(
+        bodyBytes.byteOffset,
+        bodyBytes.byteOffset + bodyBytes.byteLength,
+      ),
     json: async () => JSON.parse(init?.body ?? "{}"),
   } as Request;
 }
@@ -45,6 +51,21 @@ describe("POST /api/ops/support-tickets", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.resetModules();
+  });
+
+  it("rejects a body that exceeds the cap without Content-Length", async () => {
+    const { POST } = await import("@/app/api/ops/support-tickets/route");
+    const res = await POST(
+      fakeRequest({
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify({ ...validBody, message: "x".repeat(9_000) }),
+      }),
+    );
+    expect(res.status).toBe(413);
   });
 
   it("rejects cross-origin posts", async () => {

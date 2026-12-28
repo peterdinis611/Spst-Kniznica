@@ -2,6 +2,7 @@ using BookingService.Data;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Errors;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Services;
 
@@ -16,7 +17,7 @@ public sealed class ReaderNotificationService(BookingDbContext db)
         Guid? bookId,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         if (string.IsNullOrWhiteSpace(normalized))
         {
             return;
@@ -40,7 +41,7 @@ public sealed class ReaderNotificationService(BookingDbContext db)
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var items = await db.ReaderNotifications.AsNoTracking()
             .Where(n => n.ReaderEmail == normalized)
             .ToListAsync(cancellationToken);
@@ -55,7 +56,7 @@ public sealed class ReaderNotificationService(BookingDbContext db)
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var row = await db.ReaderNotifications.FirstOrDefaultAsync(
             n => n.Id == id && n.ReaderEmail == normalized,
             cancellationToken)

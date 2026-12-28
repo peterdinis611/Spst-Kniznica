@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "build:analyze": "next build --turbopack --analyze",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1",
     "lint": "biome lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

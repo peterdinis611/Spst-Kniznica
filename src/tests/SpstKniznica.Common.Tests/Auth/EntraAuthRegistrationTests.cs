@@ -1,8 +1,11 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using SpstKniznica.Common.Auth;
 
 namespace SpstKniznica.Common.Tests.Auth;
@@ -118,6 +121,35 @@ public class EntraAuthRegistrationTests
         act.Should()
             .Throw<InvalidOperationException>()
             .WithMessage("*GrantStaffInDevelopment*");
+    }
+
+    [Fact]
+    public void Pins_rs256_and_requires_signed_tokens()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Entra:Enabled"] = "true",
+                ["Entra:TenantId"] = "tenant",
+                ["Entra:ClientId"] = "client",
+                ["Entra:Audience"] = "api://client",
+                ["InternalApi:RequirePerServiceKeys"] = "true",
+                ["InternalApi:IncomingKey"] = "production-grade-incoming-key-32ch",
+            })
+            .Build();
+
+        services.AddSpstEntraAuthentication(
+            config,
+            new FakeHostEnvironment(Environments.Production));
+
+        using var provider = services.BuildServiceProvider();
+        var jwt = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme);
+
+        jwt.TokenValidationParameters.RequireSignedTokens.Should().BeTrue();
+        jwt.TokenValidationParameters.ValidateIssuerSigningKey.Should().BeTrue();
+        jwt.TokenValidationParameters.ValidAlgorithms.Should().Equal(SecurityAlgorithms.RsaSha256);
     }
 
     [Fact]

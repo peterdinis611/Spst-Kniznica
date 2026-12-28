@@ -4,6 +4,7 @@ using BookingService.Exceptions;
 using BookingService.Interfaces;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Services;
 
@@ -19,7 +20,7 @@ public sealed class ReaderPrivacyService(
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var bookingRows = await db.Bookings.AsNoTracking()
             .Where(b => b.BorrowerEmail == normalized)
             .ToListAsync(cancellationToken);
@@ -72,7 +73,7 @@ public sealed class ReaderPrivacyService(
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var openLoans = await db.Bookings
             .Where(b => b.BorrowerEmail == normalized
                         && (b.Status == BookingStatus.Active || b.Status == BookingStatus.Overdue))

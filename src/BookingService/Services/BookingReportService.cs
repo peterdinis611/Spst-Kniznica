@@ -4,6 +4,7 @@ using BookingService.Interfaces;
 using BookingService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Data;
+using SpstKniznica.Common.Text;
 
 namespace BookingService.Services;
 
@@ -83,7 +84,7 @@ public sealed class BookingReportService(
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
+        var normalized = StringNormalize.Email(email);
         var rows = await db.Bookings.AsNoTracking()
             .Where(b => b.BorrowerEmail.ToLower() == normalized)
             .ToListAsync(cancellationToken);
@@ -100,9 +101,9 @@ public sealed class BookingReportService(
             return new BookingHistoryDto { ClassName = className.Trim() };
         }
 
-        var set = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
+        var set = emails.Select(e => StringNormalize.Email(e)).ToHashSet();
         var rows = await db.Bookings.AsNoTracking().ToListAsync(cancellationToken);
-        rows = rows.Where(b => set.Contains(b.BorrowerEmail.ToLowerInvariant())).ToList();
+        rows = rows.Where(b => set.Contains(StringNormalize.Email(b.BorrowerEmail))).ToList();
         return await MapHistoryAsync(rows, borrowerEmail: null, className.Trim(), cancellationToken);
     }
 
@@ -111,18 +112,18 @@ public sealed class BookingReportService(
         CancellationToken cancellationToken = default)
     {
         var emails = await roles.GetEmailsByClassAsync(className, cancellationToken);
-        var set = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
+        var set = emails.Select(e => StringNormalize.Email(e)).ToHashSet();
         var rows = set.Count == 0
             ? []
             : (await db.Bookings.AsNoTracking().ToListAsync(cancellationToken))
-                .Where(b => set.Contains(b.BorrowerEmail.ToLowerInvariant()))
+                .Where(b => set.Contains(StringNormalize.Email(b.BorrowerEmail)))
                 .ToList();
 
         var students = set
             .OrderBy(e => e)
             .Select(email =>
             {
-                var mine = rows.Where(b => b.BorrowerEmail.Equals(email, StringComparison.OrdinalIgnoreCase)).ToList();
+                var mine = rows.Where(b => StringNormalize.EmailEquals(b.BorrowerEmail, email)).ToList();
                 var open = mine.Where(b =>
                     b.Status is BookingStatus.Reserved or BookingStatus.Active or BookingStatus.Overdue).ToList();
                 return new ClassReportStudentDto

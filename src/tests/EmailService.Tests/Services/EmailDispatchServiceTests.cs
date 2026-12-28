@@ -373,7 +373,7 @@ public class EmailDispatchServiceTests : IAsyncLifetime
         dto.TemplateKey.Should().Be("ops-alert");
         var stored = await _db.Messages.SingleAsync(x => x.CorrelationId == "ops-alert-html");
         stored.BodyHtml.Should().NotBeNullOrWhiteSpace();
-        stored.BodyHtml.Should().Contain("Automatické upozornenie na chybu");
+        stored.BodyHtml.Should().Contain("Automatické upozornenie na prevádzkovú chybu");
         stored.BodyHtml.Should().Contain("Pribudol alert logs.errors.");
         stored.BodyHtml.Should().NotContain("{{Reason}}");
         stored.BodyHtml.Should().Contain("<table");
