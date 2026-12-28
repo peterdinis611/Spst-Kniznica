@@ -72,15 +72,21 @@ sudo systemctl reload caddy
 
 DNS A/AAAA → VPS. Caddy vystaví certifikát automaticky.
 
-## 6. systemd (auto-start)
+## 6. systemd (auto-start + denný backup)
 
 ```bash
 # kód v /opt/spst-kniznica, user spst
 sudo cp deploy/systemd/spst-kniznica.service /etc/systemd/system/
-# uprav paths v unit súbore ak treba
+sudo cp deploy/systemd/spst-kniznica-backup.service /etc/systemd/system/
+sudo cp deploy/systemd/spst-kniznica-backup.timer /etc/systemd/system/
+# uprav paths v unit súboroch ak treba
 sudo systemctl daemon-reload
 sudo systemctl enable --now spst-kniznica.service
+sudo systemctl enable --now spst-kniznica-backup.timer
 ```
+
+Timer beží denne o 20:00 a volá `./scripts/backup.py` (Postgres podľa `Database__Provider`).  
+Log: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./scripts/install-daily-backup.py`.
 
 ## 7. Go-live checklist
 
@@ -95,7 +101,7 @@ sudo systemctl enable --now spst-kniznica.service
 - [ ] Checkout/return pošle e-mail (SMTP) alebo log-only zámerne  
 - [ ] `curl -fsS https://domena/api/bff/...` (nie priamy gateway z internetu)  
 - [ ] Gateway ready: `curl -fsS http://127.0.0.1:5200/health/ready`  
-- [ ] Denný `./scripts/pg-backup.py` (šifrované `.dump.enc`, `SPST_BACKUP_KEY`)  
+- [ ] Denný backup: `spst-kniznica-backup.timer` (šifrované `.dump.enc`, `SPST_BACKUP_KEY`)  
 - [ ] `Smtp__UseSsl=true`, `Alerts__NotifyEmails` na povolenej doméne  
 - [ ] Metrics za kľúčom (`X-Metrics-Key`)
 
@@ -106,6 +112,7 @@ sudo systemctl enable --now spst-kniznica.service
 | `deploy/env.production.example` | Template secrets/URL |
 | `deploy/caddy/Caddyfile` | TLS reverse proxy |
 | `deploy/systemd/spst-kniznica.service` | Boot unit |
+| `deploy/systemd/spst-kniznica-backup.timer` | Denný DB backup o 20:00 |
 | `scripts/gen-production-secrets.py` | openssl secrets |
 | `scripts/check-deploy-ready.py` | Hard gate |
 | `scripts/run-production.sh` | Production start |

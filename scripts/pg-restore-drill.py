@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _spst import PG_DATABASES, ROOT, env_first, which
+from _spst import PG_DATABASES, ROOT, env_first, load_default_env, which
 
 
 def newest_backup() -> Path | None:
@@ -137,6 +137,7 @@ def ensure_database(host: str, port: str, user: str, database: str, env: dict[st
 
 
 def main() -> int:
+    load_default_env()
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else newest_backup()
     if source is None or not source.is_dir():
         print(f"Usage: [CONFIRM=1] [RESTORE_SUFFIX=_drill] {sys.argv[0]} <backup-dir>", file=sys.stderr)

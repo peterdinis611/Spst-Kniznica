@@ -28,6 +28,8 @@ Späť na SQLite: `Database__Provider=Sqlite` alebo vyhoď riadok.
 ```bash
 # vyžaduje POSTGRES_PASSWORD a SPST_BACKUP_KEY (≥32); výstup sú .dump.enc
 ./scripts/pg-backup.py
+./scripts/backup.py                  # denný runner: Postgres keď Database__Provider=PostgreSql
+./scripts/install-daily-backup.py    # launchd/cron denne 20:00
 ./scripts/pg-restore.py .backups/pg-YYYYMMDD-HHMMSS
 ```
 
@@ -49,6 +51,6 @@ docker compose up -d postgres
 - Managed Postgres alebo vlastný server
 - Silné heslo, TLS: `Database__Postgres__SslMode=Require` (overlay default)
 - `Database__Provider=PostgreSql`
-- Denný backup + PITR podľa hostingu
+- Denný backup: `spst-kniznica-backup.timer` (`./scripts/backup.py`) + PITR podľa hostingu
 - Jedna DB na službu — žiadne cross-service JOIN-y
 - Pred deploy: `./scripts/check-production-secrets.py` + `./scripts/check-production-overlays.py`

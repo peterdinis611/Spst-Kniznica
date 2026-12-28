@@ -202,6 +202,7 @@ Detaily: [`load/README.md`](load/README.md).
 
 ```bash
 ./scripts/status.py                      # health + disk + Redis
+./scripts/backup.py                      # SQLite alebo Postgres podľa Database__Provider
 ./scripts/backup-sqlite.py               # online záloha *.db (WAL-safe)
 ./scripts/install-daily-backup.py        # launchd/cron: denne 20:00 (+ retencia 14 dní)
 ./scripts/restore-sqlite.py .backups/... # obnova (najprv stop-all)

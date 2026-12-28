@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import socket
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -42,6 +44,8 @@ PG_DATABASES = (
     "spst_roles",
     "spst_logs",
 )
+
+BACKUP_DIR_RE = re.compile(r"^(sqlite|pg)-\d{8}-\d{6}$")
 
 
 def python_script(name: str) -> list[str]:
@@ -99,6 +103,28 @@ def env_first(*names: str, default: str = "") -> str:
 
 def which(command: str) -> str | None:
     return shutil.which(command)
+
+
+def backup_keep_days() -> int:
+    raw = os.environ.get("SPST_BACKUP_KEEP_DAYS", "14")
+    return int(raw) if raw.isdigit() else 0
+
+
+def prune_backup_dirs(backup_root: Path, prefix: str, keep_days: int) -> int:
+    """Remove dated backup dirs (`sqlite-YYYYMMDD-HHMMSS` / `pg-…`). Named snapshots stay."""
+    if keep_days <= 0 or not backup_root.is_dir():
+        return 0
+    cutoff = time.time() - keep_days * 86400
+    pruned = 0
+    for old in backup_root.iterdir():
+        if not old.is_dir() or not BACKUP_DIR_RE.fullmatch(old.name):
+            continue
+        if not old.name.startswith(f"{prefix}-"):
+            continue
+        if old.stat().st_mtime < cutoff:
+            shutil.rmtree(old)
+            pruned += 1
+    return pruned
 
 
 def run(

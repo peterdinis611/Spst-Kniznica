@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _spst import PG_DATABASES, ROOT, env_first, which
+from _spst import PG_DATABASES, ROOT, backup_keep_days, env_first, load_default_env, prune_backup_dirs, which
 
 
 def encrypt_dump(plain: Path, backup_key: str) -> None:
@@ -45,8 +45,10 @@ def encrypt_dump(plain: Path, backup_key: str) -> None:
 
 
 def main() -> int:
+    load_default_env()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    dest = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".backups" / f"pg-{stamp}"
+    backup_root = ROOT / ".backups"
+    dest = Path(sys.argv[1]) if len(sys.argv) > 1 else backup_root / f"pg-{stamp}"
     host = env_first("Database__Postgres__Host", "POSTGRES_HOST", default="127.0.0.1")
     port = env_first("Database__Postgres__Port", "POSTGRES_PORT", default="5432")
     user = env_first("Database__Postgres__Username", "POSTGRES_USER", default="spst")
@@ -83,6 +85,9 @@ def main() -> int:
         encrypt_dump(dump, backup_key)
 
     print(f"==> Hotovo. Obnova: ./scripts/pg-restore.py {dest}")
+    pruned = prune_backup_dirs(backup_root, "pg", backup_keep_days())
+    if pruned:
+        print(f"Prune: odstránených {pruned} starších záloh (>{backup_keep_days()} dní)")
     return 0
 
 

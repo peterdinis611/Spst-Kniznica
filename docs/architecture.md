@@ -197,7 +197,8 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 |--------|-----|
 | `./scripts/start-all.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
 | `./scripts/status.py` | Health snapshot |
-| `./scripts/backup-sqlite.py` / `pg-backup.py` | Backups |
+| `./scripts/backup.py` / `backup-sqlite.py` / `pg-backup.py` | Backups |
+| `./scripts/install-daily-backup.py` | Denný backup job (launchd/cron) |
 | `./scripts/sqlite-to-postgres.py` | ETL |
 | `./scripts/check-production-*.py` | Prod gates |
 

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Install daily SQLite backup at 20:00 local time.
+"""Install daily database backup at 20:00 local time.
 
 macOS → launchd (LaunchAgents)
 Linux → user crontab
+
+Picks SQLite or Postgres from Database__Provider via ./scripts/backup.py.
 
 Usage:
   ./scripts/install-daily-backup.py           # install
@@ -21,12 +23,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spst import ROOT, python_script, which
 
-BACKUP_SCRIPT = ROOT / "scripts" / "backup-sqlite.py"
+BACKUP_SCRIPT = ROOT / "scripts" / "backup.py"
 LABEL = "sk.spst.kniznica.backup"
 PLIST = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+LAUNCHD_LOG = Path.home() / "Library" / "Logs" / f"{LABEL}.log"
 CRON_MARK = "# spst-kniznica-daily-backup"
 HOUR = 20
 MINUTE = 0
+PATH = "/opt/homebrew/bin:/opt/homebrew/opt/libpq/bin:/usr/local/bin:/usr/bin:/bin"
 
 
 def usage() -> None:
@@ -34,15 +38,15 @@ def usage() -> None:
         f"""Usage: {Path(sys.argv[0]).name} [--uninstall|--run-now|--help]
 
   Nainštaluje denný backup o {HOUR}:{MINUTE:02d} (lokálny čas).
+  SQLite alebo Postgres podľa Database__Provider.
   Zálohy: {ROOT}/.backups/   log: {ROOT}/.backups/backup.log"""
     )
 
 
-def run_backup() -> None:
+def run_backup() -> int:
     (ROOT / ".backups").mkdir(parents=True, exist_ok=True)
-    log = ROOT / ".backups" / "backup.log"
-    with log.open("a", encoding="utf-8") as handle:
-        subprocess.run(python_script("backup-sqlite.py"), stdout=handle, stderr=subprocess.STDOUT, check=False)
+    result = subprocess.run(python_script("backup.py"), check=False)
+    return result.returncode
 
 
 def uninstall_launchd() -> None:
@@ -79,6 +83,7 @@ def uninstall_cron() -> None:
 
 def install_launchd() -> None:
     PLIST.parent.mkdir(parents=True, exist_ok=True)
+    LAUNCHD_LOG.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / ".backups").mkdir(parents=True, exist_ok=True)
     python = sys.executable
     PLIST.write_text(
@@ -103,13 +108,13 @@ def install_launchd() -> None:
   <key>WorkingDirectory</key>
   <string>{ROOT}</string>
   <key>StandardOutPath</key>
-  <string>{ROOT}/.backups/backup.log</string>
+  <string>{LAUNCHD_LOG}</string>
   <key>StandardErrorPath</key>
-  <string>{ROOT}/.backups/backup.log</string>
+  <string>{LAUNCHD_LOG}</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>{PATH}</string>
     <key>SPST_BACKUP_KEEP_DAYS</key>
     <string>14</string>
   </dict>
@@ -131,8 +136,8 @@ def install_cron() -> None:
     (ROOT / ".backups").mkdir(parents=True, exist_ok=True)
     python = sys.executable
     line = (
-        f"{MINUTE} {HOUR} * * * SPST_BACKUP_KEEP_DAYS=14 {python} '{BACKUP_SCRIPT}' "
-        f">> '{ROOT}/.backups/backup.log' 2>&1 {CRON_MARK}"
+        f"{MINUTE} {HOUR} * * * PATH='{PATH}' SPST_BACKUP_KEEP_DAYS=14 {python} '{BACKUP_SCRIPT}' "
+        f">/dev/null 2>> '{ROOT}/.backups/backup.log' {CRON_MARK}"
     )
     existing = crontab_text()
     kept = [row for row in existing.splitlines() if CRON_MARK not in row]
@@ -149,9 +154,9 @@ def main() -> int:
         return 0
     if arg == "--run-now":
         print("==> Manuálny backup teraz…")
-        run_backup()
-        print(f"Hotovo. Pozri {ROOT}/.backups/backup.log")
-        return 0
+        code = run_backup()
+        print(f"{'Hotovo' if code == 0 else 'Zlyhalo'}. Pozri {ROOT}/.backups/backup.log")
+        return code
     if arg == "--uninstall":
         if platform.system() == "Darwin":
             uninstall_launchd()
@@ -174,6 +179,7 @@ def main() -> int:
     print()
     print("Test:  ./scripts/install-daily-backup.py --run-now")
     print("Stop:  ./scripts/install-daily-backup.py --uninstall")
+    print("VPS:   sudo systemctl enable --now spst-kniznica-backup.timer")
     return 0
 
 

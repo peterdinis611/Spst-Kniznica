@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _spst import env_first, which
+from _spst import env_first, load_default_env, which
 
 
 def decrypt(encrypted: Path, dest: Path, backup_key: str) -> None:
@@ -72,6 +72,7 @@ def main() -> int:
         print(f"Usage: {sys.argv[0]} <backup-dir>", file=sys.stderr)
         return 1
 
+    load_default_env()
     source = Path(sys.argv[1])
     host = env_first("Database__Postgres__Host", "POSTGRES_HOST", default="127.0.0.1")
     port = env_first("Database__Postgres__Port", "POSTGRES_PORT", default="5432")

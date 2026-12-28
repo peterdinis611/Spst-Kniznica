@@ -111,7 +111,7 @@ def main() -> int:
     if FAILED_CORE:
         print()
         print("Core služby (web/gateway/book/booking) nie sú ready alebo disk je kriticky plný.")
-        print("Skús: ./scripts/restart-unhealthy.py · záloha: ./scripts/backup-sqlite.py")
+        print("Skús: ./scripts/restart-unhealthy.py · záloha: ./scripts/backup.py")
         return 1
 
     if WARNINGS:
