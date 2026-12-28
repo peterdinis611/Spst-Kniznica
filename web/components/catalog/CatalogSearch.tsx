@@ -167,6 +167,7 @@ export function CatalogSearch({
             <Input
               id="catalog-q"
               name="q"
+              type="search"
               value={query}
               onValueChange={handleQueryChange}
               placeholder={placeholder}

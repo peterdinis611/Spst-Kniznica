@@ -5,6 +5,7 @@ import { AuthorsCatalog } from "@/components/catalog/AuthorsCatalog";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { searchAuthorsAction } from "@/lib/catalog/actions";
+import { requireCatalogActionData } from "@/lib/catalog/require-action-data";
 import {
   AUTHORS_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
@@ -38,7 +39,10 @@ export async function generateMetadata({
 async function AuthorsPageContent() {
   await connection();
   const result = await searchAuthorsAction({ page: 1, pageSize: 40 });
-  const authors = result?.data?.items ?? [];
+  const authors = requireCatalogActionData(
+    result,
+    "Autorov sa nepodarilo načítať.",
+  ).items;
   const initials = [
     ...new Set(authors.map((author) => author.name.charAt(0).toUpperCase())),
   ].sort((a, b) => a.localeCompare(b, "sk"));

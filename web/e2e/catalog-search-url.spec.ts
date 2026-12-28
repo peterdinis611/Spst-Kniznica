@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("catalog search URL", () => {
   test("search query persists in URL when catalog loads", async ({ page }) => {
-    await page.goto("/books?search=motor");
+    await page.goto("/books?q=motor");
 
     const catalogHeading = page.getByRole("heading", {
       name: /Knižný fond/i,
@@ -19,7 +19,7 @@ test.describe("catalog search URL", () => {
       "Catalog shell requires API — skip search URL assert when offline",
     );
 
-    await expect(page).toHaveURL(/search=motor/);
+    await expect(page).toHaveURL(/[?&]q=motor/);
 
     const searchbox = page.getByRole("searchbox", {
       name: /Vyhľadávanie v katalógu/i,

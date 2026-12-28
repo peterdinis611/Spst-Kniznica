@@ -75,7 +75,7 @@ test.describe("catalog detail pages", () => {
     });
     await searchbox.fill("1984");
     await searchbox.press("Enter");
-    await expect(page).toHaveURL(/search=1984/);
+    await expect(page).toHaveURL(/[?&]q=1984/);
     await expect(
       page.getByRole("link", { name: /1984/i }).or(page.getByText(/Žiadn/i)),
     ).toBeVisible({ timeout: 45_000 });

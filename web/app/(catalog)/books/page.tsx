@@ -10,6 +10,7 @@ import {
   searchCategoriesAction,
 } from "@/lib/catalog/actions";
 import { shelfZonesFromShelfCodes } from "@/lib/catalog/catalog-url";
+import { requireCatalogActionData } from "@/lib/catalog/require-action-data";
 import {
   BOOKS_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
@@ -48,7 +49,18 @@ async function BooksPageContent() {
     searchAuthorsAction({ page: 1, pageSize: 40 }),
   ]);
 
-  const books = booksResult?.data?.items ?? [];
+  const books = requireCatalogActionData(
+    booksResult,
+    "Katalóg kníh sa nepodarilo načítať.",
+  ).items;
+  const categories = requireCatalogActionData(
+    categoriesResult,
+    "Kategórie sa nepodarilo načítať.",
+  ).items;
+  const authors = requireCatalogActionData(
+    authorsResult,
+    "Autorov sa nepodarilo načítať.",
+  ).items;
   const shelfZones = shelfZonesFromShelfCodes(
     books.map((book) => book.shelfLocation),
   );
@@ -56,8 +68,8 @@ async function BooksPageContent() {
   return (
     <BooksCatalog
       initialBooks={books}
-      initialCategories={categoriesResult?.data?.items ?? []}
-      initialAuthors={authorsResult?.data?.items ?? []}
+      initialCategories={categories}
+      initialAuthors={authors}
       shelfZones={shelfZones}
     />
   );

@@ -5,6 +5,7 @@ import { CategoriesCatalog } from "@/components/catalog/CategoriesCatalog";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { searchCategoriesAction } from "@/lib/catalog/actions";
+import { requireCatalogActionData } from "@/lib/catalog/require-action-data";
 import {
   CATEGORIES_FILTER_QUERY_KEYS,
   catalogSearchParamsAreFiltered,
@@ -38,10 +39,12 @@ export async function generateMetadata({
 async function CategoriesPageContent() {
   await connection();
   const result = await searchCategoriesAction({ page: 1, pageSize: 40 });
+  const categories = requireCatalogActionData(
+    result,
+    "Kategórie sa nepodarilo načítať.",
+  ).items;
 
-  return (
-    <CategoriesCatalog initialCategories={result?.data?.items ?? []} />
-  );
+  return <CategoriesCatalog initialCategories={categories} />;
 }
 
 export default function CategoriesPage() {
