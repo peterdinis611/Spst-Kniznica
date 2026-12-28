@@ -77,7 +77,7 @@ export async function SiteFooter() {
 
   return (
     <footer
-      className="relative z-10 mt-auto overflow-hidden border-t border-rule bg-paper-deep/40 dark:bg-paper"
+      className="relative z-10 mt-auto overflow-hidden bg-paper-deep/50 dark:bg-paper"
       role="contentinfo"
       aria-label="Pätička SPST Knižnice"
     >
@@ -106,14 +106,14 @@ export async function SiteFooter() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/books"
-              className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-semibold text-paper transition hover:bg-accent hover:text-accent-foreground"
+              className="apple-press inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper"
             >
               Do katalógu
               <ArrowUpRight className="size-4" strokeWidth={1.8} aria-hidden />
             </Link>
             <Link
               href="/bookings"
-              className="inline-flex items-center gap-2 border border-ink px-5 py-3 text-sm font-semibold text-ink transition hover:bg-ink hover:text-paper"
+              className="apple-press inline-flex items-center gap-2 rounded-full border border-ink px-5 py-3 text-sm font-semibold text-ink"
             >
               Výpožičný pult
             </Link>
@@ -179,7 +179,7 @@ export async function SiteFooter() {
           </section>
 
           <section
-            className="border border-rule bg-paper p-5 dark:bg-paper-deep"
+            className="rounded-[1.6rem] bg-paper p-5 dark:bg-paper-deep"
             aria-labelledby="footer-map-heading"
           >
             <div className="flex items-start gap-3">

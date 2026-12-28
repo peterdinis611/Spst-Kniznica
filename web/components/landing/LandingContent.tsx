@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { BrowseGenres } from "@/components/landing/BrowseGenres";
-import { ColorStair } from "@/components/landing/ColorStair";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { HowToUse } from "@/components/landing/HowToUse";
@@ -26,7 +25,6 @@ async function CatalogDrivenSections() {
   return (
     <>
       <HeroSection books={carouselBooks} />
-      <ColorStair />
       <TrendingBooks books={carouselBooks} />
       <BrowseGenres categories={categories} books={catalogBooks} />
     </>
@@ -35,15 +33,14 @@ async function CatalogDrivenSections() {
 
 function CatalogSkeleton() {
   return (
-    <div
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:px-8"
-      aria-hidden
-    >
-      <div className="h-48 animate-pulse bg-paper-deep/80" />
-      <div className="mt-10 h-3 w-full bg-stair-1/40" />
-      <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8" aria-hidden>
+      <div className="h-56 animate-pulse rounded-[2rem] bg-paper-deep/80" />
+      <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="aspect-[2/3] animate-pulse bg-paper-deep" />
+          <div
+            key={i}
+            className="aspect-[2/3] animate-pulse rounded-[1.15rem] bg-paper-deep"
+          />
         ))}
       </div>
     </div>

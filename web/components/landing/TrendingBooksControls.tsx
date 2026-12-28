@@ -12,9 +12,10 @@ type TrendingBooksControlsProps = {
 function scrollTrending(dir: -1 | 1) {
   const node = document.querySelector<HTMLElement>("[data-trending-scroller]");
   if (!node) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   node.scrollBy({
     left: dir * Math.min(320, node.clientWidth * 0.7),
-    behavior: "smooth",
+    behavior: reduce ? "auto" : "smooth",
   });
 }
 
@@ -28,7 +29,7 @@ export function TrendingBooksControls({
         <Button
           variant="outline"
           size="icon"
-          className="size-10 rounded-none border-ink"
+          className="apple-press size-11 rounded-full border-rule bg-paper/80"
           onClick={() => scrollTrending(-1)}
           aria-label="Predchádzajúce"
         >
@@ -37,7 +38,7 @@ export function TrendingBooksControls({
         <Button
           variant="outline"
           size="icon"
-          className="size-10 rounded-none border-ink"
+          className="apple-press size-11 rounded-full border-rule bg-paper/80"
           onClick={() => scrollTrending(1)}
           aria-label="Ďalšie"
         >
@@ -52,7 +53,7 @@ export function TrendingBooksControls({
       <Button
         variant="outline"
         size="icon"
-        className="hidden size-10 rounded-none border-ink sm:inline-flex"
+        className="apple-press hidden size-11 rounded-full border-rule bg-paper/80 sm:inline-flex"
         onClick={() => scrollTrending(-1)}
         aria-label="Predchádzajúce"
       >
@@ -64,7 +65,7 @@ export function TrendingBooksControls({
       <Button
         variant="outline"
         size="icon"
-        className="hidden size-10 rounded-none border-ink sm:inline-flex"
+        className="apple-press hidden size-11 rounded-full border-rule bg-paper/80 sm:inline-flex"
         onClick={() => scrollTrending(1)}
         aria-label="Ďalšie"
       >

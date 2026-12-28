@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, KeyRound, LogIn, Menu, Sparkles, X } from "@/components/icons";
@@ -27,26 +27,69 @@ import { DotGridOverlay } from "@/components/styled/primitives";
 import { cn } from "@/lib/utils";
 import styled from "styled-components";
 
-const HeaderBar = styled.header`
-  position: relative;
-  z-index: 20;
+const HeaderBar = styled.header<{ $landing?: boolean; $scrolled?: boolean }>`
+  position: ${(p) => (p.$landing ? "sticky" : "relative")};
+  top: ${(p) => (p.$landing ? "0" : "auto")};
+  z-index: ${(p) => (p.$landing ? 40 : 20)};
   display: flex;
   width: 100%;
-  max-width: 72rem;
-  margin-inline: auto;
+  max-width: ${(p) => (p.$landing ? "none" : "72rem")};
+  margin-inline: ${(p) => (p.$landing ? "0" : "auto")};
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1.25rem 1rem;
+  padding: ${(p) => (p.$landing ? "0.85rem 1.25rem" : "1.25rem 1rem")};
+  background: ${(p) =>
+    p.$landing
+      ? p.$scrolled
+        ? "color-mix(in srgb, var(--paper) 86%, transparent)"
+        : "color-mix(in srgb, var(--paper) 62%, transparent)"
+      : "transparent"};
+  backdrop-filter: ${(p) =>
+    p.$landing
+      ? p.$scrolled
+        ? "blur(28px) saturate(180%)"
+        : "blur(18px) saturate(160%)"
+      : "none"};
+  -webkit-backdrop-filter: ${(p) =>
+    p.$landing
+      ? p.$scrolled
+        ? "blur(28px) saturate(180%)"
+        : "blur(18px) saturate(160%)"
+      : "none"};
+  box-shadow: ${(p) =>
+    p.$landing && p.$scrolled
+      ? "0 12px 32px color-mix(in srgb, var(--ink) 7%, transparent)"
+      : "none"};
+  transition: background 180ms ease, box-shadow 180ms ease;
 
   @media (min-width: 640px) {
     gap: 1rem;
-    padding-inline: 1.5rem;
+    padding-inline: ${(p) => (p.$landing ? "1.75rem" : "1.5rem")};
   }
 
   @media (min-width: 768px) {
-    padding-inline: 2rem;
-    padding-block: 1.75rem;
+    padding-inline: ${(p) =>
+      p.$landing ? "max(2rem, calc((100% - 72rem) / 2 + 2rem))" : "2rem"};
+    padding-block: ${(p) => (p.$landing ? "0.95rem" : "1.75rem")};
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: ${(p) => (p.$landing ? "var(--paper)" : "transparent")};
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  @media (prefers-contrast: more) {
+    background: ${(p) => (p.$landing ? "var(--paper)" : "transparent")};
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: ${(p) =>
+      p.$landing ? "inset 0 -1px 0 var(--ink)" : "none"};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -262,13 +305,32 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const hydrated = useHydrated();
   const { ready, user, account } = useAuth();
   const authenticated = Boolean(hydrated && ready && user?.isAuthenticated);
   const displayName = resolveUserDisplayName(user, account);
+  const landing = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!landing) {
+      setScrolled(false);
+      return;
+    }
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [landing]);
 
   return (
-    <HeaderBar role="banner" className="reveal">
+    <HeaderBar
+      role="banner"
+      $landing={landing}
+      $scrolled={landing && scrolled}
+      className={landing ? undefined : "reveal"}
+    >
       <BrandSlot>
         <BrandLogo />
       </BrandSlot>
@@ -286,7 +348,7 @@ export function SiteHeader() {
               <MenuTriggerButton
                 variant="outline"
                 size="icon"
-                className="border-rule text-ink"
+                className="apple-press border-rule text-ink"
                 aria-label={open ? "Zavrieť menu" : "Otvoriť menu"}
                 aria-expanded={open}
                 aria-controls="mobile-nav-sheet"

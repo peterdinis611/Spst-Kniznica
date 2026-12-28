@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FlatCover } from "@/components/landing/FlatCover";
+import { searchBooksAction } from "@/lib/catalog/actions";
 import type { CatalogBook, CatalogCategory } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -11,12 +12,49 @@ type BrowseGenresProps = {
   books: CatalogBook[];
 };
 
+function booksForCategory(books: CatalogBook[], categoryId: string) {
+  return books.filter((book) => book.categoryId === categoryId).slice(0, 4);
+}
+
 export function BrowseGenres({ categories, books }: BrowseGenresProps) {
   const [active, setActive] = useState(categories[0]?.id ?? "");
-  const grid = useMemo(() => {
-    const matched = books.filter((book) => book.categoryId === active);
-    const fillers = books.filter((book) => book.categoryId !== active);
-    return [...matched, ...fillers].slice(0, 4);
+  const [items, setItems] = useState(() =>
+    booksForCategory(books, categories[0]?.id ?? ""),
+  );
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    const local = booksForCategory(books, active);
+
+    if (local.length >= 4) {
+      setItems(local);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    void searchBooksAction({
+      categoryId: active,
+      page: 1,
+      pageSize: 4,
+    })
+      .then((result) => {
+        if (cancelled) return;
+        const fetched = result?.data?.items ?? local;
+        setItems(fetched);
+      })
+      .catch(() => {
+        if (!cancelled) setItems(local);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [active, books]);
 
   if (categories.length === 0) {
@@ -27,78 +65,58 @@ export function BrowseGenres({ categories, books }: BrowseGenresProps) {
 
   return (
     <section
-      className="relative z-10 border-t border-rule bg-paper px-4 py-12 sm:px-6 sm:py-14 md:px-8 md:py-20"
+      className="relative z-10 px-5 py-16 sm:px-8 sm:py-20"
       aria-labelledby="browse-genres-heading"
     >
-      <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-8 lg:grid-cols-[14rem_1fr] lg:gap-12">
-        <div className="min-w-0">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <div className="max-w-xl">
+          <p className="text-[13px] font-semibold tracking-[0.16em] text-sage uppercase">
+            Žánre
+          </p>
           <h2
             id="browse-genres-heading"
-            className="font-display text-[clamp(1.75rem,5vw,2.5rem)] tracking-tight text-ink lg:text-4xl"
+            className="mt-2 font-display text-[clamp(1.8rem,4.5vw,3rem)] leading-[1.05] tracking-[-0.03em] text-ink"
           >
-            Prehliadať
-            <br className="hidden sm:block" />
-            <span className="sm:hidden"> </span>
-            žánre
+            Prehliadať podľa nálady
           </h2>
+        </div>
 
-          <div className="relative mt-6 sm:mt-8 lg:mt-0">
-            <ul
-              className={cn(
-                "flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]",
-                "[mask-image:linear-gradient(to_right,black_calc(100%-1.25rem),transparent)] lg:[mask-image:none]",
-                "lg:mt-8 lg:flex-col lg:snap-none lg:space-y-1 lg:overflow-visible lg:pb-0",
-              )}
-              role="tablist"
-              aria-label="Žánre"
-            >
-              {categories.map((category) => {
-                const selected = category.id === active;
-                return (
-                  <li
-                    key={category.id}
-                    role="presentation"
-                    className="shrink-0 snap-start lg:w-full"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      id={`genre-tab-${category.id}`}
-                      aria-selected={selected}
-                      aria-controls={panelId}
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => setActive(category.id)}
-                      className={cn(
-                        "whitespace-nowrap rounded-full px-3.5 py-2 text-left text-sm transition lg:w-full lg:rounded-none lg:px-3 lg:py-2.5",
-                        selected
-                          ? "bg-accent font-semibold text-accent-foreground"
-                          : "bg-paper-deep text-muted-foreground hover:bg-rule/40 hover:text-ink lg:bg-transparent lg:hover:bg-paper-deep",
-                      )}
-                    >
-                      {category.name}
-                    </button>
-                  </li>
-                );
-              })}
-              <li className="shrink-0 snap-start lg:w-full">
-                <Link
-                  href="/categories"
-                  className="mt-0 block whitespace-nowrap rounded-full px-3.5 py-2 text-sm text-ink underline-offset-4 hover:underline lg:mt-2 lg:rounded-none lg:px-3 lg:py-2.5"
+        <div
+          className="mt-8 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="Žánre"
+        >
+          {categories.map((category) => {
+            const selected = category.id === active;
+            return (
+              <div key={category.id} role="presentation" className="shrink-0">
+                <button
+                  type="button"
+                  role="tab"
+                  id={`genre-tab-${category.id}`}
+                  aria-selected={selected}
+                  aria-controls={panelId}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActive(category.id)}
+                  className={cn(
+                    "apple-press whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition",
+                    selected
+                      ? "bg-ink text-paper"
+                      : "bg-paper-deep text-muted-foreground hover:text-ink",
+                  )}
                 >
-                  Všetky →
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div
-            aria-hidden
-            className="mt-10 hidden h-3 w-full max-w-[11rem] grid-cols-4 lg:grid"
-          >
-            <span className="bg-stair-1" />
-            <span className="bg-stair-2" />
-            <span className="bg-stair-3" />
-            <span className="bg-stair-4" />
+                  {category.name}
+                </button>
+              </div>
+            );
+          })}
+          <div className="shrink-0">
+            <Link
+              href="/categories"
+              className="apple-press inline-flex rounded-full px-4 py-2.5 text-sm font-medium text-accent"
+            >
+              Všetky
+            </Link>
           </div>
         </div>
 
@@ -106,39 +124,55 @@ export function BrowseGenres({ categories, books }: BrowseGenresProps) {
           id={panelId}
           role="tabpanel"
           aria-labelledby={active ? `genre-tab-${active}` : undefined}
-          className="grid min-w-0 grid-cols-2 gap-3 sm:gap-6 lg:gap-8"
+          aria-busy={loading}
+          className="mt-10 grid min-w-0 grid-cols-2 gap-5 sm:gap-8 lg:grid-cols-4"
         >
-          {grid.map((book) => (
+          {items.map((book) => (
             <li key={book.id} className="min-w-0">
               <Link
                 href={`/books/${book.id}`}
-                className="group block"
+                className="apple-press group block"
                 aria-label={`${book.title}, ${book.author}. ${book.availableCopies} z ${book.totalCopies} exemplárov.`}
               >
                 <div
-                  className="mx-auto w-[82%] max-w-[11rem] transition duration-300 group-hover:-translate-y-1 sm:w-[70%]"
+                  className="rounded-[1.35rem] bg-paper-deep/80 p-4"
                   aria-hidden
                 >
-                  <FlatCover
-                    title={book.title}
-                    author={book.author}
-                    accent={book.accent}
-                    secondary={book.secondary}
-                  />
+                  <div className="mx-auto w-[78%]">
+                    <FlatCover
+                      title={book.title}
+                      author={book.author}
+                      accent={book.accent}
+                      secondary={book.secondary}
+                      className="rounded-[0.95rem] shadow-[0_16px_32px_rgba(14,26,36,0.16)]"
+                    />
+                  </div>
                 </div>
-                <p className="mt-2.5 line-clamp-2 font-display text-sm leading-snug text-ink sm:mt-4 sm:text-lg lg:text-xl">
+                <p className="mt-3 line-clamp-2 font-display text-[1.05rem] leading-snug tracking-[-0.02em] text-ink sm:text-lg">
                   {book.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground sm:mt-1 sm:text-sm">
+                <p className="mt-1 truncate text-sm text-muted-foreground">
                   {book.author}
                 </p>
-                <p className="mt-1.5 text-xs font-semibold text-ink sm:mt-2 sm:text-sm dark:text-accent">
+                <p className="mt-1.5 text-sm font-medium text-ink">
                   {book.availableCopies}/{book.totalCopies} ks
                 </p>
               </Link>
             </li>
           ))}
         </ul>
+
+        {items.length === 0 && !loading ? (
+          <p className="mt-8 text-[15px] text-muted-foreground">
+            V tejto rade momentálne nemáme tituly.{" "}
+            <Link
+              href={active ? `/categories/${active}` : "/categories"}
+              className="apple-press font-medium text-accent"
+            >
+              Otvoriť kategóriu
+            </Link>
+          </p>
+        ) : null}
       </div>
     </section>
   );

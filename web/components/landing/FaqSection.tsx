@@ -1,8 +1,4 @@
 import Link from "next/link";
-import {
-  AnimationDelayedDetails,
-  DotGridOverlay,
-} from "@/components/styled/primitives";
 import { libraryFaqs } from "@/lib/content/faq";
 
 const faqs = libraryFaqs;
@@ -11,67 +7,53 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="relative z-10 border-t border-rule bg-paper"
+      className="relative z-10 px-5 py-16 sm:px-8 sm:py-24"
       aria-labelledby="faq-heading"
     >
-      <DotGridOverlay
-        aria-hidden
-        $size="18px 18px"
-        className="pointer-events-none absolute inset-0 opacity-[0.035] dark:opacity-[0.05]"
-      />
-
-      <div className="relative mx-auto grid w-full min-w-0 max-w-6xl gap-8 px-4 py-12 sm:gap-10 sm:px-6 sm:py-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14 lg:px-8 lg:py-20">
-        <div className="min-w-0 lg:sticky lg:top-10 lg:self-start">
-          <p className="font-mono text-[10px] tracking-[0.22em] text-sage uppercase">
-            Otázky · odpovede
+      <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <p className="text-[13px] font-semibold tracking-[0.16em] text-sage uppercase">
+            Otázky
           </p>
           <h2
             id="faq-heading"
-            className="mt-3 font-display text-[clamp(1.75rem,6vw,3.25rem)] leading-[1.05] tracking-tight text-balance text-ink"
+            className="mt-3 font-display text-[clamp(1.9rem,5vw,3.2rem)] leading-[1.05] tracking-[-0.03em] text-balance text-ink"
           >
             Často sa pýtate
           </h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Stručné odpovede ku katalógu, rezerváciám a výpožičnému pultu SPŠT
-            Bardejov.
+          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
+            Katalóg, rezervácie a výpožičný pult SPŠT Bardejov — stručne a bez
+            obchádzok.
           </p>
           <Link
             href="/books"
-            className="mt-8 inline-flex items-center gap-2 border-b border-ink pb-0.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
+            className="apple-press mt-8 inline-flex text-[15px] font-medium text-accent"
           >
             Prejsť do katalógu
-            <span aria-hidden>→</span>
           </Link>
         </div>
 
-        <div className="divide-y divide-rule border-y border-rule dark:divide-white/10 dark:border-white/10">
-          {faqs.map((item, index) => (
-            <AnimationDelayedDetails
+        <div className="overflow-hidden rounded-[1.6rem] bg-paper-deep/70">
+          {faqs.map((item) => (
+            <details
               key={item.q}
-              className="group faq-item py-1"
-              $delay={`${index * 0.04}s`}
+              className="group border-b border-rule/70 last:border-b-0"
             >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 text-left outline-none marker:content-none focus-visible:ring-2 focus-visible:ring-sage/40 [&::-webkit-details-marker]:hidden">
-                <span className="font-display text-lg leading-snug text-ink sm:text-xl">
-                  <span
-                    className="mr-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground"
-                    aria-hidden
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 text-left outline-none marker:content-none active:bg-paper/50 focus-visible:bg-paper/60 [&::-webkit-details-marker]:hidden sm:px-6">
+                <span className="font-display text-[1.15rem] leading-snug tracking-[-0.02em] text-ink sm:text-[1.3rem]">
                   {item.q}
                 </span>
                 <span
-                  className="mt-1 flex size-7 shrink-0 items-center justify-center border border-rule font-mono text-sm text-muted-foreground transition group-open:rotate-45 group-open:border-sage group-open:text-sage dark:border-white/15"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-paper text-lg leading-none text-muted-foreground transition group-open:rotate-45 group-open:text-ink"
                   aria-hidden
                 >
                   +
                 </span>
               </summary>
-              <p className="max-w-xl pb-5 pl-9 text-sm leading-relaxed text-muted-foreground sm:pl-11 sm:text-[15px] sm:leading-7">
+              <p className="px-5 pb-5 text-[15px] leading-relaxed text-muted-foreground sm:px-6 sm:leading-7">
                 {item.a}
               </p>
-            </AnimationDelayedDetails>
+            </details>
           ))}
         </div>
       </div>

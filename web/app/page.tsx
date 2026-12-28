@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-clip bg-paper">
+    <div className="landing-apple relative flex min-h-full min-w-0 flex-1 flex-col bg-paper">
       <FestiveHomeSnow />
       <JsonLd data={faqJsonLd()} />
       <SiteHeader />

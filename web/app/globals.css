@@ -1122,6 +1122,41 @@ html.christmas body::-webkit-scrollbar-corner {
   }
 }
 
+/* Landing — Apple fluid product page, scoped so catalog chrome stays editorial */
+.landing-apple {
+  --landing-glass: color-mix(in srgb, var(--paper) 72%, transparent);
+}
+
+/* overflow-x on body creates a non-scrolling scrollport and breaks position:sticky */
+body:has(.landing-apple) {
+  overflow: visible;
+}
+
+html:has(.landing-apple) {
+  scroll-padding-top: 5.5rem;
+}
+
+.apple-press {
+  transition: transform 100ms ease-out;
+  transform-origin: center;
+}
+
+.apple-press:active {
+  transform: scale(0.97);
+}
+
+.landing-apple .reveal {
+  animation-duration: 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-press,
+  .apple-press:active {
+    transition: none;
+    transform: none;
+  }
+}
+
 @media print {
   body * {
     visibility: hidden !important;
