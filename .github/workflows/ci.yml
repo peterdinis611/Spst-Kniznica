@@ -122,6 +122,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Email templates
+        run: npm run emails:build && git diff --exit-code -- ../src/EmailService/Templates
+
       - name: Test
         run: npm test
 
@@ -173,37 +176,164 @@ jobs:
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
 
   gateway-api-smoke:
-    name: Gateway API smoke (manual / external stack)
-    if: github.event_name == 'workflow_dispatch' && inputs.gateway_url != ''
+    name: Gateway API smoke
+    if: |
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.gateway_url != '')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      postgres:
+        image: postgres:17-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: spst
+          POSTGRES_PASSWORD: spst
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U spst -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
 
-      - name: Gateway + catalog API smoke
+      - name: External gateway smoke
+        if: github.event_name == 'workflow_dispatch' && inputs.gateway_url != ''
         run: ./scripts/ci-api-smoke.py "${{ inputs.gateway_url }}"
 
+      - name: Setup .NET
+        if: github.event_name != 'workflow_dispatch' || inputs.gateway_url == ''
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        if: github.event_name != 'workflow_dispatch' || inputs.gateway_url == ''
+        working-directory: src
+        run: dotnet build SpstKniznica.sln -c Release
+
+      - name: Init Postgres databases
+        if: github.event_name != 'workflow_dispatch' || inputs.gateway_url == ''
+        env:
+          PGPASSWORD: spst
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          for db in spst_book spst_booking spst_author spst_category spst_auth; do
+            psql -h 127.0.0.1 -U spst -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1 \
+              || psql -h 127.0.0.1 -U spst -d postgres -c "CREATE DATABASE $db OWNER spst;"
+          done
+
+      - name: Start catalog stack
+        if: github.event_name != 'workflow_dispatch' || inputs.gateway_url == ''
+        run: ./scripts/ci-start-stack.sh
+
+      - name: Gateway + catalog API smoke
+        if: github.event_name != 'workflow_dispatch' || inputs.gateway_url == ''
+        run: ./scripts/ci-api-smoke.py http://127.0.0.1:5200
+
+      - name: Dump service logs
+        if: failure() && (github.event_name != 'workflow_dispatch' || inputs.gateway_url == '')
+        run: |
+          echo "---- CI stack logs ----"
+          tail -n 200 .run/logs/*.log || true
+
+      - name: Stop services
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.gateway_url == '')
+        run: ./scripts/ci-stop-stack.sh
+
   load-smoke:
-    name: Load smoke (k6 / manual + weekly)
+    name: Load smoke (k6)
     if: |
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' && inputs.run_load_smoke && inputs.gateway_url != '') ||
       (github.event_name == 'schedule' && vars.GATEWAY_URL != '')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      postgres:
+        image: postgres:17-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: spst
+          POSTGRES_PASSWORD: spst
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U spst -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
-
-      - name: Install k6
-        run: ./scripts/ci-install-k6.sh
 
       - name: Resolve gateway URL
         id: gw
         run: |
           if [[ "${{ github.event_name }}" == "schedule" ]]; then
             echo "url=${{ vars.GATEWAY_URL }}" >> "$GITHUB_OUTPUT"
-          else
+            echo "local=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.gateway_url }}" ]]; then
             echo "url=${{ inputs.gateway_url }}" >> "$GITHUB_OUTPUT"
+            echo "local=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=http://127.0.0.1:5200" >> "$GITHUB_OUTPUT"
+            echo "local=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Setup .NET
+        if: steps.gw.outputs.local == 'true'
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        if: steps.gw.outputs.local == 'true'
+        working-directory: src
+        run: dotnet build SpstKniznica.sln -c Release
+
+      - name: Init Postgres databases
+        if: steps.gw.outputs.local == 'true'
+        env:
+          PGPASSWORD: spst
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          for db in spst_book spst_booking spst_author spst_category spst_auth; do
+            psql -h 127.0.0.1 -U spst -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1 \
+              || psql -h 127.0.0.1 -U spst -d postgres -c "CREATE DATABASE $db OWNER spst;"
+          done
+
+      - name: Start catalog stack
+        if: steps.gw.outputs.local == 'true'
+        run: ./scripts/ci-start-stack.sh
+
+      - name: Install k6
+        run: ./scripts/ci-install-k6.sh
 
       - name: k6 smoke
         env:
@@ -217,6 +347,16 @@ jobs:
           PROFILE: smoke
           TOKEN: ${{ secrets.LOAD_TEST_TOKEN }}
         run: ./scripts/load-test.sh authenticated "${{ steps.gw.outputs.url }}"
+
+      - name: Dump service logs
+        if: failure() && steps.gw.outputs.local == 'true'
+        run: |
+          echo "---- CI stack logs ----"
+          tail -n 200 .run/logs/*.log || true
+
+      - name: Stop services
+        if: always() && steps.gw.outputs.local == 'true'
+        run: ./scripts/ci-stop-stack.sh
 
   stack-smoke:
     name: Stack smoke (catalog + Booking + Gateway + Redis + Postgres)

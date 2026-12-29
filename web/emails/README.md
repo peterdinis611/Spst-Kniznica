@@ -26,4 +26,6 @@ Po úprave šablóny vždy spusti `emails:build` a commituj vygenerované HTML (
 
 ## Tokeny
 
-`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`, `Reason`, `SummaryText`, `AlertsUrl`, `TicketCode`, `KindLabel`, `ReporterName`, `ReporterEmail`, `PagePath`, `MessageText`, `TicketsUrl`
+`BorrowerName`, `BookTitle`, `DueDate`, `BorrowedAt`, `ReturnedAt`, `CatalogUrl`, `MyLibraryUrl`, `Reason`, `SummaryText`, `AlertsUrl`, `TicketCode`, `KindLabel`, `ReporterName`, `ReporterEmail`, `PagePath`, `MessageText`, `TicketsUrl`, `StaffName`, `OverdueCount`, `RowsText`, `DeskUrl`, `GeneratedAt`
+
+Šablóny obsahujú aj pevné údaje pultu: otváracie hodiny Po–Pi 8:00–15:30, adresu, telefón a e-mail školy.

@@ -3,7 +3,9 @@ import {
   CalloutBox,
   SpstEmailLayout,
   StatusBadge,
-  emailStyles as s } from "./_components/SpstEmailLayout";
+  StepList,
+  emailStyles as s,
+} from "./_components/SpstEmailLayout";
 
 export type OpsAlertProps = {
   reason?: string;
@@ -18,17 +20,20 @@ export default function OpsAlert({
 }: OpsAlertProps) {
   return (
     <SpstEmailLayout
-      preview="Prevádzková chyba v SPST Knižnici"
+      preview={`Prevádzková chyba: ${reason}`}
       myLibraryUrl={alertsUrl}
       secondaryLabel="Prevádzkové alerty"
       accentColor={s.colors.danger}
+      kicker="Monitoring · Admin"
       footerNote="Automatické prevádzkové upozornenie z monitoringu SPST Knižnice."
     >
       <StatusBadge label="Prevádzkový alert" tone="danger" />
       <Text style={s.greeting}>Ahoj admin,</Text>
       <Text style={s.title}>Automatické upozornenie na prevádzkovú chybu</Text>
       <Text style={s.body}>
-        Systém zachytil udalosť, ktorá si vyžaduje kontrolu administrátora:
+        Monitoring zachytil udalosť, ktorá si vyžaduje kontrolu. Nižšie je dôvod,
+        diagnostický prehľad a odporúčaný postup. Alert ostáva otvorený, kým ho
+        v administrácii neoznačíte ako vyriešený.
       </Text>
 
       <Section
@@ -39,7 +44,7 @@ export default function OpsAlert({
           border: "1px solid #f0b9b5",
           borderLeft: `4px solid ${s.colors.danger}`,
           fontFamily:
-            'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+            '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
         }}
       >
         <Text
@@ -88,12 +93,32 @@ export default function OpsAlert({
         </Text>
       </Section>
 
-      <CalloutBox
+      <StepList
         title="Odporúčaná kontrola"
         tone="danger"
+        steps={[
+          {
+            n: "1",
+            text: "Otvorte prevádzkové alerty a overte, či ide o jednorazový výpadok alebo opakovanú chybu.",
+          },
+          {
+            n: "2",
+            text: "Skontrolujte stav mikroslužieb, logy a dostupnosť databázy, Redis a front správ.",
+          },
+          {
+            n: "3",
+            text: "Po oprave označte alert ako vyriešený, aby sa rovnaké upozornenie zbytočne neopakovalo.",
+          },
+        ]}
+      />
+
+      <CalloutBox
+        title="Kontrolný zoznam"
+        tone="danger"
         items={[
-          "Skontrolujte stav dotknutých mikroslužieb a logy v Admin paneli.",
-          "Overte dostupnosť databázy, Redis cache a fronty správ (RabbitMQ / Kafka).",
+          "Gateway a katalóg musia ostať dostupné aj počas čiastočného výpadku.",
+          "Ak padá cache alebo fronta, skontrolujte Docker, Redis, RabbitMQ a Kafka.",
+          "Pri podozrení na bezpečnostný incident obmedzte verejný prístup a overte tajomstvá.",
         ]}
       />
 

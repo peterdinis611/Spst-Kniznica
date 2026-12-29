@@ -5,7 +5,10 @@ import {
   InfoRow,
   SpstEmailLayout,
   StatusBadge,
-  emailStyles as s } from "./_components/SpstEmailLayout";
+  StepList,
+  emailStyles as s,
+  libraryFacts,
+} from "./_components/SpstEmailLayout";
 
 export type LoanDueReminderProps = {
   borrowerName?: string;
@@ -24,7 +27,7 @@ export default function LoanDueReminder({
 }: LoanDueReminderProps) {
   return (
     <SpstEmailLayout
-      preview={`Pripomienka: vráť „${bookTitle}“ do ${dueDate}`}
+      preview={`Pripomienka: vráť „${bookTitle}“ do ${dueDate}. Predĺženie vybavíš v Mojej knižnici.`}
       myLibraryUrl={myLibraryUrl}
       catalogUrl={catalogUrl}
       accentColor={s.colors.amber}
@@ -33,24 +36,44 @@ export default function LoanDueReminder({
       <Text style={s.greeting}>Ahoj {borrowerName},</Text>
       <Text style={s.title}>Blíži sa termín vrátenia knihy</Text>
       <Text style={s.body}>
-        Pripomíname ti blížiaci sa termín vrátenia vypožičaného titulu. Ak
-        knihu ešte potrebuješ, môžeš v Mojej knižnici požiadať o predĺženie
-        (pokiaľ na ňu nečaká ďalší záujemca).
+        Pripomíname ti blížiaci sa termín vrátenia vypožičaného titulu. Ak knihu
+        ešte potrebuješ, požiadaj o predĺženie v Mojej knižnici skôr, než lehota
+        vyprší — a len vtedy, keď na titul nečaká ďalší záujemca.
       </Text>
 
       <InfoCard>
         <InfoRow label="Titul" value={bookTitle} />
         <InfoRow label="Vrátiť do" value={dueDate} highlight />
-        <InfoRow label="Miesto vrátenia" value="Knižnica SPŠT · Komenského 5" last />
+        <InfoRow label="Miesto vrátenia" value={libraryFacts.place} />
+        <InfoRow label="Otváracie hodiny" value={libraryFacts.hours} last />
       </InfoCard>
 
+      <StepList
+        title="Čo môžeš urobiť teraz"
+        tone="amber"
+        steps={[
+          {
+            n: "1",
+            text: "Ak si dočítal / dočítala, prines knihu na pult knižnice do uvedeného dátumu.",
+          },
+          {
+            n: "2",
+            text: "Ak potrebuješ viac času, otvor detail výpožičky v Mojej knižnici a požiadaj o predĺženie.",
+          },
+          {
+            n: "3",
+            text: "Ak termín nestihneš, ozvi sa knižníkovi. Po lehote sa môžu zablokovať ďalšie rezervácie.",
+          },
+        ]}
+      />
+
       <CalloutBox
-        title="Možnosti vybavenia"
+        title="Prečo je termín dôležitý"
         tone="amber"
         items={[
-          "Knihu vráť osobne v knižnici SPST do uvedeného dátumu.",
-          "Online predĺženie nájdeš v detaile výpožičky v Mojej knižnici.",
-          "Pri včasnom vrátení sa vyhneš blokácii ďalších rezervácií.",
+          "Na obľúbené tituly často čakajú ďalší žiaci v rade.",
+          "Včasné vrátenie alebo predĺženie ťa ochráni pred obmedzením výpožičiek.",
+          "Knihu odovzdaj osobne — schránka ani trieda nie sú náhradou pultu.",
         ]}
       />
 

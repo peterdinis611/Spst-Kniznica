@@ -48,7 +48,7 @@ export function EmailPreview({
       sandbox=""
       referrerPolicy="no-referrer"
       srcDoc={html}
-      className="h-[44rem] w-full border border-rule bg-[#f3efe6]"
+      className="h-[58rem] w-full border border-rule bg-[#f3efe6]"
     />
   );
 }

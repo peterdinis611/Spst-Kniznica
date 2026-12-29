@@ -9,7 +9,8 @@ import {
   Preview,
   Row,
   Section,
-  Text } from "@react-email/components";
+  Text,
+} from "@react-email/components";
 import type { CSSProperties, ReactNode } from "react";
 
 const colors = {
@@ -30,6 +31,14 @@ const colors = {
   ruleLight: "#e7e0d2",
 };
 
+export const libraryFacts = {
+  hours: "Po–Pi 8:00–15:30",
+  place: "Knižnica SPŠT · Komenského 5",
+  address: "Stredná priemyselná škola technická, Komenského 5, 085 42 Bardejov",
+  phone: "+421 54 472 24 50",
+  email: "skola@spsbj.sk",
+} as const;
+
 export type BadgeTone = "forest" | "accent" | "amber" | "danger";
 
 const badgeTones: Record<BadgeTone, { bg: string; fg: string; border: string }> = {
@@ -39,6 +48,9 @@ const badgeTones: Record<BadgeTone, { bg: string; fg: string; border: string }> 
   danger: { bg: colors.dangerSoft, fg: colors.danger, border: "#f0b9b5" },
 };
 
+const sans =
+  '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
+
 type SpstEmailLayoutProps = {
   preview: string;
   children: ReactNode;
@@ -47,6 +59,7 @@ type SpstEmailLayoutProps = {
   secondaryLabel?: string;
   accentColor?: string;
   footerNote?: string;
+  kicker?: string;
 };
 
 /** Editorial school-library chrome — web-safe type, table-safe inline styles, no scripts. */
@@ -57,11 +70,16 @@ export function SpstEmailLayout({
   myLibraryUrl = "{{MyLibraryUrl}}",
   secondaryLabel = "Moja knižnica",
   accentColor = colors.accent,
-  footerNote = "Automatická správa zo školského knižničného systému SPST Knižnica.",
+  footerNote = "Automatická správa zo školského knižničného systému SPST Knižnica. Na tento e-mail neodpovedaj.",
+  kicker = "Školský katalóg · Bardejov",
 }: SpstEmailLayoutProps) {
   return (
     <Html lang="sk">
-      <Head />
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
       <Preview>{preview}</Preview>
       <Body style={body}>
         <Container style={shell}>
@@ -69,10 +87,11 @@ export function SpstEmailLayout({
             <Row>
               <Column>
                 <Text style={brand}>SPST Knižnica</Text>
-                <Text style={tagline}>Školský katalóg · Bardejov</Text>
+                <Text style={tagline}>{kicker}</Text>
               </Column>
               <Column align="right" style={mastheadRight}>
                 <Text style={mastheadChip}>SPŠT · Komenského 5</Text>
+                <Text style={mastheadHours}>{libraryFacts.hours}</Text>
               </Column>
             </Row>
           </Section>
@@ -88,6 +107,16 @@ export function SpstEmailLayout({
 
           <Hr style={hr} />
 
+          <Section style={hoursBar}>
+            <Text style={hoursTitle}>Výpožičný pult</Text>
+            <Text style={hoursCopy}>
+              {libraryFacts.place} · {libraryFacts.hours}
+            </Text>
+            <Text style={hoursCopy}>
+              {libraryFacts.phone} · {libraryFacts.email}
+            </Text>
+          </Section>
+
           <Section style={footerWrap}>
             <Text style={footer}>
               <Link href={catalogUrl} style={footerLink}>
@@ -98,9 +127,7 @@ export function SpstEmailLayout({
                 {secondaryLabel}
               </Link>
             </Text>
-            <Text style={footerMute}>
-              Stredná priemyselná škola technická, Komenského 5, Bardejov
-            </Text>
+            <Text style={footerMute}>{libraryFacts.address}</Text>
             <Text style={footerSubtle}>{footerNote}</Text>
           </Section>
         </Container>
@@ -126,8 +153,7 @@ export function StatusBadge({
         backgroundColor: palette.bg,
         color: palette.fg,
         border: `1px solid ${palette.border}`,
-        fontFamily:
-          'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: sans,
         fontSize: "11px",
         lineHeight: "1.4",
         fontWeight: 700,
@@ -196,8 +222,7 @@ export function CalloutBox({
         padding: "14px 16px",
         backgroundColor: palette.bg,
         borderLeft: `3px solid ${palette.fg}`,
-        fontFamily:
-          'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: sans,
       }}
     >
       <Text
@@ -214,7 +239,7 @@ export function CalloutBox({
       </Text>
       {items.map((item, idx) => (
         <Text
-          key={idx}
+          key={item}
           style={{
             margin: idx === items.length - 1 ? 0 : "0 0 5px",
             fontSize: "13px",
@@ -224,6 +249,77 @@ export function CalloutBox({
         >
           • {item}
         </Text>
+      ))}
+    </Section>
+  );
+}
+
+export function StepList({
+  title,
+  steps,
+  tone = "forest",
+}: {
+  title: string;
+  steps: { n: string; text: string }[];
+  tone?: BadgeTone;
+}) {
+  const palette = badgeTones[tone];
+  return (
+    <Section
+      style={{
+        margin: "18px 0 0",
+        padding: "14px 16px",
+        backgroundColor: colors.panel,
+        border: `1px solid ${colors.rule}`,
+        fontFamily: sans,
+      }}
+    >
+      <Text
+        style={{
+          margin: "0 0 10px",
+          fontSize: "12px",
+          fontWeight: 700,
+          letterSpacing: "0.05em",
+          textTransform: "uppercase",
+          color: palette.fg,
+        }}
+      >
+        {title}
+      </Text>
+      {steps.map((step, idx) => (
+        <Row
+          key={step.n}
+          style={{
+            borderBottom:
+              idx === steps.length - 1 ? "none" : `1px solid ${colors.ruleLight}`,
+          }}
+        >
+          <Column style={{ width: "28px", padding: "8px 0", verticalAlign: "top" }}>
+            <Text
+              style={{
+                margin: 0,
+                fontSize: "13px",
+                fontWeight: 700,
+                color: palette.fg,
+                lineHeight: "1.4",
+              }}
+            >
+              {step.n}
+            </Text>
+          </Column>
+          <Column style={{ padding: "8px 0", verticalAlign: "top" }}>
+            <Text
+              style={{
+                margin: 0,
+                fontSize: "13px",
+                lineHeight: "1.5",
+                color: colors.ink,
+              }}
+            >
+              {step.text}
+            </Text>
+          </Column>
+        </Row>
       ))}
     </Section>
   );
@@ -257,8 +353,16 @@ const mastheadChip: CSSProperties = {
   letterSpacing: "0.06em",
   textTransform: "uppercase",
   color: colors.mute,
-  fontFamily:
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontFamily: sans,
+};
+
+const mastheadHours: CSSProperties = {
+  margin: "4px 0 0",
+  fontSize: "11px",
+  lineHeight: "1.4",
+  color: colors.forest,
+  fontFamily: sans,
+  fontWeight: 600,
 };
 
 const brand: CSSProperties = {
@@ -276,8 +380,7 @@ const tagline: CSSProperties = {
   letterSpacing: "0.09em",
   textTransform: "uppercase",
   color: colors.mute,
-  fontFamily:
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontFamily: sans,
 };
 
 const panel: CSSProperties = {
@@ -304,6 +407,31 @@ const hr: CSSProperties = {
   margin: "24px 0 16px",
 };
 
+const hoursBar: CSSProperties = {
+  padding: "12px 14px",
+  margin: "0 0 16px",
+  backgroundColor: colors.paperDeep,
+  border: `1px solid ${colors.rule}`,
+};
+
+const hoursTitle: CSSProperties = {
+  margin: "0 0 4px",
+  fontSize: "11px",
+  letterSpacing: "0.07em",
+  textTransform: "uppercase",
+  color: colors.forest,
+  fontFamily: sans,
+  fontWeight: 700,
+};
+
+const hoursCopy: CSSProperties = {
+  margin: "0 0 2px",
+  fontSize: "12px",
+  lineHeight: "1.45",
+  color: colors.ink,
+  fontFamily: sans,
+};
+
 const footerWrap: CSSProperties = {
   padding: "0 4px",
 };
@@ -311,8 +439,7 @@ const footerWrap: CSSProperties = {
 const footer: CSSProperties = {
   margin: 0,
   fontSize: "13px",
-  fontFamily:
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontFamily: sans,
   color: colors.mute,
 };
 
@@ -325,16 +452,14 @@ const footerMute: CSSProperties = {
   margin: "8px 0 0",
   fontSize: "12px",
   color: colors.mute,
-  fontFamily:
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontFamily: sans,
 };
 
 const footerSubtle: CSSProperties = {
   margin: "4px 0 0",
   fontSize: "11px",
   color: "#7a8476",
-  fontFamily:
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  fontFamily: sans,
 };
 
 export const emailStyles = {
@@ -366,8 +491,7 @@ export const emailStyles = {
     border: `1px solid ${colors.rule}`,
     fontSize: "14px",
     lineHeight: "1.5",
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: sans,
   } satisfies CSSProperties,
   metaLabel: {
     color: colors.mute,
@@ -391,8 +515,7 @@ export const emailStyles = {
     color: "#f7f3ea",
     padding: "12px 20px",
     textDecoration: "none",
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: sans,
     fontSize: "14px",
     fontWeight: 600,
   } satisfies CSSProperties,
@@ -401,8 +524,7 @@ export const emailStyles = {
     marginTop: "14px",
     marginLeft: "16px",
     color: colors.forest,
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: sans,
     fontSize: "13px",
     fontWeight: 600,
     textDecoration: "underline",

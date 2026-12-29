@@ -138,6 +138,40 @@ public class EmailDispatchServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SendLoanBorrowedAsync_keeps_desk_hours_in_trusted_html()
+    {
+        var templates = FindEmailTemplatesDir();
+        templates.Should().NotBeNull("loan-borrowed.html must be built into EmailService/Templates");
+
+        _sut = CreateSut(
+            new EmailDispatchOptions
+            {
+                RequireTemplateKeyForRawSend = true,
+                MaxSendsPerMinute = 30,
+                AllowedRecipientDomains = ["spst.sk"],
+            },
+            templates);
+
+        var dto = await _sut.SendLoanBorrowedAsync(new LoanEmailTemplateRequest
+        {
+            BookingId = Guid.NewGuid(),
+            BookId = Guid.NewGuid(),
+            BorrowerEmail = "reader@spst.sk",
+            BorrowerName = "Peter",
+            DueDate = DateTimeOffset.UtcNow.AddDays(14),
+            BookTitle = "Motor",
+            BorrowedAt = DateTimeOffset.UtcNow,
+        });
+
+        dto.TemplateKey.Should().Be("loan-borrowed");
+        var stored = await _db.Messages.SingleAsync();
+        stored.BodyHtml.Should().Contain("Po–Pi 8:00–15:30");
+        stored.BodyHtml.Should().Contain("Motor");
+        stored.BodyHtml.Should().NotContain("{{BookTitle}}");
+        stored.BodyText.Should().Contain("Otváracie hodiny");
+    }
+
+    [Fact]
     public async Task SendAsync_rejects_disallowed_domain_without_audit()
     {
         var act = async () => await _sut.SendAsync(ValidRequest(to: "user@gmail.com"));

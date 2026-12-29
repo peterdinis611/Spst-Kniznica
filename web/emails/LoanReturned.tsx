@@ -5,7 +5,10 @@ import {
   InfoRow,
   SpstEmailLayout,
   StatusBadge,
-  emailStyles as s } from "./_components/SpstEmailLayout";
+  StepList,
+  emailStyles as s,
+  libraryFacts,
+} from "./_components/SpstEmailLayout";
 
 export type LoanReturnedProps = {
   borrowerName?: string;
@@ -25,7 +28,7 @@ export default function LoanReturned({
 }: LoanReturnedProps) {
   return (
     <SpstEmailLayout
-      preview={`Vrátené: ${bookTitle}`}
+      preview={`Vrátené: ${bookTitle}. Ďakujeme, výpožička je uzatvorená.`}
       catalogUrl={catalogUrl}
       myLibraryUrl={myLibraryUrl}
       accentColor={s.colors.forest}
@@ -35,21 +38,43 @@ export default function LoanReturned({
       <Text style={s.title}>Ďakujeme za vrátenie knihy</Text>
       <Text style={s.body}>
         Potvrdzujeme, že titul bol riadne vrátený a opäť zaradený do
-        knižničného fondu SPST. Výpožička je týmto uzatvorená.
+        knižničného fondu SPST. Výpožička je týmto uzatvorená a v Mojej knižnici
+        ju nájdeš v histórii.
       </Text>
 
       <InfoCard>
         <InfoRow label="Titul" value={bookTitle} />
         <InfoRow label="Dátum vrátenia" value={returnedAt} />
+        <InfoRow label="Miesto" value={libraryFacts.place} />
         <InfoRow label="Stav" value="Vrátené do fondu" last />
       </InfoCard>
 
+      <StepList
+        title="Čo ďalej"
+        tone="forest"
+        steps={[
+          {
+            n: "1",
+            text: "Skontroluj históriu v Mojej knižnici. Ak tam výpožička ešte visí ako otvorená, ozvi sa na pulte.",
+          },
+          {
+            n: "2",
+            text: "Ak na tento titul čakal niekto v rade, systém ho posunie ďalšiemu záujemcovi.",
+          },
+          {
+            n: "3",
+            text: "V katalógu si môžeš hneď rezervovať ďalšiu knihu alebo sa zaradiť do čakacieho zoznamu.",
+          },
+        ]}
+      />
+
       <CalloutBox
-        title="Čo ďalej?"
+        title="Dobré vedieť"
         tone="forest"
         items={[
-          "Históriu všetkých svojich výpožičiek nájdeš v Mojej knižnici.",
-          "V katalógu na teba čaká vyše 50 000 titulov odbornej aj krásnej literatúry.",
+          "Včasné vrátenie uvoľní kapacitu na ďalšie rezervácie.",
+          "Históriu všetkých výpožičiek máš stále v Mojej knižnici.",
+          "Katalóg obsahuje odbornú aj krásnu literatúru pre žiakov SPŠT.",
         ]}
       />
 

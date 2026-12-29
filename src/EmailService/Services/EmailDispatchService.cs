@@ -186,7 +186,10 @@ public sealed class EmailDispatchService(
                 $"Ahoj {name},\n\n" +
                 $"kniha „{title}“ je požičaná.\n" +
                 $"Vydané: {borrowed}\n" +
-                $"Vrátiť do: {due}\n\n" +
+                $"Vrátiť do: {due}\n" +
+                "Miesto vrátenia: Knižnica SPŠT · Komenského 5\n" +
+                "Otváracie hodiny: Po–Pi 8:00–15:30\n\n" +
+                "Predĺženie vybavíš v Mojej knižnici. Knihu vráť osobne na pulte.\n\n" +
                 "SPST Knižnica",
             tokens: LoanTokens(request, name, title, due, borrowedAt: borrowed),
             cancellationToken);
@@ -206,7 +209,9 @@ public sealed class EmailDispatchService(
             subject: $"Vrátené: {title}",
             bodyText:
                 $"Ahoj {name},\n\n" +
-                $"ďakujeme za vrátenie knihy „{title}“ ({returned}).\n\n" +
+                $"ďakujeme za vrátenie knihy „{title}“ ({returned}).\n" +
+                "Výpožička je uzatvorená a titul je späť vo fonde.\n\n" +
+                "Históriu nájdeš v Mojej knižnici. Ďalší titul si môžeš rezervovať v katalógu.\n\n" +
                 "SPST Knižnica",
             tokens: LoanTokens(request, name, title, FormatDate(request.DueDate), returnedAt: returned),
             cancellationToken);
@@ -226,8 +231,10 @@ public sealed class EmailDispatchService(
             subject: $"Pripomienka: termín vrátenia ({due})",
             bodyText:
                 $"Ahoj {name},\n\n" +
-                $"pripomíname termín vrátenia knihy „{title}“: {due}.\n\n" +
-                "Ak potrebuješ predĺženie, požiadaj oň v Mojej knižnici.\n\n" +
+                $"pripomíname termín vrátenia knihy „{title}“: {due}.\n" +
+                "Miesto vrátenia: Knižnica SPŠT · Komenského 5 (Po–Pi 8:00–15:30).\n\n" +
+                "Ak potrebuješ predĺženie, požiadaj oň včas v Mojej knižnici.\n" +
+                "Po termíne sa môžu zablokovať ďalšie rezervácie.\n\n" +
                 "SPST Knižnica",
             tokens: LoanTokens(request, name, title, due),
             cancellationToken);
@@ -247,7 +254,9 @@ public sealed class EmailDispatchService(
             subject: $"Kniha je pripravená: {title}",
             bodyText:
                 $"Ahoj {name},\n\n" +
-                $"titul „{title}“ je pre teba rezervovaný. Vyzdvihni ho do {due}.\n\n" +
+                $"titul „{title}“ je pre teba rezervovaný. Vyzdvihni ho do {due}.\n" +
+                "Miesto: Knižnica SPŠT · Komenského 5 (Po–Pi 8:00–15:30).\n\n" +
+                "Ak neprídeš, rezervácia prepadne ďalšiemu záujemcovi.\n\n" +
                 "SPST Knižnica",
             tokens: LoanTokens(request, name, title, due),
             cancellationToken);

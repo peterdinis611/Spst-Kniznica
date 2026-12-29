@@ -5,7 +5,10 @@ import {
   InfoRow,
   SpstEmailLayout,
   StatusBadge,
-  emailStyles as s } from "./_components/SpstEmailLayout";
+  StepList,
+  emailStyles as s,
+  libraryFacts,
+} from "./_components/SpstEmailLayout";
 
 export type LoanBorrowedProps = {
   borrowerName?: string;
@@ -27,7 +30,7 @@ export default function LoanBorrowed({
 }: LoanBorrowedProps) {
   return (
     <SpstEmailLayout
-      preview={`Požičané: ${bookTitle} — vráť do ${dueDate}`}
+      preview={`Požičané: ${bookTitle}. Vráť do ${dueDate} na pulte knižnice SPST.`}
       myLibraryUrl={myLibraryUrl}
       catalogUrl={catalogUrl}
       accentColor={s.colors.forest}
@@ -36,25 +39,45 @@ export default function LoanBorrowed({
       <Text style={s.greeting}>Ahoj {borrowerName},</Text>
       <Text style={s.title}>Kniha je úspešne požičaná</Text>
       <Text style={s.body}>
-        Vyzdvihol si / vyzdvihla si titul z knižnice SPST. Prajeme príjemné
-        čítanie — prehľad všetkých aktívnych výpožičiek a termínov nájdeš
-        kedykoľvek v Mojej knižnici.
+        Vyzdvihol si / vyzdvihla si titul z knižnice SPST. Výpožička je aktívna
+        a od dnešného dňa ti plynie lehota vrátenia. Prehľad všetkých výpožičiek,
+        termínov a žiadostí o predĺženie nájdeš kedykoľvek v Mojej knižnici.
       </Text>
 
       <InfoCard>
         <InfoRow label="Titul" value={bookTitle} />
         <InfoRow label="Dátum vydania" value={borrowedAt} />
         <InfoRow label="Vrátiť do" value={dueDate} highlight />
-        <InfoRow label="Stav" value="Aktívna výpožička" last />
+        <InfoRow label="Miesto vrátenia" value={libraryFacts.place} />
+        <InfoRow label="Otváracie hodiny" value={libraryFacts.hours} last />
       </InfoCard>
 
+      <StepList
+        title="Ako s knihou naložiť"
+        tone="forest"
+        steps={[
+          {
+            n: "1",
+            text: "Skontroluj stav výpožičky v Mojej knižnici — tam uvidíš aj presný termín.",
+          },
+          {
+            n: "2",
+            text: "Pred vypršaním ti pošleme automatickú pripomienku. Predĺženie žiadaj včas, ak na titul nečaká ďalší záujemca.",
+          },
+          {
+            n: "3",
+            text: "Knihu vráť osobne na výpožičnom pulte počas otváracích hodín. Po zázname vrátenia ti príde potvrdenie.",
+          },
+        ]}
+      />
+
       <CalloutBox
-        title="Užitočné informácie"
+        title="Pravidlá knižnice"
         tone="forest"
         items={[
-          "Pred vypršaním termínu ti pošleme automatickú pripomienku.",
-          "Ak budeš potrebovať viac času, v Mojej knižnici môžeš požiadať o predĺženie.",
-          "Prosíme o šetrné zaobchádzanie, aby kniha poslúžila aj ďalším žiakom.",
+          "S knihou zaobchádzaj šetrne, aby poslúžila aj ďalším žiakom a učiteľom.",
+          "Po termíne sa môžu zablokovať ďalšie rezervácie, kým titul nevrátiš.",
+          "Otázky k výpožičke vybavíš na pulte alebo cez Nahlásiť chybu na webe.",
         ]}
       />
 

@@ -1,8 +1,11 @@
 import { Button, Section, Text } from "@react-email/components";
 import {
   CalloutBox,
+  InfoCard,
+  InfoRow,
   SpstEmailLayout,
   StatusBadge,
+  StepList,
   emailStyles as s,
 } from "./_components/SpstEmailLayout";
 
@@ -27,32 +30,28 @@ export default function SupportTicket({
 }: SupportTicketProps) {
   return (
     <SpstEmailLayout
-      preview={`Nový tiket ${ticketCode} v SPST Knižnici`}
+      preview={`Nový tiket ${ticketCode}: ${kindLabel}. Nahlasovateľ čaká na kontrolu.`}
       myLibraryUrl={ticketsUrl}
       secondaryLabel="Tikety v správe"
       accentColor={s.colors.accent}
+      kicker="Podpora · Admin"
       footerNote="Hlásenie chyby z webu SPST Knižnice. Odpoveď pošlite na e-mail nahlasovateľa."
     >
       <StatusBadge label="Nový tiket" tone="accent" />
       <Text style={s.greeting}>Ahoj admin,</Text>
       <Text style={s.title}>Niekto nahlásil chybu v knižnici</Text>
       <Text style={s.body}>
-        Na webe pribudol tiket {ticketCode}. Skontrolujte popis a stav v
-        administrácii.
+        Na webe pribudol tiket {ticketCode}. Skontrolujte popis, stránku a stav v
+        administrácii. Nahlasovateľovi odpovedzte na uvedený e-mail, ak treba
+        doplniť údaje alebo potvrdiť opravu.
       </Text>
 
-      <Section style={{ ...s.meta, padding: "14px 16px" }}>
-        <Text style={s.metaLabel}>Tiket</Text>
-        <Text style={s.metaValue}>{ticketCode}</Text>
-        <Text style={{ ...s.metaLabel, marginTop: "10px" }}>Typ</Text>
-        <Text style={s.metaValue}>{kindLabel}</Text>
-        <Text style={{ ...s.metaLabel, marginTop: "10px" }}>Od</Text>
-        <Text style={s.metaValue}>
-          {reporterName} · {reporterEmail}
-        </Text>
-        <Text style={{ ...s.metaLabel, marginTop: "10px" }}>Stránka</Text>
-        <Text style={s.metaValue}>{pagePath}</Text>
-      </Section>
+      <InfoCard>
+        <InfoRow label="Tiket" value={ticketCode} />
+        <InfoRow label="Typ" value={kindLabel} />
+        <InfoRow label="Od" value={`${reporterName} · ${reporterEmail}`} />
+        <InfoRow label="Stránka" value={pagePath} last />
+      </InfoCard>
 
       <Section style={{ ...s.meta, padding: "14px 16px" }}>
         <Text style={{ ...s.metaLabel, marginBottom: "6px" }}>Popis</Text>
@@ -64,7 +63,8 @@ export default function SupportTicket({
             border: `1px solid ${s.colors.ruleLight}`,
             color: s.colors.ink,
             whiteSpace: "pre-wrap",
-            fontFamily: "ui-sans-serif, system-ui, sans-serif",
+            fontFamily:
+              '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
             fontSize: "14px",
             lineHeight: "1.55",
           }}
@@ -73,12 +73,32 @@ export default function SupportTicket({
         </Text>
       </Section>
 
-      <CalloutBox
+      <StepList
         title="Ďalší krok"
         tone="accent"
+        steps={[
+          {
+            n: "1",
+            text: "Otvorte zoznam tiketov v admin paneli a nastavte stav na rieši sa.",
+          },
+          {
+            n: "2",
+            text: "Zreprodukujte chybu na uvedenej stránke. Ak ide o katalóg, overte aj gateway a BookService.",
+          },
+          {
+            n: "3",
+            text: "Po oprave tiket uzavrite a nahlasovateľovi pošlite krátku odpoveď.",
+          },
+        ]}
+      />
+
+      <CalloutBox
+        title="Čo ešte skontrolovať"
+        tone="accent"
         items={[
-          "Otvorte zoznam tiketov v admin paneli a označte stav.",
-          "Ak treba, odpovedzte nahlasovateľovi na uvedený e-mail.",
+          "Či sa tiket netýka prihlásenia, rezervácie alebo prázdneho katalógu.",
+          "Či už rovnaký problém nehlásil niekto iný v posledných hodinách.",
+          "Či netreba pridať internú poznámku pre ďalšieho admina.",
         ]}
       />
 

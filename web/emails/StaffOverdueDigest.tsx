@@ -3,7 +3,9 @@ import {
   CalloutBox,
   SpstEmailLayout,
   StatusBadge,
-  emailStyles as s } from "./_components/SpstEmailLayout";
+  StepList,
+  emailStyles as s,
+} from "./_components/SpstEmailLayout";
 
 export type StaffOverdueDigestProps = {
   staffName?: string;
@@ -22,18 +24,20 @@ export default function StaffOverdueDigest({
 }: StaffOverdueDigestProps) {
   return (
     <SpstEmailLayout
-      preview={`Týždenný prehľad: ${overdueCount} výpožičiek po termíne`}
+      preview={`Týždenný prehľad: ${overdueCount} výpožičiek po termíne. Stav k ${generatedAt}.`}
       myLibraryUrl={deskUrl}
       secondaryLabel="Denná tabuľa"
       accentColor={s.colors.amber}
-      footerNote="Interný týždenný digest pre personál SPST Knižnice."
+      kicker="Interný report · Personál"
+      footerNote="Interný týždenný digest pre personál SPST Knižnice. Neposielajte ho žiakom."
     >
       <StatusBadge label="Interný report · Personál" tone="amber" />
       <Text style={s.greeting}>Ahoj {staffName},</Text>
       <Text style={s.title}>Výpožičky po termíne — týždenný prehľad</Text>
       <Text style={s.body}>
-        Automatický prehľad otvorených výpožičiek po lehote vrátenia pre
-        personál knižnice. Vygenerované {generatedAt}.
+        Automatický prehľad otvorených výpožičiek po lehote vrátenia. Použite ho
+        na dohľadanie titulov, kontaktovanie čitateľov a uvoľnenie kníh pre
+        ďalších záujemcov. Vygenerované {generatedAt}.
       </Text>
 
       <Section
@@ -43,7 +47,7 @@ export default function StaffOverdueDigest({
           backgroundColor: "#f6f2e8",
           border: `1px solid ${s.colors.rule}`,
           fontFamily:
-            'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+            '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
         }}
       >
         <Row style={{ borderBottom: `1px solid ${s.colors.ruleLight}`, paddingBottom: "10px" }}>
@@ -89,12 +93,32 @@ export default function StaffOverdueDigest({
         </Text>
       </Section>
 
+      <StepList
+        title="Odporúčaný postup"
+        tone="amber"
+        steps={[
+          {
+            n: "1",
+            text: "Overte na pulte, či niektoré tituly neboli vrátené bez záznamu v systéme.",
+          },
+          {
+            n: "2",
+            text: "V dennej tabuli označte vrátenie, predĺženie alebo kontaktujte čitateľa.",
+          },
+          {
+            n: "3",
+            text: "Ak na titul čaká ďalší záujemca, po vrátení skontrolujte waitlist a pripravenú rezerváciu.",
+          },
+        ]}
+      />
+
       <CalloutBox
-        title="Odporúčané kroky"
+        title="Na čo si dať pozor"
         tone="amber"
         items={[
-          "Overte, či niektoré z titulov neboli vrátené priamo na pult bez záznamu.",
-          "V dennej tabuli je možné priamo označiť vrátenie alebo kontaktovať žiaka.",
+          "Dlhodobo nevrátené tituly blokujú ďalšie rezervácie daného čitateľa.",
+          "Pri opakovanom meškaní evidujte poznámku k výpožičke v dennej tabuli.",
+          "Tento e-mail je interný — zoznam obsahuje mená čitateľov.",
         ]}
       />
 

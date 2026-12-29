@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  resolveUserDisplayName,
-  type AuthAccountName,
-} from "@/lib/auth/display-name";
+import type { AuthAccountName } from "@/lib/auth/display-name";
+import { resolveUserDisplayName } from "@/lib/auth/display-name";
 
 function account(
   name: string | undefined,

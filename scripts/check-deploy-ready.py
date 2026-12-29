@@ -239,6 +239,9 @@ def main() -> int:
         "loan-returned.html",
         "loan-due-reminder.html",
         "waitlist-promotion.html",
+        "staff-overdue-digest.html",
+        "ops-alert.html",
+        "support-ticket.html",
     ):
         if not (templates / name).is_file():
             gate.fail(f"Missing email template Templates/{name} — run: cd web && npm run emails:build")
