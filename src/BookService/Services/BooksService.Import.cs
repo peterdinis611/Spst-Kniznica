@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO.Compression;
-using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using BookService.DTOs;
@@ -9,7 +8,6 @@ using BookService.Models;
 using BookService.Validators;
 using ClosedXML.Excel;
 using CsvHelper;
-using CsvHelper.Configuration;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
 using SpstKniznica.Common.Text;
@@ -533,18 +531,15 @@ public partial class BooksService
 
     private static async Task<List<ImportRow>> ReadCsvAsync(Stream stream, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        var options = new CsvReaderOptions
         {
-            HeaderValidated = null,
-            MissingFieldFound = null,
-            TrimOptions = TrimOptions.Trim,
-            PrepareHeaderForMatch = args => args.Header.Trim().ToLowerInvariant()
+            TrimWhitespace = true,
+            NormalizeHeaderName = header => header.Trim().ToLowerInvariant()
         };
-        using var csv = new CsvReader(reader, config);
+        using var csv = CsvReader.Create(stream, options, leaveOpen: true);
 
         var rows = new List<ImportRow>();
-        await foreach (var row in csv.GetRecordsAsync<ImportRow>().WithCancellation(cancellationToken))
+        await foreach (var row in csv.GetRecordsAsync<ImportRow>(cancellationToken))
         {
             rows.Add(row);
             if (rows.Count > MaxImportRows)
@@ -756,22 +751,37 @@ public partial class BooksService
             ["file"] = [$"Import môže mať najviac {MaxImportRows} riadkov."]
         });
 
-    private sealed class ImportRow
+    [CsvRecord]
+    internal sealed partial class ImportRow
     {
         public string Title { get; set; } = string.Empty;
+        [CsvColumn(Optional = true)]
         public string? Subtitle { get; set; }
+        [CsvColumn(Optional = true)]
         public string? AuthorId { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Publisher { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Isbn { get; set; }
+        [CsvColumn(Optional = true)]
         public string? PublishedYear { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Language { get; set; }
+        [CsvColumn(Optional = true)]
         public string? CategoryId { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Description { get; set; }
+        [CsvColumn(Optional = true)]
         public string? PageCount { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Format { get; set; }
+        [CsvColumn(Optional = true)]
         public string? ShelfLocation { get; set; }
+        [CsvColumn(Optional = true)]
         public string? TotalCopies { get; set; }
+        [CsvColumn(Optional = true)]
         public string? InventoryNumber { get; set; }
+        [CsvColumn(Optional = true)]
         public string? Barcode { get; set; }
     }
 }

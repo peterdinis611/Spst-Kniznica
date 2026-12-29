@@ -7,8 +7,6 @@ using BookService.Interfaces;
 using BookService.Models;
 using BookService.Validators;
 using ClosedXML.Excel;
-using CsvHelper;
-using CsvHelper.Configuration;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Caching;
