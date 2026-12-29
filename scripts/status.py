@@ -34,6 +34,7 @@ CHECKS = (
     ("email", "http://127.0.0.1:5212/health", False),
     ("roles", "http://127.0.0.1:5213/health", False),
     ("logs", "http://127.0.0.1:5214/health", False),
+    ("analytics", "http://127.0.0.1:5215/health", False),
 )
 
 

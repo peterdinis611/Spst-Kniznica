@@ -74,7 +74,7 @@ describe("POST /api/ops/analytics", () => {
 
     expect(res.status).toBe(204);
     expect(fetch).toHaveBeenCalledWith(
-      "http://127.0.0.1:5211/api/internal/admin/analytics",
+      "http://127.0.0.1:5215/api/internal/analytics",
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({

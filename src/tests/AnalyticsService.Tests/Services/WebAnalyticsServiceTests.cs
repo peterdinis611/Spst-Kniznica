@@ -1,27 +1,27 @@
-using AdminService.Data;
-using AdminService.DTOs;
-using AdminService.Models;
-using AdminService.Services;
+using AnalyticsService.Data;
+using AnalyticsService.DTOs;
+using AnalyticsService.Models;
+using AnalyticsService.Services;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Errors;
 
-namespace AdminService.Tests.Services;
+namespace AnalyticsService.Tests.Services;
 
-public class FrontendAnalyticsServiceTests : IAsyncLifetime
+public class WebAnalyticsServiceTests : IAsyncLifetime
 {
-    private AdminDbContext _db = null!;
-    private FrontendAnalyticsService _sut = null!;
+    private AnalyticsDbContext _db = null!;
+    private WebAnalyticsService _sut = null!;
 
     public async Task InitializeAsync()
     {
-        var options = new DbContextOptionsBuilder<AdminDbContext>()
+        var options = new DbContextOptionsBuilder<AnalyticsDbContext>()
             .UseSqlite("DataSource=:memory:")
             .Options;
-        _db = new AdminDbContext(options);
+        _db = new AnalyticsDbContext(options);
         await _db.Database.OpenConnectionAsync();
         await _db.Database.EnsureCreatedAsync();
-        _sut = new FrontendAnalyticsService(_db);
+        _sut = new WebAnalyticsService(_db);
     }
 
     public async Task DisposeAsync() => await _db.DisposeAsync();
@@ -29,7 +29,7 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
     [Fact]
     public async Task IngestAsync_stores_public_page_view()
     {
-        await _sut.IngestAsync(new FrontendAnalyticsIngestRequest
+        await _sut.IngestAsync(new AnalyticsIngestRequest
         {
             Kind = "page_view",
             Path = "/books",
@@ -37,7 +37,7 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
             ReferrerHost = "spst.sk",
         }, CancellationToken.None);
 
-        var stored = await _db.FrontendAnalyticsEvents.SingleAsync();
+        var stored = await _db.Events.SingleAsync();
         stored.Path.Should().Be("/books");
         stored.Kind.Should().Be("page_view");
         stored.VisitorKey.Should().Be("abc123");
@@ -47,7 +47,7 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
     [Fact]
     public async Task IngestAsync_rejects_admin_path()
     {
-        var act = () => _sut.IngestAsync(new FrontendAnalyticsIngestRequest
+        var act = () => _sut.IngestAsync(new AnalyticsIngestRequest
         {
             Path = "/admin",
         }, CancellationToken.None);
@@ -58,13 +58,13 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
     [Fact]
     public async Task SummarizeAsync_counts_search_and_book_views()
     {
-        await _sut.IngestAsync(new FrontendAnalyticsIngestRequest
+        await _sut.IngestAsync(new AnalyticsIngestRequest
         {
             Path = "/books",
             Query = "fyzika",
             VisitorKey = "one",
         }, CancellationToken.None);
-        await _sut.IngestAsync(new FrontendAnalyticsIngestRequest
+        await _sut.IngestAsync(new AnalyticsIngestRequest
         {
             Path = "/books/c3333333-3333-4333-8333-33333333301b",
             VisitorKey = "two",
@@ -80,9 +80,31 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UsageAsync_reports_search_and_book_rates()
+    {
+        await _sut.IngestAsync(new AnalyticsIngestRequest
+        {
+            Path = "/books",
+            Query = "fyzika",
+            VisitorKey = "one",
+        }, CancellationToken.None);
+        await _sut.IngestAsync(new AnalyticsIngestRequest
+        {
+            Path = "/",
+            VisitorKey = "two",
+        }, CancellationToken.None);
+
+        var usage = await _sut.UsageAsync(14, CancellationToken.None);
+        usage.PageViews.Should().Be(2);
+        usage.Searches.Should().Be(1);
+        usage.SearchRate.Should().Be(0.5);
+        usage.BookViewRate.Should().Be(0);
+    }
+
+    [Fact]
     public async Task PurgeOlderThanAsync_keeps_recent_events()
     {
-        _db.FrontendAnalyticsEvents.Add(new FrontendAnalyticsEvent
+        _db.Events.Add(new AnalyticsEvent
         {
             Id = Guid.NewGuid(),
             Kind = "page_view",
@@ -90,7 +112,7 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
             Source = "web",
             OccurredAt = DateTimeOffset.UtcNow.AddDays(-120),
         });
-        _db.FrontendAnalyticsEvents.Add(new FrontendAnalyticsEvent
+        _db.Events.Add(new AnalyticsEvent
         {
             Id = Guid.NewGuid(),
             Kind = "page_view",
@@ -102,6 +124,6 @@ public class FrontendAnalyticsServiceTests : IAsyncLifetime
 
         var deleted = await _sut.PurgeOlderThanAsync(90, CancellationToken.None);
         deleted.Should().Be(1);
-        (await _db.FrontendAnalyticsEvents.CountAsync()).Should().Be(1);
+        (await _db.Events.CountAsync()).Should().Be(1);
     }
 }

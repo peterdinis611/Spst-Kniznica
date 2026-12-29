@@ -48,7 +48,8 @@ public class GatewayController(
                 admin = configuration["Services:AdminService"],
                 email = configuration["Services:EmailService"],
                 roles = configuration["Services:RoleService"],
-                logs = configuration["Services:LogService"]
+                logs = configuration["Services:LogService"],
+                analytics = configuration["Services:AnalyticsService"]
             }
         });
     }

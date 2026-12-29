@@ -130,7 +130,7 @@ if [[ "$NO_STOP" -eq 0 ]]; then
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     busy=0
     if command -v lsof >/dev/null 2>&1; then
-      for port in 3000 5200 5203 5204 5205 5206 5207 5208 5209 5210 5211 5212 5213 5214; do
+      for port in 3000 5200 5203 5204 5205 5206 5207 5208 5209 5210 5211 5212 5213 5214 5215; do
         if lsof -tiTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
           busy=1
           break

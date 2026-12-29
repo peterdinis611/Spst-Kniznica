@@ -14,6 +14,8 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/roles/assignments")).toBe(true);
     expect(isBffAllowedPath("api/logs")).toBe(true);
     expect(isBffAllowedPath("api/logs/export")).toBe(true);
+    expect(isBffAllowedPath("api/analytics")).toBe(true);
+    expect(isBffAllowedPath("api/analytics/application")).toBe(true);
     expect(isBffAllowedPath("/api/orders/queue")).toBe(true);
     expect(isBffAllowedPath("api/books/summaries")).toBe(true);
     expect(isBffAllowedPath("api/books/inventory/sessions/open")).toBe(true);
@@ -24,6 +26,7 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/admin/alerts")).toBe(true);
     expect(isBffAllowedPath("api/site/appearance")).toBe(true);
     expect(isBffAllowedPath("api/logs/purge")).toBe(true);
+    expect(isBffAllowedPath("api/analytics/purge")).toBe(true);
     expect(isBffAllowedPath("api/emails/purge")).toBe(true);
     expect(isBffAllowedPath("api/admin/audit-logs/purge")).toBe(true);
     expect(isBffAllowedPath("health")).toBe(true);
@@ -45,6 +48,7 @@ describe("isBffAllowedPath", () => {
         "api/emails",
         "api/roles",
         "api/logs",
+        "api/analytics",
         "api/orders",
         "api/bookings",
         "api/gateway",
@@ -62,6 +66,8 @@ describe("isBffStaffOnlyPath", () => {
     for (const path of [
       "api/admin/overview",
       "api/admin/analytics",
+      "api/analytics",
+      "api/analytics/web",
       "api/cache",
       "api/messaging/send",
       "/api/roles/assignments",

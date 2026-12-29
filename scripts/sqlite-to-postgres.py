@@ -32,6 +32,7 @@ MAPPINGS = (
     ("EmailService", "email.db", "spst_email"),
     ("AdminService", "admin.db", "spst_admin"),
     ("LogService", "logs.db", "spst_logs"),
+    ("AnalyticsService", "analytics.db", "spst_analytics"),
     ("AuthService", "auth.db", "spst_auth"),
     ("MessagingService", "messaging.db", "spst_messaging"),
     ("RoleService", "roles.db", "spst_roles"),

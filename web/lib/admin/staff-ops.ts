@@ -441,3 +441,10 @@ export function purgeEmails(keepDays: number) {
     { method: "POST" },
   );
 }
+
+export function purgeAnalytics(keepDays: number) {
+  return adminHttp<PurgeResult>(
+    adminQuery("/api/analytics/purge", { keepDays: clampKeepDays(keepDays) }),
+    { method: "POST" },
+  );
+}

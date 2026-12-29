@@ -15,6 +15,7 @@ internal static class ServiceTargets
         ("EmailService", "Services:EmailService", "http://127.0.0.1:5212"),
         ("RoleService", "Services:RoleService", "http://127.0.0.1:5213"),
         ("LogService", "Services:LogService", "http://127.0.0.1:5214"),
+        ("AnalyticsService", "Services:AnalyticsService", "http://127.0.0.1:5215"),
         ("AdminService", "Services:AdminService", "http://127.0.0.1:5211"),
         ("GatewayService", "Services:GatewayService", "http://127.0.0.1:5200"),
     ];

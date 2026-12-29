@@ -60,6 +60,7 @@ export const SERVICES = {
   emails: origin("EMAIL_URL", "http://127.0.0.1:5212"),
   roles: origin("ROLE_URL", "http://127.0.0.1:5213"),
   logs: origin("LOG_URL", "http://127.0.0.1:5214"),
+  analytics: origin("ANALYTICS_URL", "http://127.0.0.1:5215"),
 } as const;
 
 export type ServiceName = keyof typeof SERVICES;
@@ -82,6 +83,7 @@ export const BACKEND_SERVICES: Array<{
     "emails",
     "roles",
     "logs",
+    "analytics",
   ] as ServiceName[]
 ).map((name) => ({ name, url: SERVICES[name] }));
 

@@ -13,12 +13,13 @@ import type {
 import {
   clampKeepDays,
   fetchLogStats,
+  purgeAnalytics,
   purgeAuditLogs,
   purgeEmails,
   purgeLogs,
 } from "@/lib/admin/staff-ops";
 
-type Target = "logs" | "audit" | "emails";
+type Target = "logs" | "audit" | "emails" | "analytics";
 
 const TARGETS: Array<{
   id: Target;
@@ -43,6 +44,12 @@ const TARGETS: Array<{
     title: "E-maily",
     path: "POST /api/emails/purge",
     run: purgeEmails,
+  },
+  {
+    id: "analytics",
+    title: "Analytika",
+    path: "POST /api/analytics/purge",
+    run: purgeAnalytics,
   },
 ];
 
@@ -94,8 +101,8 @@ export function RetentionToolsPage() {
   return (
     <ToolShell
       title="Retencia dát"
-      eyebrow="Log / Admin / Email · purge"
-      lead="Manuálne zmazanie starých logov, auditu a e-mailov. Služby to robia aj samy podľa Retention:KeepDays."
+      eyebrow="Log / Admin / Email / Analytics · purge"
+      lead="Manuálne zmazanie starých logov, auditu, e-mailov a analytiky. Služby to robia aj samy podľa Retention:KeepDays."
     >
       {error ? <AdminErrorBanner message={error} /> : null}
 
@@ -131,7 +138,7 @@ export function RetentionToolsPage() {
         </div>
       </ToolCard>
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-2">
         {TARGETS.map((target) => (
           <ToolCard key={target.id} title={target.title}>
             <p className="font-mono text-[11px] text-muted-foreground">{target.path}</p>

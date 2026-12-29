@@ -5,9 +5,21 @@ const DEV_SHARED_KEY = "spst-dev-internal-key-change-me";
  * Production uses the Admin IncomingKey; Development falls back to SharedKey.
  */
 export function resolveAdminInternalApiKey(): string | null {
+  return resolveServiceInternalApiKey("AdminService");
+}
+
+/**
+ * Server-only key for Next → AnalyticsService internal ingest.
+ * Production uses the Analytics IncomingKey; Development falls back to SharedKey.
+ */
+export function resolveAnalyticsInternalApiKey(): string | null {
+  return resolveServiceInternalApiKey("AnalyticsService");
+}
+
+function resolveServiceInternalApiKey(service: string): string | null {
   const perService =
-    process.env.InternalApi__IncomingKey_AdminService?.trim() ||
-    process.env.InternalApi__OutboundKeys__AdminService?.trim() ||
+    process.env[`InternalApi__IncomingKey_${service}`]?.trim() ||
+    process.env[`InternalApi__OutboundKeys__${service}`]?.trim() ||
     "";
   if (perService) return perService;
 

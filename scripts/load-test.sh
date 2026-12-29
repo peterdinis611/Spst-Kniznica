@@ -152,4 +152,5 @@ exec k6 run \
   -e "EMAIL_URL=${EMAIL_URL:-http://127.0.0.1:5212}" \
   -e "ROLE_URL=${ROLE_URL:-http://127.0.0.1:5213}" \
   -e "LOG_URL=${LOG_URL:-http://127.0.0.1:5214}" \
+  -e "ANALYTICS_URL=${ANALYTICS_URL:-http://127.0.0.1:5215}" \
   "$SCRIPT"

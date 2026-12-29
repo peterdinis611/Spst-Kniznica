@@ -25,6 +25,7 @@ Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Quickstart: 
                     │        Workers :5209                         Email :5212
                     │        (lifecycle / queue)                   Admin :5211
                     │                                              Logs  :5214
+                    │                                         Analytics  :5215
                     │
               Messaging :5205 · Cache :5206 · Roles :5213
 
@@ -67,6 +68,7 @@ Aplikácie bežia na hoste (`./scripts/start-all.sh`). Compose drží len infra 
 | EmailService | 5212 | SMTP / log-only; HTML šablóny výpožičiek, ops alertov a tiketov |
 | RoleService | 5213 | Lokálne priradenia Reader/Librarian/Admin (union s Entra claims) |
 | LogService | 5214 | Centrálne aplikačné logy (Serilog Warning+ ingest + admin query) |
+| AnalyticsService | 5215 | Webová analytika, použitie katalógu a analýza stavu mikroslužieb |
 
 Shared:
 
@@ -96,7 +98,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 | Concern | Fact |
 |---------|------|
 | SQLite | Default Development; `*.db` per service |
-| PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging`, `spst_roles`, `spst_logs` |
+| PostgreSQL | Production `Database:Provider=PostgreSql`; DBs `spst_book`, `spst_booking`, `spst_author`, `spst_category`, `spst_email`, `spst_admin`, `spst_auth`, `spst_messaging`, `spst_roles`, `spst_logs`, `spst_analytics` |
 | Redis | Cache, rate limits (prod), audit outbox list, Workers queue |
 | Kafka / RabbitMQ | Topic/exchange `spst.library.events`; optional HMAC signing. Fronty: `spst.library.messaging`, `spst.library.book-copy-sync`, `spst.library.book-catalog-sync` + DLQ `*.dlq` cez `spst.library.dlx`. Admin: `GET /api/messaging/queues` · UI `/admin#/tools/messaging` |
 | Integration outbox | Booking `OutboxMessages` + dispatcher → brokers. Staff: `GET /api/bookings/outbox` · UI `/admin#/tools/outbox` |
@@ -146,7 +148,7 @@ Log/Admin/Email mažú staré riadky podľa `Retention:KeepDays`.
 Staff → `GET /api/admin/alerts` (down služby, failed e-maily, error logy, disk) vrátane prehľadu, prahov, hodinového/službového grafu a zoskupených incidentov.  
 AdminService každú minútu (a hneď po Error/Fatal v LogService) porovná fingerprint alertov a pri novom alebo rozvinutom probléme pošle adminovi e-mail `ops-alert` s faktami a incidentmi bez Trace/exception (`Alerts:NotifyEmails`). Pády webu a admin UI hlási `POST /api/ops/client-errors` → `POST /api/internal/admin/client-errors` (interný kľúč).  
 Používateľ môže vytvoriť tiket na `/report-issue` (`POST /api/ops/support-tickets` → `POST /api/internal/admin/tickets`); Admin uloží hlásenie a pošle e-mail `support-ticket` na `Alerts:NotifyEmails`. Staff: `GET/PATCH /api/admin/tickets`. Zápis ide cez EF parametre (žiadne skladané SQL). Polia sa ukladajú ako plain text, HTML entity a značky sa odstránia, cesta musí byť relatívna, e-mail HTML tokeny sa escapujú.  
-Vlastná analytika webu: prehliadač posiela zobrazenia, vyhľadávania a detaily kníh na `POST /api/ops/analytics` → `POST /api/internal/admin/analytics`. Ukladá sa cesta, dopyt a denný hash návštevníka; IP sa neukladá. Admin a `/api` sa nesledujú. Staff: `GET /api/admin/analytics`.  
+Vlastná analytika webu: prehliadač posiela zobrazenia, vyhľadávania a detaily kníh na `POST /api/ops/analytics` → `POST /api/internal/analytics`. Ukladá sa cesta, dopyt a denný hash návštevníka; IP sa neukladá. Admin a `/api` sa nesledujú. Staff: `GET /api/analytics` (prehľad + stav služieb), `GET /api/analytics/web|application|usage|catalog`, `POST /api/analytics/purge`. Spätná kompatibilita: `GET /api/admin/analytics`.  
 Admin UI: `/admin#/tools/alerts`, tikety `/tools/tickets`, analytika `/tools/analytics`, inventúra `/tools/inventory`, reporty `/tools/reports`, pokuty `/tools/fines`, štítky `/tools/labels`, purge `/tools/retention`.
 
 ### Checkout / return

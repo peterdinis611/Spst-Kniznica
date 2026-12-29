@@ -14,6 +14,7 @@ export const BFF_ALLOWED_PREFIXES = [
   "api/emails",
   "api/roles",
   "api/logs",
+  "api/analytics",
   "api/gateway",
   "api/relations",
 ] as const;
@@ -29,6 +30,7 @@ export const BFF_STAFF_ONLY_PREFIXES = [
   "api/messaging",
   "api/roles",
   "api/logs",
+  "api/analytics",
   "api/orders",
   "api/emails",
   "api/gateway",

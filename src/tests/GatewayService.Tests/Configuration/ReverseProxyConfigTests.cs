@@ -70,6 +70,11 @@ public class ReverseProxyConfigTests
 
         config["ReverseProxy:Routes:admin-staff-analytics:AuthorizationPolicy"].Should().Be("Staff");
         config["ReverseProxy:Routes:admin-staff-analytics:Match:Path"].Should().Be("/api/admin/analytics");
+        config["ReverseProxy:Routes:admin-staff-analytics:ClusterId"].Should().Be("analytics");
+        config["ReverseProxy:Routes:analytics-api:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:analytics-api:Match:Path"].Should().Be("/api/analytics/{**catch-all}");
+        config["ReverseProxy:Routes:analytics-api-root:AuthorizationPolicy"].Should().Be("Staff");
+        config["ReverseProxy:Routes:analytics-api-root:Match:Path"].Should().Be("/api/analytics");
     }
 
     [Fact]

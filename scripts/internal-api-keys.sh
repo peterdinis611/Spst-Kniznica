@@ -12,6 +12,7 @@ SPST_INTERNAL_SERVICES=(
   EmailService
   GatewayService
   LogService
+  AnalyticsService
   MessagingService
   RoleService
   WorkersService
@@ -31,6 +32,7 @@ spst_short_to_service() {
     email) echo EmailService ;;
     roles) echo RoleService ;;
     logs) echo LogService ;;
+    analytics) echo AnalyticsService ;;
     gateway) echo GatewayService ;;
     *) echo "" ;;
   esac
@@ -59,7 +61,14 @@ spst_outbound_targets_for() {
       targets+=(BookService)
       ;;
     AdminService)
-      targets+=(EmailService LogService)
+      targets+=(EmailService LogService AnalyticsService)
+      ;;
+    AnalyticsService)
+      targets+=(
+        AuthService BookService CategoryService AuthorService BookingService
+        WorkersService MessagingService CacheService EmailService RoleService
+        LogService AdminService AnalyticsService GatewayService
+      )
       ;;
   esac
   printf '%s\n' "${targets[@]}" | awk 'NF && !seen[$0]++'

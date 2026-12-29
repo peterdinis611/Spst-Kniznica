@@ -563,7 +563,8 @@ start_dotnet "auth"       "AuthService/AuthService.csproj"             "http://1
 start_dotnet "admin"      "AdminService/AdminService.csproj"           "http://127.0.0.1:5211"
 start_dotnet "email"      "EmailService/EmailService.csproj"           "http://127.0.0.1:5212"
 start_dotnet "roles"      "RoleService/RoleService.csproj"             "http://127.0.0.1:5213"
-  start_dotnet "logs"       "LogService/LogService.csproj"               "http://127.0.0.1:5214"
+start_dotnet "logs"       "LogService/LogService.csproj"               "http://127.0.0.1:5214"
+start_dotnet "analytics"  "AnalyticsService/AnalyticsService.csproj"   "http://127.0.0.1:5215"
 start_dotnet "gateway"    "GatewayService/GatewayService.csproj"       "http://127.0.0.1:5200"
 echo
 
@@ -596,6 +597,7 @@ wait_http "admin"     "http://127.0.0.1:5211/health" || true
 wait_http "email"     "http://127.0.0.1:5212/health" || true
 wait_http "roles"     "http://127.0.0.1:5213/health" || true
 wait_http "logs"      "http://127.0.0.1:5214/health" || true
+wait_http "analytics" "http://127.0.0.1:5215/health" || true
 wait_http "gateway"   "http://127.0.0.1:5200/health" 100 1 || FAILED=1
 # Ready = gateway + book + booking probes (stricter than /health liveness).
 wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 40 1 || FAILED=1
@@ -644,6 +646,7 @@ ${STORYBOOK_LINE}
   Email        http://localhost:5212/swagger
   Roles        http://localhost:5213/swagger
   Logs         http://localhost:5214/swagger
+  Analytics    http://localhost:5215/swagger
   Booking      http://localhost:5208/swagger
   Ready        http://localhost:5200/health/ready
 ${DB_LINE}

@@ -1,6 +1,6 @@
-namespace AdminService.Models;
+namespace AnalyticsService.Models;
 
-public sealed class FrontendAnalyticsEvent
+public sealed class AnalyticsEvent
 {
     public Guid Id { get; set; }
     public string Kind { get; set; } = "page_view";

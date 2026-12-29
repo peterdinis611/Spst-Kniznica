@@ -30,6 +30,7 @@ SERVICES = (
     ("email", "EmailService/EmailService.csproj", "http://127.0.0.1:5212"),
     ("roles", "RoleService/RoleService.csproj", "http://127.0.0.1:5213"),
     ("logs", "LogService/LogService.csproj", "http://127.0.0.1:5214"),
+    ("analytics", "AnalyticsService/AnalyticsService.csproj", "http://127.0.0.1:5215"),
 )
 
 

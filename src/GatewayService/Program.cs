@@ -151,6 +151,7 @@ try
             options.SwaggerEndpoint("/email/swagger/v1/swagger.json", "EmailService");
             options.SwaggerEndpoint("/roles/swagger/v1/swagger.json", "RoleService");
             options.SwaggerEndpoint("/logs/swagger/v1/swagger.json", "LogService");
+            options.SwaggerEndpoint("/analytics/swagger/v1/swagger.json", "AnalyticsService");
             options.RoutePrefix = "swagger";
         });
     }

@@ -1,13 +1,14 @@
-using AdminService.Data;
-using AdminService.DTOs;
-using AdminService.Models;
+using AnalyticsService.Data;
+using AnalyticsService.DTOs;
+using AnalyticsService.Models;
 using Microsoft.EntityFrameworkCore;
 using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Errors;
+using SpstKniznica.Common.Text;
 
-namespace AdminService.Services;
+namespace AnalyticsService.Services;
 
-public sealed class FrontendAnalyticsService(AdminDbContext db)
+public sealed class WebAnalyticsService(AnalyticsDbContext db)
 {
     private static readonly HashSet<string> Kinds = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -15,7 +16,7 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
     };
 
     public async Task IngestAsync(
-        FrontendAnalyticsIngestRequest request,
+        AnalyticsIngestRequest request,
         CancellationToken cancellationToken)
     {
         var path = SanitizePath(request.Path);
@@ -27,7 +28,7 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
         var kind = NormalizeKind(request.Kind, path, request.Query, request.BookId);
         var bookId = SanitizeBookId(request.BookId) ?? BookIdFromPath(path);
 
-        db.FrontendAnalyticsEvents.Add(new FrontendAnalyticsEvent
+        db.Events.Add(new AnalyticsEvent
         {
             Id = Guid.NewGuid(),
             Kind = kind,
@@ -44,7 +45,7 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<FrontendAnalyticsSummaryDto> SummarizeAsync(
+    public async Task<AnalyticsSummaryDto> SummarizeAsync(
         int days,
         CancellationToken cancellationToken)
     {
@@ -53,7 +54,7 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
         var rows = await LoadSinceAsync(since, cancellationToken);
         var web = rows.Where(x => x.Source != "admin").ToList();
 
-        return new FrontendAnalyticsSummaryDto
+        return new AnalyticsSummaryDto
         {
             Days = window,
             PageViews = web.Count(x => x.Kind == "page_view" || x.Kind == "book_view" || x.Kind == "search"),
@@ -72,47 +73,76 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
         };
     }
 
+    public async Task<AnalyticsUsageDto> UsageAsync(int days, CancellationToken cancellationToken)
+    {
+        var summary = await SummarizeAsync(days, cancellationToken);
+        var views = Math.Max(summary.PageViews, 1);
+        return new AnalyticsUsageDto
+        {
+            Days = summary.Days,
+            PageViews = summary.PageViews,
+            UniqueVisitors = summary.UniqueVisitors,
+            Searches = summary.Searches,
+            BookViews = summary.BookViews,
+            SearchRate = Math.Round(summary.Searches / (double)views, 3),
+            BookViewRate = Math.Round(summary.BookViews / (double)views, 3),
+            Daily = summary.Daily,
+        };
+    }
+
+    public async Task<AnalyticsCatalogDto> CatalogAsync(int days, CancellationToken cancellationToken)
+    {
+        var summary = await SummarizeAsync(days, cancellationToken);
+        return new AnalyticsCatalogDto
+        {
+            Days = summary.Days,
+            TopBooks = summary.TopBooks,
+            TopQueries = summary.TopQueries,
+            TopPaths = summary.TopPaths,
+        };
+    }
+
     public Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken)
     {
         var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(7, keepDays));
         return OlderThanDelete.ByTimestampAsync(
             db,
-            db.FrontendAnalyticsEvents,
+            db.Events,
             (set, limit) => set.Where(x => x.OccurredAt < limit),
             row => row.OccurredAt,
             cutoff,
             cancellationToken);
     }
 
-    private async Task<List<FrontendAnalyticsEvent>> LoadSinceAsync(
+    private async Task<List<AnalyticsEvent>> LoadSinceAsync(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
         if (db.Database.CanOrderByDateTimeOffset())
         {
-            return await db.FrontendAnalyticsEvents.AsNoTracking()
+            return await db.Events.AsNoTracking()
                 .Where(x => x.OccurredAt >= since)
                 .ToListAsync(cancellationToken);
         }
 
-        var all = await db.FrontendAnalyticsEvents.AsNoTracking().ToListAsync(cancellationToken);
+        var all = await db.Events.AsNoTracking().ToListAsync(cancellationToken);
         return all.Where(x => x.OccurredAt >= since).ToList();
     }
 
-    private static IReadOnlyList<FrontendAnalyticsCountDto> Top(
+    private static IReadOnlyList<AnalyticsCountDto> Top(
         IEnumerable<string?> values,
         int take)
         => values
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .GroupBy(x => x!, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new FrontendAnalyticsCountDto { Key = g.Key, Count = g.Count() })
+            .Select(g => new AnalyticsCountDto { Key = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count)
             .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
             .Take(take)
             .ToList();
 
-    private static IReadOnlyList<FrontendAnalyticsDayDto> Daily(
-        IReadOnlyList<FrontendAnalyticsEvent> rows,
+    private static IReadOnlyList<AnalyticsDayDto> Daily(
+        IReadOnlyList<AnalyticsEvent> rows,
         int days)
     {
         var start = DateTime.UtcNow.Date.AddDays(1 - days);
@@ -120,13 +150,13 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
             .GroupBy(x => x.OccurredAt.UtcDateTime.Date)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var series = new List<FrontendAnalyticsDayDto>(days);
+        var series = new List<AnalyticsDayDto>(days);
         for (var i = 0; i < days; i++)
         {
             var day = start.AddDays(i);
             byDay.TryGetValue(day, out var items);
             items ??= [];
-            series.Add(new FrontendAnalyticsDayDto
+            series.Add(new AnalyticsDayDto
             {
                 Day = day.ToString("yyyy-MM-dd"),
                 PageViews = items.Count,
@@ -189,5 +219,20 @@ public sealed class FrontendAnalyticsService(AdminDbContext db)
     }
 
     public static string? Sanitize(string? value, int max)
-        => AdminClientErrorService.Sanitize(value, max);
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (!HtmlSafety.IsPlainText(trimmed))
+        {
+            trimmed = trimmed
+                .Replace("<", string.Empty, StringComparison.Ordinal)
+                .Replace(">", string.Empty, StringComparison.Ordinal);
+        }
+
+        return trimmed.Length <= max ? trimmed : trimmed[..max];
+    }
 }

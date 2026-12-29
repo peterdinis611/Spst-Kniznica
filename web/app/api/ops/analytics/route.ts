@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveAdminInternalApiKey } from "@/lib/auth/internal-api-key";
+import { resolveAnalyticsInternalApiKey } from "@/lib/auth/internal-api-key";
 import { isSameOriginRequest, isSameSiteFetch } from "@/lib/auth/session";
 import type { FrontendAnalyticsPayload } from "@/lib/ops/frontend-analytics";
 import { sanitizeFrontendAnalyticsPayload } from "@/lib/ops/frontend-analytics";
@@ -25,11 +25,11 @@ function allow(key: string): boolean {
   return true;
 }
 
-function adminServiceBase(): string {
+function analyticsServiceBase(): string {
   return (
-    process.env.Services__AdminService?.trim() ||
-    process.env.ADMIN_SERVICE_URL?.trim() ||
-    "http://127.0.0.1:5211"
+    process.env.Services__AnalyticsService?.trim() ||
+    process.env.ANALYTICS_SERVICE_URL?.trim() ||
+    "http://127.0.0.1:5215"
   ).replace(/\/$/, "");
 }
 
@@ -59,10 +59,10 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status: 204 });
   }
 
-  const internalKey = resolveAdminInternalApiKey();
+  const internalKey = resolveAnalyticsInternalApiKey();
   if (internalKey) {
     try {
-      await fetch(`${adminServiceBase()}/api/internal/admin/analytics`, {
+      await fetch(`${analyticsServiceBase()}/api/internal/analytics`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
         cache: "no-store",
       });
     } catch {
-      // AdminService may be down; browsing continues.
+      // AnalyticsService may be down; browsing continues.
     }
   }
 

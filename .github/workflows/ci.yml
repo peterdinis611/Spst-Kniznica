@@ -58,6 +58,7 @@ jobs:
           InternalApi__IncomingKey_EmailService: ci-email-internal-key-32chars-xx
           InternalApi__IncomingKey_GatewayService: ci-gateway-internal-key-32charsx
           InternalApi__IncomingKey_LogService: ci-log-internal-key-32chars-xxxx
+          InternalApi__IncomingKey_AnalyticsService: ci-analytics-internal-key-32xxxx
           InternalApi__IncomingKey_MessagingService: ci-messaging-internal-key-32cxxx
           InternalApi__IncomingKey_RoleService: ci-role-internal-key-32chars-xxx
           InternalApi__IncomingKey_WorkersService: ci-workers-internal-key-32charsx

@@ -24,6 +24,32 @@ type AnalyticsSummary = {
   daily: DayRow[];
 };
 
+type ServiceHealth = {
+  name: string;
+  url: string;
+  healthy: boolean;
+  degraded: boolean;
+  status: string;
+  latencyMs?: number | null;
+  httpTotal?: number | null;
+  http5xx?: number | null;
+  httpAvgDurationMs?: number | null;
+  workingSetBytes?: number | null;
+  uptimeSeconds?: number | null;
+};
+
+type AnalyticsOverview = {
+  generatedAt: string;
+  days: number;
+  healthyCount: number;
+  degradedCount: number;
+  unhealthyCount: number;
+  httpTotal: number;
+  http5xx: number;
+  services: ServiceHealth[];
+  web: AnalyticsSummary;
+};
+
 const WINDOWS = [7, 14, 30] as const;
 
 function CountList({
@@ -59,10 +85,22 @@ function CountList({
   );
 }
 
+function formatBytes(value?: number | null): string {
+  if (!value || value <= 0) return "—";
+  if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function statusTone(service: ServiceHealth): string {
+  if (service.healthy) return "text-sage";
+  if (service.degraded) return "text-stair-2";
+  return "text-stair-2";
+}
+
 export function AnalyticsToolsPage() {
   const notify = useNotify();
   const [days, setDays] = useState<(typeof WINDOWS)[number]>(14);
-  const [data, setData] = useState<AnalyticsSummary | null>(null);
+  const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,10 +108,10 @@ export function AnalyticsToolsPage() {
     setLoading(true);
     setError(null);
     try {
-      const summary = await adminHttp<AnalyticsSummary>(
-        adminQuery("/api/admin/analytics", { days }),
+      const overview = await adminHttp<AnalyticsOverview>(
+        adminQuery("/api/analytics", { days }),
       );
-      setData(summary);
+      setData(overview);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Analytiku sa nepodarilo načítať";
@@ -88,16 +126,17 @@ export function AnalyticsToolsPage() {
     void load();
   }, [load]);
 
+  const web = data?.web ?? null;
   const maxDay = useMemo(
-    () => Math.max(1, ...(data?.daily.map((item) => item.pageViews) ?? [1])),
-    [data],
+    () => Math.max(1, ...(web?.daily.map((item) => item.pageViews) ?? [1])),
+    [web],
   );
 
   return (
     <ToolShell
-      title="Analytika webu"
-      eyebrow="AdminService · /api/admin/analytics"
-      lead="Vlastné meranie verejného katalógu: zobrazenia, vyhľadávania a detaily kníh. IP adresa sa neukladá, admin a API sa nesledujú."
+      title="Analytika aplikácie"
+      eyebrow="AnalyticsService · /api/analytics"
+      lead="Stav mikroslužieb, HTTP prevádzka a meranie verejného katalógu. IP adresa sa neukladá, admin a API sa nesledujú."
     >
       <div className="flex flex-wrap items-center gap-2">
         {WINDOWS.map((window) => (
@@ -127,15 +166,15 @@ export function AnalyticsToolsPage() {
 
       {loading && !data ? (
         <AdminSkeleton variant="panel" rows={4} />
-      ) : data ? (
+      ) : data && web ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(
               [
-                ["Zobrazenia", data.pageViews],
-                ["Návštevníci", data.uniqueVisitors],
-                ["Vyhľadávania", data.searches],
-                ["Detaily kníh", data.bookViews],
+                ["Zdravé služby", data.healthyCount],
+                ["Degradované", data.degradedCount],
+                ["HTTP požiadavky", data.httpTotal],
+                ["HTTP 5xx", data.http5xx],
               ] as const
             ).map(([label, value]) => (
               <ToolCard key={label} title={label}>
@@ -146,14 +185,59 @@ export function AnalyticsToolsPage() {
             ))}
           </div>
 
-          <ToolCard title={`Priebeh · ${data.days} dní`}>
-            {data.daily.every((item) => item.pageViews === 0) ? (
+          <ToolCard title="Analýza služieb">
+            <ul className="divide-y divide-rule dark:divide-white/10">
+              {data.services.map((service) => (
+                <li
+                  key={service.name}
+                  className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1.4fr)_auto_auto_auto] sm:items-baseline sm:gap-4"
+                >
+                  <span className="min-w-0 truncate text-sm text-ink">
+                    {service.name}
+                    <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                      {service.latencyMs != null ? `${service.latencyMs} ms` : "—"}
+                    </span>
+                  </span>
+                  <span className={`font-mono text-[11px] uppercase ${statusTone(service)}`}>
+                    {service.status}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {service.httpTotal ?? "—"} req
+                    {service.http5xx ? ` · ${service.http5xx} 5xx` : ""}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {formatBytes(service.workingSetBytes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </ToolCard>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                ["Zobrazenia", web.pageViews],
+                ["Návštevníci", web.uniqueVisitors],
+                ["Vyhľadávania", web.searches],
+                ["Detaily kníh", web.bookViews],
+              ] as const
+            ).map(([label, value]) => (
+              <ToolCard key={label} title={label}>
+                <p className="font-display text-3xl tabular-nums tracking-tight text-ink">
+                  {value}
+                </p>
+              </ToolCard>
+            ))}
+          </div>
+
+          <ToolCard title={`Priebeh · ${web.days} dní`}>
+            {web.daily.every((item) => item.pageViews === 0) ? (
               <p className="text-sm text-muted-foreground">
                 V období zatiaľ nie sú žiadne záznamy.
               </p>
             ) : (
               <ul className="space-y-2">
-                {data.daily.map((item) => (
+                {web.daily.map((item) => (
                   <li key={item.day}>
                     <div className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="font-mono text-[11px] text-ink">
@@ -180,25 +264,25 @@ export function AnalyticsToolsPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <ToolCard title="Najčastejšie cesty">
               <CountList
-                rows={data.topPaths}
+                rows={web.topPaths}
                 empty="Zatiaľ žiadne zobrazenia."
               />
             </ToolCard>
             <ToolCard title="Najhľadanejšie výrazy">
               <CountList
-                rows={data.topQueries}
+                rows={web.topQueries}
                 empty="Zatiaľ žiadne vyhľadávania."
               />
             </ToolCard>
             <ToolCard title="Najotváranejšie knihy">
               <CountList
-                rows={data.topBooks}
+                rows={web.topBooks}
                 empty="Zatiaľ žiadne detaily kníh."
               />
             </ToolCard>
             <ToolCard title="Odkiaľ prišli">
               <CountList
-                rows={data.topReferrers}
+                rows={web.topReferrers}
                 empty="Žiadne externé odkazy."
               />
             </ToolCard>

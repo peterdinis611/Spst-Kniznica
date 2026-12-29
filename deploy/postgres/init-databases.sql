@@ -14,3 +14,4 @@ CREATE DATABASE spst_auth;
 CREATE DATABASE spst_messaging;
 CREATE DATABASE spst_roles;
 CREATE DATABASE spst_logs;
+CREATE DATABASE spst_analytics;

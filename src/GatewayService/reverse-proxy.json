@@ -614,12 +614,39 @@
         }
       },
       "admin-staff-analytics": {
-        "ClusterId": "admin",
+        "ClusterId": "analytics",
         "AuthorizationPolicy": "Staff",
         "Order": -1,
         "Match": {
           "Path": "/api/admin/analytics"
         }
+      },
+      "analytics-api": {
+        "ClusterId": "analytics",
+        "AuthorizationPolicy": "Staff",
+        "Order": 1,
+        "Match": {
+          "Path": "/api/analytics/{**catch-all}"
+        }
+      },
+      "analytics-api-root": {
+        "ClusterId": "analytics",
+        "AuthorizationPolicy": "Staff",
+        "Order": 2,
+        "Match": {
+          "Path": "/api/analytics"
+        }
+      },
+      "analytics-swagger": {
+        "ClusterId": "analytics",
+        "Match": {
+          "Path": "/analytics/swagger/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathPattern": "/swagger/{**catch-all}"
+          }
+        ]
       },
       "site-appearance": {
         "ClusterId": "admin",
@@ -820,6 +847,13 @@
         "Destinations": {
           "primary": {
             "Address": "http://localhost:5214/"
+          }
+        }
+      },
+      "analytics": {
+        "Destinations": {
+          "primary": {
+            "Address": "http://localhost:5215/"
           }
         }
       }

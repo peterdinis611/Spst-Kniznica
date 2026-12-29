@@ -90,7 +90,7 @@ Named thresholds (príklady): `books_summaries` p95 `< 400–500 ms`, `desk_dail
 - `backend*` meria služby bez YARP hopu — lepšie izoluje Book/Author/Category latenciu
 - `backend-compare` strieda gateway a priamy hop, aby bolo vidieť cenu YARP
 - `backend-ops` meria date-sort výpožičiek a stránkovanie auditu/logov/e-mailov
-- `probeAllHealth` batchuje `/health` na gateway + všetky mikroslužby (5214 LogService vrátane)
+- `probeAllHealth` batchuje `/health` na gateway + všetky mikroslužby (5214 LogService a 5215 AnalyticsService vrátane)
 
 ## Rate limiting
 

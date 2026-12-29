@@ -27,6 +27,7 @@ INTERNAL_SERVICES = (
     "EmailService",
     "GatewayService",
     "LogService",
+    "AnalyticsService",
     "MessagingService",
     "RoleService",
     "WorkersService",
@@ -43,6 +44,7 @@ PG_DATABASES = (
     "spst_messaging",
     "spst_roles",
     "spst_logs",
+    "spst_analytics",
 )
 
 BACKUP_DIR_RE = re.compile(r"^(sqlite|pg)-\d{8}-\d{6}$")
