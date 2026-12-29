@@ -206,7 +206,7 @@ export function BrowseGenres({ categories, books }: BrowseGenresProps) {
             className={cn(
               "flex snap-x snap-proximity gap-2 overflow-x-auto overscroll-x-contain pb-2",
               "cursor-grab touch-pan-x [scrollbar-width:thin] active:cursor-grabbing",
-              "[&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-rule",
+              "[&::-webkit-scrollbar]:h-1.5",
             )}
             role="tablist"
             aria-label="Žánre"

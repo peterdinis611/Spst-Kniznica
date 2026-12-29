@@ -144,9 +144,13 @@ function shellOverrides(tokens: AdminThemeTokens) {
           color: ink,
         },
         "*::-webkit-scrollbar": { width: 8, height: 8 },
+        "*::-webkit-scrollbar-track": {
+          backgroundColor: paperDeep,
+        },
         "*::-webkit-scrollbar-thumb": {
-          backgroundColor: rule,
-          borderRadius: 0,
+          backgroundImage: `linear-gradient(180deg, ${tokens.accent} 0%, ${tokens.warning} 48%, ${tokens.sage} 100%)`,
+          border: `2px solid ${paperDeep}`,
+          borderRadius: 999,
         },
       },
     },

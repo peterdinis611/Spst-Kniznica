@@ -28,7 +28,7 @@ export const StockStates: Story = {
       <Badge className="rounded-full border-transparent bg-accent text-accent-foreground">
         Dostupné
       </Badge>
-      <Badge className="rounded-full border-stair-1/40 bg-stair-1/15 text-stair-1">
+      <Badge className="rounded-full border-stair-1 bg-[color-mix(in_srgb,var(--stair-1)_38%,var(--paper))] text-ink">
         Málo kusov
       </Badge>
       <Badge className="rounded-full border-rule bg-paper text-muted-foreground">

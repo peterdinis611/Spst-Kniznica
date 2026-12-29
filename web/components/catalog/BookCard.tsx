@@ -34,7 +34,7 @@ export function BookCard({ book }: BookCardProps) {
     book.availableCopies === 0
       ? "border-rule bg-paper text-muted-foreground"
       : ratio <= 0.35
-        ? "border-stair-1/40 bg-stair-1/15 text-stair-1"
+        ? "border-stair-1 bg-[color-mix(in_srgb,var(--stair-1)_38%,var(--paper))] text-ink shadow-[0_1px_2px_rgba(14,26,36,0.16)]"
         : "border-transparent bg-accent text-accent-foreground";
   const stockHint =
     book.availableCopies === 0
