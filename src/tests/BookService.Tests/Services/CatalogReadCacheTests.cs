@@ -139,6 +139,23 @@ public class CatalogReadCacheTests
             return Task.FromResult<T?>(default);
         }
 
+        public async Task<IReadOnlyDictionary<string, T>> GetManyAsync<T>(
+            IReadOnlyCollection<string> keys,
+            CancellationToken cancellationToken = default)
+        {
+            var found = new Dictionary<string, T>(StringComparer.Ordinal);
+            foreach (var key in keys)
+            {
+                var value = await GetAsync<T>(key, cancellationToken);
+                if (value is not null)
+                {
+                    found[key] = value;
+                }
+            }
+
+            return found;
+        }
+
         public Task SetAsync<T>(
             string key,
             T value,
@@ -148,6 +165,17 @@ public class CatalogReadCacheTests
             _items[key] = value!;
             Ttls.Add(ttl);
             return Task.CompletedTask;
+        }
+
+        public async Task SetManyAsync<T>(
+            IReadOnlyDictionary<string, T> values,
+            TimeSpan? ttl = null,
+            CancellationToken cancellationToken = default)
+        {
+            foreach (var pair in values)
+            {
+                await SetAsync(pair.Key, pair.Value, ttl, cancellationToken);
+            }
         }
 
         public Task RemoveAsync(string key, CancellationToken cancellationToken = default)

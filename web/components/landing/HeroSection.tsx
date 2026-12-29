@@ -36,6 +36,7 @@ export function HeroSection({ books }: HeroSectionProps) {
             action="/books"
             method="get"
             aria-label="Hľadať v katalógu"
+            data-tour="hero-search"
             className="flex h-14 items-center gap-3 rounded-full border border-rule/80 bg-paper/80 px-5 shadow-[0_10px_40px_rgba(14,26,36,0.06)] backdrop-blur-xl"
           >
             <button
@@ -59,6 +60,7 @@ export function HeroSection({ books }: HeroSectionProps) {
           <Link
             href="/books"
             prefetch="navigation"
+            data-tour="hero-catalog"
             className="apple-press inline-flex h-12 items-center rounded-full bg-ink px-6 text-[15px] font-semibold tracking-[-0.01em] text-paper"
           >
             Preskúmať katalóg

@@ -137,10 +137,8 @@ public sealed class BookingReportService(
             })
             .ToList();
 
-        foreach (var student in students)
-        {
-            await enricher.EnrichAsync(student.Items.ToList(), cancellationToken);
-        }
+        var openItems = students.SelectMany(student => student.Items).ToList();
+        await enricher.EnrichAsync(openItems, cancellationToken);
 
         return new ClassReportDto
         {

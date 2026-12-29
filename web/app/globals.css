@@ -740,28 +740,77 @@ html.christmas body::-webkit-scrollbar-corner {
 }
 
 /* driver.js — SPST theme (beat `all: unset` + footer-btn defaults) */
+body.spst-tour-running .driver-overlay {
+  animation-fill-mode: forwards;
+}
+
 .driver-popover.spst-driver-theme {
   background: var(--paper) !important;
   color: var(--ink) !important;
   border: 1px solid var(--rule) !important;
   border-radius: 2px !important;
-  box-shadow: 0 28px 64px -36px rgba(14, 26, 36, 0.45) !important;
-  max-width: 22rem !important;
-  padding: 1rem 1.1rem 1rem !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sage) 18%, transparent),
+    0 28px 64px -36px rgba(14, 26, 36, 0.45) !important;
+  max-width: min(24rem, calc(100vw - 1.25rem)) !important;
+  padding: 1.15rem 1.2rem 0.95rem !important;
+}
+
+.driver-popover.spst-driver-theme .spst-tour-rail {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--rule) 80%, transparent);
+}
+
+.driver-popover.spst-driver-theme .spst-tour-rail__fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 0;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--sage), var(--accent-brand));
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.driver-popover.spst-driver-theme .spst-tour-rail__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, white 55%, transparent),
+    transparent
+  );
+  transform: translateX(-120%);
+  animation: spst-tour-shimmer 1.5s ease-in-out infinite;
+}
+
+.driver-popover.spst-driver-theme .spst-tour-kicker {
+  margin: 0.15rem 1.6rem 0.35rem 0 !important;
+  font-family: var(--font-mono-family), ui-monospace, monospace !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  color: var(--sage) !important;
 }
 
 .driver-popover.spst-driver-theme .driver-popover-title {
   font-family: var(--font-display-family), Georgia, serif !important;
-  font-size: 1.25rem !important;
+  font-size: 1.35rem !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em !important;
   color: var(--ink) !important;
+  padding-right: 1.4rem !important;
 }
 
 .driver-popover.spst-driver-theme .driver-popover-description {
-  font-size: 0.875rem !important;
+  font-size: 0.9rem !important;
   line-height: 1.55 !important;
   color: var(--muted-text) !important;
+  margin-top: 0.45rem !important;
 }
 
 .driver-popover.spst-driver-theme .driver-popover-progress-text {
@@ -770,6 +819,95 @@ html.christmas body::-webkit-scrollbar-corner {
   letter-spacing: 0.14em !important;
   text-transform: uppercase !important;
   color: var(--sage) !important;
+}
+
+.driver-popover.spst-driver-theme .spst-tour-hint {
+  margin: 0.7rem 0 0 !important;
+  font-family: var(--font-mono-family), ui-monospace, monospace !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.08em !important;
+  color: color-mix(in srgb, var(--muted-text) 88%, var(--sage)) !important;
+}
+
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter {
+  animation: spst-tour-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .spst-tour-kicker,
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .driver-popover-title,
+.driver-fade
+  .driver-popover.spst-driver-theme.spst-tour-enter
+  .driver-popover-description,
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .driver-popover-footer,
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .spst-tour-hint {
+  animation: spst-tour-rise 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .driver-popover-title {
+  animation-delay: 0.04s;
+}
+
+.driver-fade
+  .driver-popover.spst-driver-theme.spst-tour-enter
+  .driver-popover-description {
+  animation-delay: 0.08s;
+}
+
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .driver-popover-footer {
+  animation-delay: 0.12s;
+}
+
+.driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .spst-tour-hint {
+  animation-delay: 0.16s;
+}
+
+body.spst-tour-running .driver-active-element {
+  outline: 2px solid color-mix(in srgb, var(--sage) 78%, white);
+  outline-offset: 6px;
+  animation: spst-tour-target 1.7s ease-in-out infinite;
+}
+
+@keyframes spst-tour-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spst-tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spst-tour-target {
+  0%,
+  100% {
+    outline-offset: 5px;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    outline-offset: 10px;
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--sage) 55%, transparent));
+  }
+}
+
+@keyframes spst-tour-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 .driver-popover.spst-driver-theme .driver-popover-footer-btn,
@@ -822,11 +960,18 @@ html.christmas body::-webkit-scrollbar-corner {
 
 .driver-popover.spst-driver-theme .driver-popover-close-btn {
   color: var(--muted-text) !important;
+  width: 2rem !important;
+  height: 2rem !important;
+  top: 0.45rem !important;
+  right: 0.35rem !important;
+  border-radius: 999px !important;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
 }
 
 .driver-popover.spst-driver-theme .driver-popover-close-btn:hover,
 .driver-popover.spst-driver-theme .driver-popover-close-btn:focus-visible {
   color: var(--ink) !important;
+  background: color-mix(in srgb, var(--mint) 55%, transparent) !important;
 }
 
 .driver-popover.spst-driver-theme .driver-popover-arrow {
@@ -859,6 +1004,31 @@ html.christmas body::-webkit-scrollbar-corner {
 
 .dark .driver-popover.spst-driver-theme .driver-popover-arrow-side-top {
   border-bottom-color: var(--surface-3) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-fade .driver-popover.spst-driver-theme.spst-tour-enter,
+  .driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .spst-tour-kicker,
+  .driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .driver-popover-title,
+  .driver-fade
+    .driver-popover.spst-driver-theme.spst-tour-enter
+    .driver-popover-description,
+  .driver-fade
+    .driver-popover.spst-driver-theme.spst-tour-enter
+    .driver-popover-footer,
+  .driver-fade .driver-popover.spst-driver-theme.spst-tour-enter .spst-tour-hint,
+  body.spst-tour-running .driver-active-element,
+  .driver-popover.spst-driver-theme .spst-tour-rail__fill::after {
+    animation: none !important;
+  }
+
+  .driver-popover.spst-driver-theme .spst-tour-rail__fill {
+    transition: none;
+  }
+
+  body.spst-tour-running .driver-overlay {
+    opacity: 1 !important;
+  }
 }
 
 @keyframes admin-preload {

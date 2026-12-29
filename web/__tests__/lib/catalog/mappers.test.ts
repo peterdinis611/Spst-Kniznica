@@ -5,6 +5,7 @@ import {
   mapBookDetail,
   mapBookListItem,
   mapCategory,
+  publicCatalogBlurb,
 } from "@/lib/catalog/mappers";
 import type {
   AuthorDto,
@@ -164,6 +165,18 @@ describe("mapAuthor", () => {
       bookCount: 7,
     });
   });
+
+  it("strips import ids from biography blurbs", () => {
+    expect(
+      mapAuthor({
+        id: "a3",
+        name: "Adam A. Baláž",
+        biography: "Autor z importovaného fondu CSV (id 12600).",
+        nationality: "SK",
+        isActive: true,
+      }).bio,
+    ).toBe("Autor z importovaného fondu CSV.");
+  });
 });
 
 describe("mapCategory", () => {
@@ -195,6 +208,24 @@ describe("mapCategory", () => {
         bookCount: 9,
       }).bookCount,
     ).toBe(9);
+  });
+
+  it("strips import ids from category descriptions", () => {
+    expect(
+      mapCategory({
+        id: "c3",
+        name: "Antológia – archeológia",
+        description: "Kategória z importovaného fondu CSV (id 1485).",
+        isActive: true,
+      }).description,
+    ).toBe("Kategória z importovaného fondu CSV.");
+  });
+});
+
+describe("publicCatalogBlurb", () => {
+  it("keeps ordinary text and falls back when empty", () => {
+    expect(publicCatalogBlurb("  Algebra.  ", "Bez popisu.")).toBe("Algebra.");
+    expect(publicCatalogBlurb("   ", "Bez popisu.")).toBe("Bez popisu.");
   });
 });
 

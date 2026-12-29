@@ -95,6 +95,21 @@ public class AuthorRepository(AuthorDbContext db) : IAuthorRepository
         return db.Authors.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Author>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        return await db.Authors.AsNoTracking()
+            .Where(a => distinct.Contains(a.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<Author?> GetTrackedByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         EnsureValidId(id);

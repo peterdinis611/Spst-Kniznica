@@ -29,12 +29,51 @@ public class BookingsController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedResult<BookingDto>>> Get(
         [FromQuery] BookingQueryFilter filter,
+        [FromQuery] List<Guid>? ids,
         CancellationToken cancellationToken)
     {
         var classScoped = await TryApplyClassFilterAsync(filter, cancellationToken);
         if (classScoped is not null)
         {
             return classScoped;
+        }
+
+        if (ids is { Count: > 0 })
+        {
+            var batch = await bookings.GetByIdsAsync(ids, cancellationToken);
+            if (filter.BorrowerEmails is not null)
+            {
+                var allowed = filter.BorrowerEmails
+                    .Select(email => StringNormalize.Email(email))
+                    .ToHashSet(StringComparer.Ordinal);
+                batch = batch
+                    .Where(item => allowed.Contains(StringNormalize.Email(item.BorrowerEmail)))
+                    .ToList();
+            }
+            else if (!User.IsStaff())
+            {
+                var email = User.GetEmail();
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return Unauthorized(new
+                    {
+                        title = "Unauthorized",
+                        detail = "Token neobsahuje email používateľa.",
+                    });
+                }
+
+                batch = batch
+                    .Where(item => StringNormalize.EmailEquals(item.BorrowerEmail, email))
+                    .ToList();
+            }
+
+            return Ok(new PagedResult<BookingDto>
+            {
+                Items = batch,
+                Page = 1,
+                PageSize = batch.Count,
+                TotalCount = batch.Count,
+            });
         }
 
         if (!User.IsStaff() && filter.BorrowerEmails is null)

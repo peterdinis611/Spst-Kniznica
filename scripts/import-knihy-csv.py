@@ -111,7 +111,7 @@ def build_author_records(rows: list[dict[str, str]]) -> list[tuple]:
             (
                 uid("author", raw_id),
                 name,
-                f"Autor z importovaného fondu CSV (id {raw_id}).",
+                "Autor z importovaného fondu CSV.",
                 "SK",
                 None,
                 1,
@@ -138,7 +138,7 @@ def build_category_records(rows: list[dict[str, str]]) -> list[tuple]:
             (
                 uid("category", raw_id),
                 name,
-                f"Kategória z importovaného fondu CSV (id {raw_id}).",
+                "Kategória z importovaného fondu CSV.",
                 color,
                 1,
                 stamp,
@@ -444,7 +444,7 @@ def import_authors(rows: list[dict[str, str]]) -> tuple[int, int]:
             (
                 author_id,
                 name,
-                f"Autor z importovaného fondu CSV (id {raw_id}).",
+                "Autor z importovaného fondu CSV.",
                 "SK",
                 None,
                 1,
@@ -509,7 +509,7 @@ def import_categories(rows: list[dict[str, str]]) -> tuple[int, int]:
             (
                 category_id,
                 name,
-                f"Kategória z importovaného fondu CSV (id {raw_id}).",
+                "Kategória z importovaného fondu CSV.",
                 color,
                 1,
                 stamp,

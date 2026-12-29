@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Linq;
 using BookService.DTOs;
 using BookService.Exceptions;
+using BookService.Interfaces;
 using BookService.Models;
 using BookService.Validators;
 using ClosedXML.Excel;
@@ -75,6 +76,8 @@ public partial class BooksService
         var usedIsbns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var usedInventory = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var usedBarcodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var importValidator = new ImportBookRequestValidator();
+        var pending = new List<(int RowNumber, ImportRow Row, CreateBookRequest Request)>();
 
         for (var i = 0; i < rows.Count; i++)
         {
@@ -84,7 +87,7 @@ public partial class BooksService
             try
             {
                 var request = MapImportRow(row);
-                var validation = await createValidator.ValidateAsync(request, cancellationToken);
+                var validation = await importValidator.ValidateAsync(request, cancellationToken);
                 if (!validation.IsValid)
                 {
                     errors.Add(new BulkImportError
@@ -95,26 +98,52 @@ public partial class BooksService
                     continue;
                 }
 
-                var book = request.ToBook();
-                await ApplyAuthorAsync(book, request.AuthorId, cancellationToken);
-                await ApplyCategoryAsync(book, request.CategoryId, cancellationToken);
+                pending.Add((rowNumber, row, request));
+            }
+            catch (Exception ex) when (ex is AppValidationException or FormatException or ArgumentException or InvalidOperationException)
+            {
+                errors.Add(new BulkImportError { RowNumber = rowNumber, Message = ex.Message });
+            }
+        }
+
+        var authors = await authorLookup.GetByIdsAsync(
+            pending.Select(item => item.Request.AuthorId).Distinct().ToArray(),
+            cancellationToken);
+        var categoryIds = pending
+            .Select(item => item.Request.CategoryId)
+            .Where(id => id is { } value && value != Guid.Empty)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToArray();
+        var categories = await categoryLookup.GetByIdsAsync(categoryIds, cancellationToken);
+        var existingIsbns = await unitOfWork.Books.FindExistingIsbnsAsync(
+            pending.Select(item => item.Request.Isbn).Where(isbn => !string.IsNullOrWhiteSpace(isbn)).Cast<string>().ToArray(),
+            cancellationToken);
+
+        foreach (var item in pending)
+        {
+            try
+            {
+                var book = item.Request.ToBook();
+                ApplyAuthor(book, item.Request.AuthorId, authors);
+                ApplyCategory(book, item.Request.CategoryId, categories);
                 if (book.Isbn is not null)
                 {
-                    if (!usedIsbns.Add(book.Isbn) || await unitOfWork.Books.IsbnExistsAsync(book.Isbn, cancellationToken: cancellationToken))
+                    if (!usedIsbns.Add(book.Isbn) || existingIsbns.Contains(book.Isbn))
                     {
-                        errors.Add(new BulkImportError { RowNumber = rowNumber, Message = $"Duplicate ISBN '{book.Isbn}'." });
+                        errors.Add(new BulkImportError { RowNumber = item.RowNumber, Message = $"Duplicate ISBN '{book.Isbn}'." });
                         continue;
                     }
                 }
 
-                var copyCount = Math.Max(request.TotalCopies, 1);
-                CreateCopies(book, copyCount, row.InventoryNumber, row.Barcode, usedInventory, usedBarcodes);
+                var copyCount = Math.Max(item.Request.TotalCopies, 1);
+                CreateCopies(book, copyCount, item.Row.InventoryNumber, item.Row.Barcode, usedInventory, usedBarcodes);
                 book.RecalculateCopyCounts();
                 imported.Add(book);
             }
             catch (Exception ex) when (ex is AppValidationException or FormatException or ArgumentException or InvalidOperationException or HttpRequestException)
             {
-                errors.Add(new BulkImportError { RowNumber = rowNumber, Message = ex.Message });
+                errors.Add(new BulkImportError { RowNumber = item.RowNumber, Message = ex.Message });
             }
         }
 
@@ -195,6 +224,71 @@ public partial class BooksService
 
         var category = await categoryLookup.GetByIdAsync(categoryId.Value, cancellationToken);
         if (category is null)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["CategoryId"] = [$"Category '{categoryId}' was not found."]
+            });
+        }
+
+        if (!category.IsActive)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["CategoryId"] = [$"Category '{category.Name}' is inactive."]
+            });
+        }
+
+        book.CategoryId = category.Id;
+        book.CategoryName = category.Name;
+    }
+
+    private static void ApplyAuthor(
+        Book book,
+        Guid authorId,
+        IReadOnlyDictionary<Guid, AuthorLookupResult> authors)
+    {
+        if (authorId == Guid.Empty)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["AuthorId"] = ["AuthorId is required."]
+            });
+        }
+
+        if (!authors.TryGetValue(authorId, out var author))
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["AuthorId"] = [$"Author '{authorId}' was not found."]
+            });
+        }
+
+        if (!author.IsActive)
+        {
+            throw new AppValidationException(new Dictionary<string, string[]>
+            {
+                ["AuthorId"] = [$"Author '{author.Name}' is inactive."]
+            });
+        }
+
+        book.AuthorId = author.Id;
+        book.Author = author.Name;
+    }
+
+    private static void ApplyCategory(
+        Book book,
+        Guid? categoryId,
+        IReadOnlyDictionary<Guid, CategoryLookupResult> categories)
+    {
+        if (categoryId is null || categoryId == Guid.Empty)
+        {
+            book.CategoryId = null;
+            book.CategoryName = null;
+            return;
+        }
+
+        if (!categories.TryGetValue(categoryId.Value, out var category))
         {
             throw new AppValidationException(new Dictionary<string, string[]>
             {

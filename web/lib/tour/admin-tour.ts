@@ -1,6 +1,12 @@
 "use client";
 
 import type { DriveStep, Driver } from "driver.js";
+import {
+  prefersReducedMotion,
+  settleTourOverlay,
+  tourPopoverChrome,
+  visibleTourSteps,
+} from "@/lib/tour/tour-chrome";
 
 export const ADMIN_TOUR_SEEN_KEY = "spst-admin-tour-seen";
 
@@ -13,6 +19,7 @@ const CANDIDATE_STEPS: Array<DriveStep & { element: string }> = [
         "Knihy, rezervácie, denný pult, zdravie služieb a ostatné nástroje. Admin vidí aj logy, cache a vzhľad webu.",
       side: "right",
       align: "start",
+      showButtons: ["next", "close"],
     },
   },
   {
@@ -123,17 +130,12 @@ export function hasSeenAdminTour(): boolean {
   }
 }
 
-export function isTourTargetVisible(selector: string): boolean {
-  const el = document.querySelector(selector);
-  if (!(el instanceof HTMLElement)) return false;
-  const rect = el.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
-}
+export { isTourTargetVisible } from "@/lib/tour/tour-chrome";
 
 export function visibleAdminTourSteps(
   steps: Array<DriveStep & { element: string }> = CANDIDATE_STEPS,
 ): Array<DriveStep & { element: string }> {
-  return steps.filter((step) => isTourTargetVisible(step.element));
+  return visibleTourSteps(steps);
 }
 
 let activeTour: Driver | null = null;
@@ -147,13 +149,23 @@ export function destroyAdminTour() {
   }
   activeTour = null;
   document
-    .querySelectorAll(
-      ".driver-overlay, .driver-active-element, .driver-popover",
-    )
+    .querySelectorAll(".driver-overlay, .driver-popover, .driver-layer")
     .forEach((el) => {
       el.remove();
     });
-  document.body.classList.remove("driver-active");
+  document.querySelectorAll(".driver-active-element").forEach((el) => {
+    el.classList.remove(
+      "driver-active-element",
+      "driver-active-element-raised",
+      "driver-no-interaction",
+    );
+  });
+  document.body.classList.remove(
+    "driver-active",
+    "driver-fade",
+    "driver-no-scroll",
+    "spst-tour-running",
+  );
 }
 
 /** Load driver.js only when the tour starts — keeps it out of the admin chunk. */
@@ -170,28 +182,49 @@ export async function startAdminTour() {
     import("driver.js/dist/driver.css"),
   ]);
 
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+  const reduceMotion = prefersReducedMotion();
+  document.body.classList.add("spst-tour-running");
 
   activeTour = driver({
     showProgress: true,
     animate: !reduceMotion,
+    duration: reduceMotion ? 0 : 420,
+    smoothScroll: !reduceMotion,
     allowClose: true,
-    overlayOpacity: 0.55,
-    stagePadding: 8,
-    stageRadius: 2,
+    allowKeyboardControl: true,
+    overlayColor: "#0e1a24",
+    overlayOpacity: 0.62,
+    stagePadding: 10,
+    stageRadius: 4,
     popoverClass: "spst-driver-theme",
+    popoverOffset: 16,
+    disableActiveInteraction: true,
     nextBtnText: "Ďalej",
     prevBtnText: "Späť",
     doneBtnText: "Hotovo",
+    closeBtnLabel: "Zavrieť prehliadku",
     progressText: "{{current}} / {{total}}",
+    skipMissingElement: true,
     steps,
+    onPopoverRender: tourPopoverChrome(steps, {
+      '[data-tour="admin-menu"]': "Menu",
+      '[data-tour="admin-menu-toggle"]': "Menu",
+      '[data-tour="admin-dashboard"]': "Pult",
+      '[data-tour="admin-tools"]': "Pult",
+      '[data-tour="admin-alerts"]': "Pult",
+      '[data-tour="admin-catalog"]': "Fond",
+      '[data-tour="admin-page"]': "Stránka",
+      '[data-tour="admin-services"]': "Služby",
+      '[data-tour="admin-theme"]': "Vzhľad",
+      '[data-tour="admin-tour-trigger"]': "Návrat",
+    }),
     onDestroyed: () => {
       activeTour = null;
+      document.body.classList.remove("spst-tour-running");
       markAdminTourSeen();
     },
   });
 
   activeTour.drive();
+  settleTourOverlay(reduceMotion);
 }

@@ -18,6 +18,19 @@ public class MemoryAppCacheTests
         value.Should().NotBeNull();
         value!.Ok.Should().BeTrue();
 
+        await cache.SetManyAsync(
+            new Dictionary<string, CacheProbe>
+            {
+                ["demo:a"] = new(true),
+                ["demo:b"] = new(false),
+            },
+            TimeSpan.FromSeconds(30));
+        var many = await cache.GetManyAsync<CacheProbe>(["demo:a", "demo:b", "demo:missing"]);
+        many.Should().HaveCount(2);
+        many["demo:a"].Ok.Should().BeTrue();
+        many["demo:b"].Ok.Should().BeFalse();
+        many.Should().NotContainKey("demo:missing");
+
         var entry = await cache.GetEntryAsync("demo:hello");
         entry.Should().NotBeNull();
         entry!.Found.Should().BeTrue();

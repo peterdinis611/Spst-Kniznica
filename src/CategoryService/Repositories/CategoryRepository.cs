@@ -93,6 +93,21 @@ public class CategoryRepository(CategoryDbContext db) : ICategoryRepository
         return db.Categories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Category>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        return await db.Categories.AsNoTracking()
+            .Where(c => distinct.Contains(c.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<Category?> GetTrackedByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         EnsureValidId(id);

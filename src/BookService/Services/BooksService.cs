@@ -115,9 +115,8 @@ public partial class BooksService(
         }
 
         var ordered = new BookCatalogSnapshot?[ids.Count];
-        var missing = new List<Guid>();
-        var missingAt = new List<int>();
-
+        var cacheKeys = new string?[ids.Count];
+        var lookupKeys = new List<string>(ids.Count);
         for (var i = 0; i < ids.Count; i++)
         {
             var id = ids[i];
@@ -126,16 +125,32 @@ public partial class BooksService(
                 continue;
             }
 
-            var cached = await cache.GetAsync<BookCatalogSnapshot>(
-                BookListCacheKey.Summary(id),
-                cancellationToken);
-            if (cached is not null)
+            var key = BookListCacheKey.Summary(id);
+            cacheKeys[i] = key;
+            lookupKeys.Add(key);
+        }
+
+        var cached = lookupKeys.Count == 0
+            ? new Dictionary<string, BookCatalogSnapshot>(StringComparer.Ordinal)
+            : await cache.GetManyAsync<BookCatalogSnapshot>(lookupKeys, cancellationToken);
+
+        var missing = new List<Guid>();
+        var missingAt = new List<int>();
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var key = cacheKeys[i];
+            if (key is null)
             {
-                ordered[i] = cached;
                 continue;
             }
 
-            missing.Add(id);
+            if (cached.TryGetValue(key, out var snapshot))
+            {
+                ordered[i] = snapshot;
+                continue;
+            }
+
+            missing.Add(ids[i]);
             missingAt.Add(i);
         }
 
@@ -150,6 +165,8 @@ public partial class BooksService(
         {
             byId[book.Id] = book;
         }
+
+        var toCache = new Dictionary<string, BookCatalogSnapshot>(StringComparer.Ordinal);
         for (var j = 0; j < missing.Count; j++)
         {
             if (!byId.TryGetValue(missing[j], out var book))
@@ -165,12 +182,13 @@ public partial class BooksService(
                 TotalCopies = book.TotalCopies,
                 AvailableCopies = book.AvailableCopies,
             };
-            await cache.SetAsync(
-                BookListCacheKey.Summary(book.Id),
-                snapshot,
-                BookListCacheKey.Ttl,
-                cancellationToken);
+            toCache[BookListCacheKey.Summary(book.Id)] = snapshot;
             ordered[missingAt[j]] = snapshot;
+        }
+
+        if (toCache.Count > 0)
+        {
+            await cache.SetManyAsync(toCache, BookListCacheKey.Ttl, cancellationToken);
         }
 
         return Materialize(ordered);

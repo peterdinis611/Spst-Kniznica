@@ -9,9 +9,21 @@ public sealed class NullAppCache : IAppCache, ICacheAdmin
     public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
         => Task.FromResult<T?>(default);
 
+    public Task<IReadOnlyDictionary<string, T>> GetManyAsync<T>(
+        IReadOnlyCollection<string> keys,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<string, T>>(
+            new Dictionary<string, T>(StringComparer.Ordinal));
+
     public Task SetAsync<T>(
         string key,
         T value,
+        TimeSpan? ttl = null,
+        CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task SetManyAsync<T>(
+        IReadOnlyDictionary<string, T> values,
         TimeSpan? ttl = null,
         CancellationToken cancellationToken = default)
         => Task.CompletedTask;

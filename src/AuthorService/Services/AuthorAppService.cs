@@ -81,6 +81,48 @@ public class AuthorAppService(
         return CloneWithBookCount(dto, bookCount ?? dto.BookCount);
     }
 
+    public async Task<IReadOnlyList<AuthorDto>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        var keys = distinct.Select(CacheKeys.Author).ToArray();
+        var cached = await cache.GetManyAsync<AuthorDto>(keys, cancellationToken);
+        var missing = distinct.Where(id => !cached.ContainsKey(CacheKeys.Author(id))).ToArray();
+        var loaded = missing.Length == 0
+            ? []
+            : await unitOfWork.Authors.GetByIdsAsync(missing, cancellationToken);
+
+        var toCache = new Dictionary<string, AuthorDto>(StringComparer.Ordinal);
+        var byId = new Dictionary<Guid, AuthorDto>();
+        foreach (var id in distinct)
+        {
+            if (cached.TryGetValue(CacheKeys.Author(id), out var hit))
+            {
+                byId[id] = hit;
+            }
+        }
+
+        foreach (var author in loaded)
+        {
+            var dto = Map(author);
+            byId[author.Id] = dto;
+            toCache[CacheKeys.Author(author.Id)] = dto;
+        }
+
+        if (toCache.Count > 0)
+        {
+            await cache.SetManyAsync(toCache, TimeSpan.FromMinutes(10), cancellationToken);
+        }
+
+        return distinct.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+    }
+
     public async Task<AuthorDto> CreateAsync(
         CreateAuthorRequest request,
         CancellationToken cancellationToken = default)

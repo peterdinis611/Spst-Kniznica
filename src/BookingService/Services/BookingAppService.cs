@@ -62,6 +62,23 @@ public class BookingAppService(
         return dto;
     }
 
+    public async Task<IReadOnlyList<BookingDto>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        var rows = await unitOfWork.Bookings.GetByIdsAsync(distinct, cancellationToken);
+        var byId = rows.ToDictionary(booking => booking.Id, Map);
+        var mapped = distinct.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        await enricher.EnrichAsync(mapped, cancellationToken);
+        return mapped;
+    }
+
     public async Task<BookingDto> CreateAsync(
         CreateBookingRequest request,
         CancellationToken cancellationToken = default)

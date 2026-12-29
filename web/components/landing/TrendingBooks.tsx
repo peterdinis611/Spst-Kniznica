@@ -16,6 +16,7 @@ export function TrendingBooks({ books }: TrendingBooksProps) {
 
   return (
     <section
+      data-tour="trending"
       className="relative z-10 px-5 py-16 sm:px-8 sm:py-20"
       aria-labelledby="trending-books-heading"
     >

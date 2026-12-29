@@ -27,6 +27,7 @@ export function HowToUse() {
   return (
     <section
       id="ako-pouzivat"
+      data-tour="how-to"
       className="relative z-10 px-5 py-16 sm:px-8 sm:py-24"
       aria-labelledby="how-to-use-heading"
     >

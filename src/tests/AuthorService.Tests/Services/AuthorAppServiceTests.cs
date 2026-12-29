@@ -197,6 +197,34 @@ public class AuthorAppServiceTests
     }
 
     [Fact]
+    public async Task GetByIdsAsync_loads_missing_authors_in_one_query()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        _authors.GetByIdsAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var ids = call.ArgAt<IReadOnlyList<Guid>>(0);
+                IReadOnlyList<Author> rows = ids.Select(id => new Author
+                {
+                    Id = id,
+                    Name = id == first ? "Prvý" : "Druhý",
+                    IsActive = true,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                }).ToList();
+                return rows;
+            });
+
+        var items = await _sut.GetByIdsAsync([first, second]);
+
+        items.Select(item => item.Name).Should().Equal("Prvý", "Druhý");
+        await _authors.Received(1).GetByIdsAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
+        await _relationBookCount.DidNotReceive()
+            .GetAuthorBookCountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task UpdateAsync_trims_fields_and_publishes_event()
     {
         var id = Guid.NewGuid();

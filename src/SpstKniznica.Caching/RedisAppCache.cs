@@ -66,6 +66,53 @@ public sealed class RedisAppCache : IAppCache, ICacheAdmin
         }
     }
 
+    public async Task<IReadOnlyDictionary<string, T>> GetManyAsync<T>(
+        IReadOnlyCollection<string> keys,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = keys.Where(key => !string.IsNullOrWhiteSpace(key))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var found = new Dictionary<string, T>(distinct.Length, StringComparer.Ordinal);
+        if (distinct.Length == 0)
+        {
+            return found;
+        }
+
+        var db = _mux.GetDatabase();
+        var redisKeys = distinct.Select(key => (RedisKey)Prefixed(key)).ToArray();
+        var values = await db.StringGetAsync(redisKeys).WaitAsync(cancellationToken);
+        for (var i = 0; i < distinct.Length; i++)
+        {
+            var value = values[i];
+            if (value.IsNullOrEmpty)
+            {
+                Interlocked.Increment(ref _misses);
+                continue;
+            }
+
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<T>((string)value!, JsonOptions);
+                if (parsed is null)
+                {
+                    Interlocked.Increment(ref _misses);
+                    continue;
+                }
+
+                Interlocked.Increment(ref _hits);
+                found[distinct[i]] = parsed;
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Increment(ref _misses);
+                _logger.LogWarning(ex, "Failed to deserialize cache key {Key}", distinct[i]);
+            }
+        }
+
+        return found;
+    }
+
     public async Task SetAsync<T>(
         string key,
         T value,
@@ -76,6 +123,30 @@ public sealed class RedisAppCache : IAppCache, ICacheAdmin
         var payload = JsonSerializer.Serialize(value, JsonOptions);
         var expiry = ttl ?? TimeSpan.FromSeconds(_options.DefaultTtlSeconds);
         await db.StringSetAsync(Prefixed(key), payload, expiry).WaitAsync(cancellationToken);
+    }
+
+    public async Task SetManyAsync<T>(
+        IReadOnlyDictionary<string, T> values,
+        TimeSpan? ttl = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (values.Count == 0)
+        {
+            return;
+        }
+
+        var db = _mux.GetDatabase();
+        var expiry = ttl ?? TimeSpan.FromSeconds(_options.DefaultTtlSeconds);
+        var batch = db.CreateBatch();
+        var tasks = new List<Task>(values.Count);
+        foreach (var pair in values)
+        {
+            var payload = JsonSerializer.Serialize(pair.Value, JsonOptions);
+            tasks.Add(batch.StringSetAsync(Prefixed(pair.Key), payload, expiry));
+        }
+
+        batch.Execute();
+        await Task.WhenAll(tasks).WaitAsync(cancellationToken);
     }
 
     public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)

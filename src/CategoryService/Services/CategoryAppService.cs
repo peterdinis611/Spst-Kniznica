@@ -80,6 +80,48 @@ public class CategoryAppService(
         return CloneWithBookCount(dto, bookCount ?? dto.BookCount);
     }
 
+    public async Task<IReadOnlyList<CategoryDto>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        var keys = distinct.Select(CacheKeys.Category).ToArray();
+        var cached = await cache.GetManyAsync<CategoryDto>(keys, cancellationToken);
+        var missing = distinct.Where(id => !cached.ContainsKey(CacheKeys.Category(id))).ToArray();
+        var loaded = missing.Length == 0
+            ? []
+            : await unitOfWork.Categories.GetByIdsAsync(missing, cancellationToken);
+
+        var toCache = new Dictionary<string, CategoryDto>(StringComparer.Ordinal);
+        var byId = new Dictionary<Guid, CategoryDto>();
+        foreach (var id in distinct)
+        {
+            if (cached.TryGetValue(CacheKeys.Category(id), out var hit))
+            {
+                byId[id] = hit;
+            }
+        }
+
+        foreach (var category in loaded)
+        {
+            var dto = Map(category);
+            byId[category.Id] = dto;
+            toCache[CacheKeys.Category(category.Id)] = dto;
+        }
+
+        if (toCache.Count > 0)
+        {
+            await cache.SetManyAsync(toCache, TimeSpan.FromMinutes(10), cancellationToken);
+        }
+
+        return distinct.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+    }
+
     public async Task<CategoryDto> CreateAsync(
         CreateCategoryRequest request,
         CancellationToken cancellationToken = default)

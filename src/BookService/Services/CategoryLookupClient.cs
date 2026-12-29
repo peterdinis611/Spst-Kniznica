@@ -10,6 +10,8 @@ public sealed class CategoryLookupClient(
     IAppCache cache,
     ILogger<CategoryLookupClient> logger) : ICategoryLookup
 {
+    private const int ChunkSize = 100;
+
     public async Task<CategoryLookupResult?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
         var cacheKey = CacheKeys.Category(categoryId);
@@ -43,6 +45,67 @@ public sealed class CategoryLookupClient(
             logger.LogError(ex, "Failed to resolve category {CategoryId} from CategoryService", categoryId);
             throw;
         }
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, CategoryLookupResult>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = categoryIds.Where(id => id != Guid.Empty).Distinct().ToArray();
+        var result = new Dictionary<Guid, CategoryLookupResult>();
+        if (distinct.Length == 0)
+        {
+            return result;
+        }
+
+        var keys = distinct.Select(CacheKeys.Category).ToArray();
+        var cached = await cache.GetManyAsync<CategoryCacheDto>(keys, cancellationToken);
+        var missing = new List<Guid>();
+        foreach (var id in distinct)
+        {
+            if (cached.TryGetValue(CacheKeys.Category(id), out var dto))
+            {
+                result[id] = new CategoryLookupResult(dto.Id, dto.Name, dto.IsActive);
+                continue;
+            }
+
+            missing.Add(id);
+        }
+
+        for (var offset = 0; offset < missing.Count; offset += ChunkSize)
+        {
+            var chunk = missing.Skip(offset).Take(ChunkSize).ToArray();
+            try
+            {
+                var query = string.Join("&", chunk.Select(id => $"ids={id:D}"));
+                using var response = await httpClient.GetAsync($"api/categories?{query}", cancellationToken);
+                response.EnsureSuccessStatusCode();
+                var page = await response.Content.ReadFromJsonAsync<CategoryPageDto>(cancellationToken);
+                var toCache = new Dictionary<string, CategoryCacheDto>(StringComparer.Ordinal);
+                foreach (var dto in page?.Items ?? [])
+                {
+                    result[dto.Id] = new CategoryLookupResult(dto.Id, dto.Name, dto.IsActive);
+                    toCache[CacheKeys.Category(dto.Id)] = dto;
+                }
+
+                if (toCache.Count > 0)
+                {
+                    await cache.SetManyAsync(toCache, TimeSpan.FromMinutes(10), cancellationToken);
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                logger.LogError(ex, "Failed to resolve {Count} categories from CategoryService", chunk.Length);
+                throw;
+            }
+        }
+
+        return result;
+    }
+
+    private sealed class CategoryPageDto
+    {
+        public List<CategoryCacheDto> Items { get; set; } = [];
     }
 
     private sealed class CategoryCacheDto

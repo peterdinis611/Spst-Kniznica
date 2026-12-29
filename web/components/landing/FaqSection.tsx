@@ -7,6 +7,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
+      data-tour="faq"
       className="relative z-10 px-5 py-16 sm:px-8 sm:py-24"
       aria-labelledby="faq-heading"
     >

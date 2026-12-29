@@ -6,9 +6,18 @@ public interface IAppCache
 
     Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<string, T>> GetManyAsync<T>(
+        IReadOnlyCollection<string> keys,
+        CancellationToken cancellationToken = default);
+
     Task SetAsync<T>(
         string key,
         T value,
+        TimeSpan? ttl = null,
+        CancellationToken cancellationToken = default);
+
+    Task SetManyAsync<T>(
+        IReadOnlyDictionary<string, T> values,
         TimeSpan? ttl = null,
         CancellationToken cancellationToken = default);
 

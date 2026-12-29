@@ -17,6 +17,20 @@ const COVER_PALETTES = [
   { accent: "#7A4E2D", secondary: "#F5EADF", motif: "abstract" as const },
 ] as const;
 
+const CATALOG_INTERNAL_ID = /\s*\(\s*id\s*[:#]?\s*\d+\s*\)/gi;
+
+/** Drop import/internal ids from catalog blurbs shown in listings. */
+export function publicCatalogBlurb(
+  value: string | null | undefined,
+  fallback: string,
+): string {
+  const cleaned = (value ?? "")
+    .replace(CATALOG_INTERNAL_ID, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned || fallback;
+}
+
 function paletteFor(seed: string, index = 0) {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
@@ -210,7 +224,9 @@ export function mapBookDetail(book: BookDetail, index = 0): CatalogBook {
   const copies = book.copies ?? [];
   return {
     ...mapBookListItem(book, index),
-    description: book.description,
+    description: book.description
+      ? publicCatalogBlurb(book.description, "")
+      : book.description,
     pageCount: book.pageCount,
     formatLabel: formatLabelFrom(book),
     copySummary: mapCopySummary(book.copySummary, copies),
@@ -223,7 +239,7 @@ export function mapAuthor(author: AuthorDto, index = 0): CatalogAuthor {
   return {
     id: author.id,
     name: author.name,
-    bio: author.biography?.trim() || "Bez biografie.",
+    bio: publicCatalogBlurb(author.biography, "Bez biografie."),
     nationality: author.nationality?.trim() || "—",
     birthYear: author.birthYear,
     profileUrl: author.profileUrl,
@@ -244,7 +260,7 @@ export function mapCategory(
   return {
     id: category.id,
     name: category.name,
-    description: category.description?.trim() || "Bez popisu.",
+    description: publicCatalogBlurb(category.description, "Bez popisu."),
     accent: category.color?.trim() || palette.accent,
     secondary: palette.secondary,
     motif: palette.motif,

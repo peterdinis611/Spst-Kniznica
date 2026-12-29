@@ -54,6 +54,7 @@ try
     builder.Services.AddHostedService<AnalyticsRetentionHostedService>();
     builder.Services.AddSpstAuditLoggingToAdmin(builder.Configuration, sourceService: "AnalyticsService");
     builder.Services.AddSpstCentralLogging(builder.Configuration, sourceService: "AnalyticsService");
+    builder.Services.AddSpstRequestMetrics(builder.Configuration);
 
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AnalyticsDbContext>("database");

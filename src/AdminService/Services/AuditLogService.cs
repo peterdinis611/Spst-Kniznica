@@ -136,6 +136,23 @@ public sealed class AuditLogService(AdminDbContext db, ILogger<AuditLogService> 
         return item is null ? null : Map(item);
     }
 
+    public async Task<IReadOnlyList<AuditLogDto>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.AuditLogs.AsNoTracking()
+            .Where(x => distinct.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(x => x.Id, Map);
+        return distinct.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+    }
+
     public async Task<IReadOnlyList<AuditLogDto>> ListForExportAsync(
         AuditLogQuery query,
         int take,

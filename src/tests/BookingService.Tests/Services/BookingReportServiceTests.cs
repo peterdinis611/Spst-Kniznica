@@ -14,6 +14,7 @@ public class BookingReportServiceTests : IAsyncLifetime
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private BookingDbContext _db = null!;
     private BookingReportService _sut = null!;
+    private IBookCatalogLookup _catalog = null!;
 
     public async Task InitializeAsync()
     {
@@ -24,14 +25,14 @@ public class BookingReportServiceTests : IAsyncLifetime
         _db = new BookingDbContext(options);
         await _db.Database.EnsureCreatedAsync();
 
-        var catalog = Substitute.For<IBookCatalogLookup>();
-        catalog.GetBooksAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+        _catalog = Substitute.For<IBookCatalogLookup>();
+        _catalog.GetBooksAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, BookAvailabilitySnapshot>());
         var roles = Substitute.For<IRoleDirectory>();
         roles.GetEmailsByClassAsync("III.A", Arg.Any<CancellationToken>())
-            .Returns(["eva@spst.sk"]);
+            .Returns(["eva@spst.sk", "jan@spst.sk"]);
 
-        _sut = new BookingReportService(_db, new BookingDtoEnricher(catalog), roles);
+        _sut = new BookingReportService(_db, new BookingDtoEnricher(_catalog), roles);
     }
 
     public async Task DisposeAsync()
@@ -62,6 +63,38 @@ public class BookingReportServiceTests : IAsyncLifetime
         var classroom = await _sut.GetClassHistoryAsync("III.A");
         classroom.Total.Should().Be(2);
         classroom.Items.Should().OnlyContain(i => i.BorrowerEmail == "eva@spst.sk");
+    }
+
+    [Fact]
+    public async Task Class_report_enriches_all_open_items_in_one_catalog_call()
+    {
+        var bookA = Guid.NewGuid();
+        var bookB = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        _db.Bookings.AddRange(
+            Loan(bookA, "eva@spst.sk", BookingStatus.Active, now.AddDays(-2)),
+            Loan(bookB, "jan@spst.sk", BookingStatus.Overdue, now.AddDays(-3)));
+        await _db.SaveChangesAsync();
+
+        _catalog.GetBooksAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var ids = call.ArgAt<IEnumerable<Guid>>(0).Distinct().ToArray();
+                return ids.ToDictionary(
+                    id => id,
+                    id => new BookAvailabilitySnapshot(
+                        1,
+                        1,
+                        id == bookA ? "Fyzika" : "Dejepis",
+                        "Autor"));
+            });
+
+        var report = await _sut.GetClassReportAsync("III.A");
+
+        report.Rows.Should().HaveCount(2);
+        report.Rows.SelectMany(row => row.Items).Select(item => item.BookTitle)
+            .Should().BeEquivalentTo("Fyzika", "Dejepis");
+        await _catalog.Received(1).GetBooksAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     private static Booking Loan(Guid bookId, string email, BookingStatus status, DateTimeOffset reserved) => new()

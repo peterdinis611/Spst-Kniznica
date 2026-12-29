@@ -227,6 +227,21 @@ public class BookingRepository(BookingDbContext db) : IBookingRepository
         return db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Booking>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        return await db.Bookings.AsNoTracking()
+            .Where(b => distinct.Contains(b.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<Booking?> GetTrackedByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         EnsureValidId(id);

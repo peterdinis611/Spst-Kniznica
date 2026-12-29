@@ -29,8 +29,21 @@ public class AuthorsController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<AuthorDto>>> Get(
         [FromQuery] AuthorQueryFilter filter,
+        [FromQuery] List<Guid>? ids,
         CancellationToken cancellationToken)
     {
+        if (ids is { Count: > 0 })
+        {
+            var batch = await authors.GetByIdsAsync(ids, cancellationToken);
+            return Ok(new PagedResult<AuthorDto>
+            {
+                Items = batch,
+                Page = 1,
+                PageSize = batch.Count,
+                TotalCount = batch.Count,
+            });
+        }
+
         logger.LogInformation(
             "Searching authors. Page={Page}, PageSize={PageSize}, Search={Search}, SortBy={SortBy}",
             filter.Page,

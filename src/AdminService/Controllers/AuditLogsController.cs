@@ -20,8 +20,23 @@ public class AuditLogsController(AuditLogService auditLogs, IAuditLogger audit) 
     [ProducesResponseType(typeof(PagedResult<AuditLogDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<AuditLogDto>>> List(
         [FromQuery] AuditLogQuery query,
+        [FromQuery] List<Guid>? ids,
         CancellationToken cancellationToken)
-        => Ok(await auditLogs.SearchAsync(query, cancellationToken));
+    {
+        if (ids is { Count: > 0 })
+        {
+            var batch = await auditLogs.GetByIdsAsync(ids, cancellationToken);
+            return Ok(new PagedResult<AuditLogDto>
+            {
+                Items = batch,
+                Page = 1,
+                PageSize = batch.Count,
+                TotalCount = batch.Count,
+            });
+        }
+
+        return Ok(await auditLogs.SearchAsync(query, cancellationToken));
+    }
 
     [HttpGet("export")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]

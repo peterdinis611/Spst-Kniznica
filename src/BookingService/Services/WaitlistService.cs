@@ -128,13 +128,20 @@ public sealed class WaitlistService(
             .OrderBy(w => w.CreatedAt)
             .ToList();
 
-        var result = new List<WaitlistEntryDto>();
-        foreach (var item in items)
+        if (items.Count == 0)
         {
-            result.Add(await ToDtoAsync(item, cancellationToken));
+            return [];
         }
 
-        return result;
+        var bookIds = items.Select(w => w.BookId).Distinct().ToList();
+        var peers = await db.Waitlist.AsNoTracking()
+            .Where(w => bookIds.Contains(w.BookId))
+            .ToListAsync(cancellationToken);
+        var byBook = peers
+            .GroupBy(w => w.BookId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(w => w.CreatedAt).Select(w => w.Id).ToList());
+
+        return items.Select(w => ToDto(w, byBook)).ToList();
     }
 
     public async Task LeaveAsync(Guid id, string? ownerEmail, bool isStaff, CancellationToken cancellationToken = default)
@@ -181,8 +188,22 @@ public sealed class WaitlistService(
         var peers = await db.Waitlist.AsNoTracking()
             .Where(w => w.BookId == entry.BookId)
             .ToListAsync(cancellationToken);
-        var ordered = peers.OrderBy(w => w.CreatedAt).Select(w => w.Id).ToList();
-        var position = ordered.IndexOf(entry.Id) + 1;
+        var byBook = new Dictionary<Guid, List<Guid>>
+        {
+            [entry.BookId] = peers.OrderBy(w => w.CreatedAt).Select(w => w.Id).ToList(),
+        };
+        return ToDto(entry, byBook);
+    }
+
+    private static WaitlistEntryDto ToDto(
+        WaitlistEntry entry,
+        IReadOnlyDictionary<Guid, List<Guid>> byBook)
+    {
+        var position = 1;
+        if (byBook.TryGetValue(entry.BookId, out var order))
+        {
+            position = order.IndexOf(entry.Id) + 1;
+        }
 
         return new WaitlistEntryDto
         {

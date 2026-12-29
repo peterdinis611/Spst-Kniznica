@@ -81,4 +81,33 @@ public class WaitlistServiceTests : IAsyncLifetime
         (await _db.Waitlist.FindAsync(older.Id)).Should().BeNull();
         (await _db.Waitlist.FindAsync(newer.Id)).Should().NotBeNull();
     }
+
+    [Fact]
+    public async Task ListForBorrowerAsync_computes_positions_from_one_peer_load()
+    {
+        var bookA = Guid.NewGuid();
+        var bookB = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        _db.Waitlist.AddRange(
+            Entry(bookA, "other@spst.sk", now.AddHours(-3)),
+            Entry(bookA, "ema@spst.sk", now.AddHours(-2)),
+            Entry(bookB, "ema@spst.sk", now.AddHours(-1)),
+            Entry(bookB, "later@spst.sk", now));
+        await _db.SaveChangesAsync();
+
+        var items = await _sut.ListForBorrowerAsync("EMA@spst.sk");
+
+        items.Should().HaveCount(2);
+        items.Should().ContainSingle(item => item.BookId == bookA && item.Position == 2);
+        items.Should().ContainSingle(item => item.BookId == bookB && item.Position == 1);
+    }
+
+    private static WaitlistEntry Entry(Guid bookId, string email, DateTimeOffset createdAt) => new()
+    {
+        Id = Guid.NewGuid(),
+        BookId = bookId,
+        BorrowerName = email,
+        BorrowerEmail = email,
+        CreatedAt = createdAt,
+    };
 }

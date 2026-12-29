@@ -18,6 +18,9 @@ public interface IBookRepository
     void Remove(Book book);
     Task AddRangeAsync(IEnumerable<Book> books, CancellationToken cancellationToken = default);
     Task<bool> IsbnExistsAsync(string isbn, Guid? excludeId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlySet<string>> FindExistingIsbnsAsync(
+        IReadOnlyCollection<string> isbns,
+        CancellationToken cancellationToken = default);
     Task<bool> InventoryNumberExistsAsync(string inventoryNumber, CancellationToken cancellationToken = default);
     Task<bool> BarcodeExistsAsync(string barcode, CancellationToken cancellationToken = default);
     Task<BookCopy?> FindCopyByCodeAsync(string code, CancellationToken cancellationToken = default);

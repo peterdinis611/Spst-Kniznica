@@ -20,8 +20,23 @@ public class LogsController(ApplicationLogService logs, IAuditLogger audit) : Co
     [ProducesResponseType(typeof(PagedResult<ApplicationLogDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<ApplicationLogDto>>> List(
         [FromQuery] ApplicationLogQuery query,
+        [FromQuery] List<Guid>? ids,
         CancellationToken cancellationToken)
-        => Ok(await logs.SearchAsync(query, cancellationToken));
+    {
+        if (ids is { Count: > 0 })
+        {
+            var batch = await logs.GetByIdsAsync(ids, cancellationToken);
+            return Ok(new PagedResult<ApplicationLogDto>
+            {
+                Items = batch,
+                Page = 1,
+                PageSize = batch.Count,
+                TotalCount = batch.Count,
+            });
+        }
+
+        return Ok(await logs.SearchAsync(query, cancellationToken));
+    }
 
     [HttpGet("export")]
     [EnableRateLimiting(RateLimitingServiceCollectionExtensions.DataExportPolicy)]

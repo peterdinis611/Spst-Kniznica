@@ -8,6 +8,7 @@ import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthNavCluster } from "@/components/auth/AuthNavCluster";
 import { BrandLogo } from "@/components/brand-logo";
+import { BrandMark } from "@/components/brand-mark";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { AppTourTrigger } from "@/components/onboarding/AppTourTrigger";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -348,6 +349,7 @@ export function SiteHeader() {
               <MenuTriggerButton
                 variant="outline"
                 size="icon"
+                data-tour="mobile-menu"
                 className="apple-press border-rule text-ink"
                 aria-label={open ? "Zavrieť menu" : "Otvoriť menu"}
                 aria-expanded={open}
@@ -372,9 +374,12 @@ export function SiteHeader() {
             <SheetHeader className="relative border-b border-rule px-5 py-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <SheetTitle className="font-display text-2xl tracking-tight text-ink">
-                    SPST Knižnica
-                    <span className="text-accent">.</span>
+                  <SheetTitle className="flex items-center gap-2.5 font-display text-2xl tracking-tight text-ink">
+                    <BrandMark className="size-8" />
+                    <span className="whitespace-nowrap">
+                      SPST Knižnica
+                      <span className="text-accent">.</span>
+                    </span>
                   </SheetTitle>
                   <SheetDescription className="mt-1 text-xs tracking-[0.14em] text-muted-foreground uppercase">
                     Školský fond
@@ -456,7 +461,7 @@ export function SiteHeader() {
                     className="h-11 rounded-none border-ink"
                     onClick={() => {
                       setOpen(false);
-                      void startAppTour();
+                      window.setTimeout(() => void startAppTour(), 240);
                     }}
                   >
                     <Sparkles className="size-3.5 text-sage" aria-hidden />

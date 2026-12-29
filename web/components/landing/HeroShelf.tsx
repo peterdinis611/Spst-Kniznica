@@ -73,6 +73,7 @@ export function HeroShelf({ books }: HeroShelfProps) {
   return (
     <div
       ref={frame}
+      data-tour="hero-shelf"
       className="relative mx-auto h-[22rem] w-full max-w-[26rem] sm:h-[26rem] lg:h-[30rem] lg:max-w-none"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}

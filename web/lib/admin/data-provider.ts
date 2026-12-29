@@ -177,15 +177,29 @@ export const adminDataProvider = {
   getList,
   getOne,
   getMany: async (resource: string, params: GetManyParams) => {
-    const results = await Promise.all(
-      params.ids.map(async (id) => {
-        const item = await adminHttp<RaRecord>(
-          `${resourcePath(resource)}/${id}`,
-        );
-        return asRecord(item);
-      }),
-    );
-    return { data: results };
+    const ids = params.ids.map(String);
+    if (ids.length === 0) {
+      return { data: [] };
+    }
+
+    const found = new Map<string, RaRecord>();
+    const chunkSize = 100;
+    for (let i = 0; i < ids.length; i += chunkSize) {
+      const chunk = ids.slice(i, i + chunkSize);
+      const result = await adminHttp<PagedResult<RaRecord>>(
+        adminQuery(resourcePath(resource), { ids: chunk }),
+      );
+      for (const item of result.items ?? []) {
+        const record = asRecord(item);
+        found.set(String(record.id), record);
+      }
+    }
+
+    return {
+      data: ids
+        .map((id) => found.get(id))
+        .filter((item): item is RaRecord => Boolean(item)),
+    };
   },
   getManyReference: async (
     resource: string,

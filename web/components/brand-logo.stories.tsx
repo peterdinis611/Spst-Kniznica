@@ -28,3 +28,13 @@ export const OnNav: Story = {
     </header>
   ),
 };
+
+export const OnDarkNav: Story = {
+  name: "Na tmavej lište",
+  render: (args) => (
+    <header className="dark flex items-center justify-between bg-paper px-4 py-3 text-ink">
+      <BrandLogo {...args} />
+      <span className="text-sm text-muted-foreground">Katalóg · Autori</span>
+    </header>
+  ),
+};

@@ -154,6 +154,23 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
         return item is null ? null : Map(item);
     }
 
+    public async Task<IReadOnlyList<ApplicationLogDto>> GetByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(100).ToArray();
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.Logs.AsNoTracking()
+            .Where(x => distinct.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(x => x.Id, Map);
+        return distinct.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+    }
+
     public async Task<IReadOnlyList<ApplicationLogDto>> ListForExportAsync(
         ApplicationLogQuery query,
         int take,

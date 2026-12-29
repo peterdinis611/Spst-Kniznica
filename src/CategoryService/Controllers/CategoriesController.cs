@@ -26,8 +26,21 @@ public class CategoriesController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<CategoryDto>>> Get(
         [FromQuery] CategoryQueryFilter filter,
+        [FromQuery] List<Guid>? ids,
         CancellationToken cancellationToken)
     {
+        if (ids is { Count: > 0 })
+        {
+            var batch = await categories.GetByIdsAsync(ids, cancellationToken);
+            return Ok(new PagedResult<CategoryDto>
+            {
+                Items = batch,
+                Page = 1,
+                PageSize = batch.Count,
+                TotalCount = batch.Count,
+            });
+        }
+
         logger.LogInformation(
             "Searching categories. Page={Page}, PageSize={PageSize}, Search={Search}, SortBy={SortBy}",
             filter.Page,

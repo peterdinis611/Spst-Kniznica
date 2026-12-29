@@ -251,6 +251,47 @@ public class BooksServiceTests
             .Where(ex => ex.Errors.ContainsKey("Conflict"));
     }
 
+    [Fact]
+    public async Task ImportCsvAsync_resolves_authors_categories_and_isbns_in_batch()
+    {
+        var authorId = Guid.NewGuid();
+        var categoryId = Guid.NewGuid();
+        _authors.GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, AuthorLookupResult>
+            {
+                [authorId] = new AuthorLookupResult(authorId, "Ján Kováč", IsActive: true),
+            });
+        _categories.GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CategoryLookupResult>
+            {
+                [categoryId] = new CategoryLookupResult(categoryId, "Odborné", IsActive: true),
+            });
+        _books.FindExistingIsbnsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        _books.AddRangeAsync(Arg.Any<IEnumerable<Book>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(2);
+
+        var csv =
+            $"""
+            title,authorId,categoryId,isbn,totalCopies
+            Prvá,{authorId},{categoryId},9780131103627,1
+            Druhá,{authorId},{categoryId},9780132350884,1
+            """;
+        await using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv));
+
+        var result = await _sut.ImportCsvAsync(stream);
+
+        result.ImportedCount.Should().Be(2);
+        result.SkippedCount.Should().Be(0);
+        await _authors.Received(1).GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await _categories.Received(1).GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await _books.Received(1).FindExistingIsbnsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+        await _authors.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _categories.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _books.DidNotReceive().IsbnExistsAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+    }
+
     private static (Book Book, BookCopy Copy) BookWithCopy(BookCopyStatus status)
     {
         var id = Guid.NewGuid();

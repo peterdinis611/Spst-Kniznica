@@ -28,7 +28,7 @@ export function AuthNavCluster() {
         <Button
           size="icon"
           variant="outline"
-          className="size-10 animate-pulse rounded-full border-rule sm:hidden dark:border-white/25"
+          className="size-10 animate-pulse rounded-full border-rule text-ink sm:hidden dark:border-white/25 dark:text-white"
           disabled
           aria-label="Načítavam účet"
         />
@@ -52,7 +52,7 @@ export function AuthNavCluster() {
           <Button
             size="sm"
             variant="outline"
-            className="hidden h-10 rounded-full border-rule px-4 sm:inline-flex dark:border-white/25"
+            className="hidden h-10 rounded-full border-rule px-4 text-ink sm:inline-flex dark:border-white/25 dark:text-white dark:hover:text-white"
             render={<Link href="/admin" prefetch="navigation" />}
           >
             Správa

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { cn } from "@/lib/utils";
 
 type BrandLogoProps = {
@@ -19,12 +20,15 @@ export function BrandLogo({
       data-tour="brand"
       aria-label="SPST Knižnica — domov"
       className={cn(
-        "text-[0.95rem] font-semibold tracking-tight text-ink min-[380px]:text-[1.05rem] sm:text-lg",
+        "inline-flex items-center gap-2 text-[0.95rem] font-semibold tracking-tight text-ink min-[380px]:text-[1.05rem] sm:gap-2.5 sm:text-lg",
         className,
       )}
     >
-      SPST Knižnica
-      {showDot ? <span className="text-accent" aria-hidden>.</span> : null}
+      <BrandMark />
+      <span>
+        SPST Knižnica
+        {showDot ? <span className="text-accent" aria-hidden>.</span> : null}
+      </span>
     </Link>
   );
 }

@@ -12,6 +12,7 @@ export {
   mapBookDetail,
   mapBookListItem,
   mapCategory,
+  publicCatalogBlurb,
   COPY_STATUS_LABEL,
   COPY_STATUS_BY_NAME,
   copyStatusLabel,

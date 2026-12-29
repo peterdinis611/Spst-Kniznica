@@ -78,6 +78,25 @@ describe("adminDataProvider", () => {
     );
   });
 
+  it("loads getMany through one ids query", async () => {
+    mockedHttp.mockResolvedValue({
+      items: [
+        { id: "b", name: "Beta" },
+        { id: "a", name: "Alfa" },
+      ],
+      totalCount: 2,
+    });
+
+    const result = await adminDataProvider.getMany("authors", {
+      ids: ["a", "b"],
+    });
+
+    expect(mockedQuery).toHaveBeenCalledTimes(1);
+    expect(mockedQuery).toHaveBeenCalledWith("/api/authors", { ids: ["a", "b"] });
+    expect(mockedHttp).toHaveBeenCalledTimes(1);
+    expect(result.data.map((item) => item.id)).toEqual(["a", "b"]);
+  });
+
   it("rejects unknown resources", async () => {
     await expect(
       adminDataProvider.getList("widgets", {

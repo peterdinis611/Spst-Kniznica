@@ -222,6 +222,28 @@ public class BookRepository(BookDbContext db) : IBookRepository
         return query.AnyAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlySet<string>> FindExistingIsbnsAsync(
+        IReadOnlyCollection<string> isbns,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = isbns
+            .Select(NormalizeIsbn)
+            .Where(isbn => isbn is not null)
+            .Cast<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (normalized.Length == 0)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        var found = await db.Books.AsNoTracking()
+            .Where(b => b.Isbn != null && normalized.Contains(b.Isbn))
+            .Select(b => b.Isbn!)
+            .ToListAsync(cancellationToken);
+        return found.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
     public Task<bool> InventoryNumberExistsAsync(string inventoryNumber, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(inventoryNumber))
