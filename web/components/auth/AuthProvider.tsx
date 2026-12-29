@@ -7,18 +7,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type {
   AccountInfo,
   IPublicClientApplication,
 } from "@azure/msal-browser";
-import {
-  InteractionRequiredAuthError,
-} from "@azure/msal-browser";
-import { MsalProvider } from "@azure/msal-react";
 import { fetchAuthConfig, fetchAuthMe } from "@/lib/auth/client";
-import { getMsalInstance, resolveApiScope } from "@/lib/auth/config";
+import { resolveApiScope } from "@/lib/auth/config";
+import { hasMsalBrowserState } from "@/lib/auth/msal-need";
 import { formatAuthError } from "@/lib/auth/errors";
 import { resolveUserDisplayName } from "@/lib/auth/display-name";
 import { syncBrowserSession } from "@/lib/auth/session-client";
@@ -49,6 +47,10 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+async function loadMsalRuntime() {
+  return import("@/lib/auth/msal-runtime");
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [config, setConfig] = useState<AuthConfig | null>(null);
@@ -58,13 +60,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const instanceRef = useRef<IPublicClientApplication | null>(null);
+  const configRef = useRef<AuthConfig | null>(null);
 
   const entraEnabled = Boolean(config?.enabled);
 
+  const ensureMsal = useCallback(async (auth: AuthConfig) => {
+    if (instanceRef.current) return instanceRef.current;
+    const runtime = await loadMsalRuntime();
+    const msal = await runtime.getMsalInstance(auth);
+    try {
+      const redirect = await msal.handleRedirectPromise();
+      if (redirect?.account) {
+        msal.setActiveAccount(redirect.account);
+      }
+      if (redirect?.accessToken) {
+        await syncBrowserSession(redirect.accessToken);
+      }
+    } catch (redirectErr) {
+      setError(
+        formatAuthError(
+          redirectErr instanceof Error
+            ? redirectErr.message
+            : String(redirectErr),
+        ),
+      );
+    }
+    if (!msal.getActiveAccount()) {
+      const first = msal.getAllAccounts()[0];
+      if (first) msal.setActiveAccount(first);
+    }
+    instanceRef.current = msal;
+    setInstance(msal);
+    return msal;
+  }, []);
+
   const refreshUser = useCallback(async () => {
     try {
-      if (!config) return;
-      if (!config.enabled) {
+      const auth = configRef.current;
+      if (!auth) return;
+      if (!auth.enabled) {
         if (isDevAuthSignedOut()) {
           setUser(null);
           setAccount(null);
@@ -80,18 +115,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!instance) return;
+      const msal = instanceRef.current;
+      if (!msal) {
+        const me = await fetchAuthMe(null);
+        setUser(me.isAuthenticated ? me : null);
+        setAccount(null);
+        setError(null);
+        if (me.isAuthenticated) {
+          void ensureMsal(auth);
+        }
+        return;
+      }
+
       const active =
-        instance.getActiveAccount() ?? instance.getAllAccounts()[0] ?? null;
+        msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
       setAccount(active);
       if (!active) {
+        const me = await fetchAuthMe(null);
+        if (me.isAuthenticated) {
+          setUser(me);
+          setError(null);
+          return;
+        }
         setUser(null);
         await syncBrowserSession(null);
         return;
       }
 
-      const scope = resolveApiScope(config);
-      const result = await instance.acquireTokenSilent({
+      const scope = resolveApiScope(auth);
+      const result = await msal.acquireTokenSilent({
         account: active,
         scopes: scope ? [scope] : ["User.Read"],
       });
@@ -103,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       setError(null);
     } catch (err) {
-      if (err instanceof InteractionRequiredAuthError) {
+      if (err instanceof Error && err.name === "InteractionRequiredAuthError") {
         setUser(null);
         await syncBrowserSession(null);
         return;
@@ -114,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ),
       );
     }
-  }, [config, instance]);
+  }, [ensureMsal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,33 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const authConfig = await fetchAuthConfig();
         if (cancelled) return;
+        configRef.current = authConfig;
         setConfig(authConfig);
 
-        if (authConfig.enabled) {
-          const msal = await getMsalInstance(authConfig);
-          if (cancelled) return;
-          try {
-            const redirect = await msal.handleRedirectPromise();
-            if (redirect?.account) {
-              msal.setActiveAccount(redirect.account);
-            }
-            if (redirect?.accessToken) {
-              await syncBrowserSession(redirect.accessToken);
-            }
-          } catch (redirectErr) {
-            setError(
-              formatAuthError(
-                redirectErr instanceof Error
-                  ? redirectErr.message
-                  : String(redirectErr),
-              ),
-            );
-          }
-          if (!msal.getActiveAccount()) {
-            const first = msal.getAllAccounts()[0];
-            if (first) msal.setActiveAccount(first);
-          }
-          setInstance(msal);
+        if (authConfig.enabled && hasMsalBrowserState()) {
+          await ensureMsal(authConfig);
         }
       } catch (err) {
         if (!cancelled) {
@@ -167,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ensureMsal]);
 
   useEffect(() => {
     if (!ready || !config) return;
@@ -186,13 +216,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const getAccessToken = useCallback(async () => {
-    if (!config?.enabled || !instance) return null;
+    const auth = configRef.current;
+    if (!auth?.enabled) return null;
+    const msal = instanceRef.current ?? (await ensureMsal(auth));
     const active =
-      instance.getActiveAccount() ?? instance.getAllAccounts()[0] ?? null;
+      msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
     if (!active) return null;
-    const scope = resolveApiScope(config);
+    const scope = resolveApiScope(auth);
     try {
-      const result = await instance.acquireTokenSilent({
+      const result = await msal.acquireTokenSilent({
         account: active,
         scopes: scope ? [scope] : ["User.Read"],
       });
@@ -201,28 +233,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       return null;
     }
-  }, [config, instance]);
+  }, [ensureMsal]);
 
   const login = useCallback(async () => {
     setError(null);
-    if (!config) return;
+    const auth = configRef.current;
+    if (!auth) return;
 
-    if (!config.enabled) {
+    if (!auth.enabled) {
       setDevAuthSignedOut(false);
       await refreshUser();
       return;
     }
 
-    if (!instance) {
-      setError("MSAL ešte nie je pripravené.");
-      return;
-    }
-
-    const scope = resolveApiScope(config);
-    await instance.loginRedirect({
+    const msal = await ensureMsal(auth);
+    const scope = resolveApiScope(auth);
+    await msal.loginRedirect({
       scopes: scope ? [scope] : ["openid", "profile", "User.Read"],
     });
-  }, [config, instance, refreshUser]);
+  }, [ensureMsal, refreshUser]);
 
   const logout = useCallback(async () => {
     queueToastFlash({
@@ -233,7 +262,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     await syncBrowserSession(null);
-    if (!config?.enabled || !instance) {
+    const auth = configRef.current;
+    const msal = instanceRef.current;
+    if (!auth?.enabled || !msal) {
       setDevAuthSignedOut(true);
       setUser(null);
       setAccount(null);
@@ -250,11 +281,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
-    const active = instance.getActiveAccount();
-    await instance.logoutRedirect({
+    const active = msal.getActiveAccount();
+    await msal.logoutRedirect({
       account: active ?? undefined,
     });
-  }, [config, instance]);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -282,14 +313,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshUser,
     ],
   );
-
-  if (instance && entraEnabled) {
-    return (
-      <MsalProvider instance={instance}>
-        <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-      </MsalProvider>
-    );
-  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

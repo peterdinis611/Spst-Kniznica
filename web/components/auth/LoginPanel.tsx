@@ -5,6 +5,7 @@ import Link, { useLinkStatus } from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Library, LogOut, Shield } from "@/components/icons";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   isTurnstileConfigured,
   TurnstileWidget,
@@ -63,6 +64,7 @@ export function LoginPanel() {
   const loginNotice = config?.loginNotice?.trim();
   const turnstileRequired = isTurnstileConfigured();
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const hydrated = useHydrated();
   const onTurnstile = useCallback((token: string | null) => {
     setTurnstileToken(token);
   }, []);
@@ -75,7 +77,7 @@ export function LoginPanel() {
     }
   }, [ready, user?.isAuthenticated, searchParams, router]);
 
-  if (!ready) {
+  if (!hydrated || !ready) {
     return <LoginPanelSkeleton />;
   }
 

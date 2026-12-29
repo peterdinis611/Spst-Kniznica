@@ -45,7 +45,9 @@ export function ServerStatusBanner() {
 
   useEffect(() => {
     mounted.current = true;
-    void check();
+    const startId = window.setTimeout(() => {
+      void check();
+    }, 600);
 
     const id = window.setInterval(() => {
       void check();
@@ -63,6 +65,7 @@ export function ServerStatusBanner() {
 
     return () => {
       mounted.current = false;
+      window.clearTimeout(startId);
       window.clearInterval(id);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);

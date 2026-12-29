@@ -1,5 +1,9 @@
-import type { AccountInfo } from "@azure/msal-browser";
 import { isRecord } from "@/lib/api/problem-details";
+
+export type AuthAccountName = {
+  name?: string | null;
+  idTokenClaims?: Record<string, unknown> | object;
+};
 
 function claimString(
   claims: Record<string, unknown> | undefined,
@@ -12,7 +16,7 @@ function claimString(
 /** Celé meno z API, MSAL účtu alebo given_name + family_name. */
 export function resolveUserDisplayName(
   user: { name?: string | null } | null | undefined,
-  account: AccountInfo | null | undefined,
+  account: AuthAccountName | null | undefined,
 ): string {
   const fromApi = user?.name?.trim() ?? "";
   const fromAccount = account?.name?.trim() ?? "";

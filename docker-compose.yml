@@ -29,9 +29,10 @@ services:
       - ./deploy/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-spst} -d postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 4s
 
   redis:
     image: redis:7.4-alpine
@@ -43,9 +44,10 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     healthcheck:
       test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" ping; else redis-cli ping; fi"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 2s
 
   rabbitmq:
     image: rabbitmq:3.13-management
@@ -59,9 +61,10 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
+      interval: 3s
       timeout: 5s
-      retries: 5
+      retries: 20
+      start_period: 8s
 
   kafka:
     image: apache/kafka:3.9.1
@@ -89,10 +92,10 @@ services:
           "CMD-SHELL",
           "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1",
         ]
-      interval: 15s
-      timeout: 10s
-      retries: 10
-      start_period: 20s
+      interval: 3s
+      timeout: 8s
+      retries: 20
+      start_period: 8s
 
   # Optional: docker compose --profile observability up -d
   # Scrapes host .NET /metrics (see deploy/observability/README.md).

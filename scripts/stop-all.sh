@@ -20,14 +20,43 @@ if [[ -d "$PID_DIR" ]]; then
 fi
 
 # Fallback: kill known ports if something was started outside the script.
-for port in 3000 6006 5200 5203 5204 5205 5206 5207 5208 5209 5210 5211 5212 5213 5214 5215; do
+PORTS=(3000 6006 5200 5203 5204 5205 5206 5207 5208 5209 5210 5211 5212 5213 5214 5215)
+
+port_pids() {
+  local port="$1"
   if command -v lsof >/dev/null 2>&1; then
-    pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
-    if [[ -n "${pids:-}" ]]; then
-      echo "  · freeing :$port"
-      # shellcheck disable=SC2086
-      kill $pids 2>/dev/null || true
+    lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true
+  fi
+}
+
+for port in "${PORTS[@]}"; do
+  pids="$(port_pids "$port")"
+  if [[ -n "${pids:-}" ]]; then
+    echo "  · freeing :$port"
+    # shellcheck disable=SC2086
+    kill $pids 2>/dev/null || true
+  fi
+done
+
+# Wait briefly so the next start does not race leftover listeners.
+for _ in $(seq 1 25); do
+  busy=0
+  for port in "${PORTS[@]}"; do
+    if [[ -n "$(port_pids "$port")" ]]; then
+      busy=1
+      break
     fi
+  done
+  [[ "$busy" -eq 0 ]] && break
+  sleep 0.1
+done
+
+for port in "${PORTS[@]}"; do
+  pids="$(port_pids "$port")"
+  if [[ -n "${pids:-}" ]]; then
+    echo "  · force freeing :$port"
+    # shellcheck disable=SC2086
+    kill -9 $pids 2>/dev/null || true
   fi
 done
 

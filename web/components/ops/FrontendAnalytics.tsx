@@ -35,14 +35,24 @@ export function FrontendAnalytics() {
     });
     if (!payload) return;
 
-    void fetch("/api/ops/analytics", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      keepalive: true,
-    }).catch(() => {
-      lastKey.current = "";
-    });
+    const send = () => {
+      void fetch("/api/ops/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(() => {
+        lastKey.current = "";
+      });
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(send, { timeout: 2500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = window.setTimeout(send, 400);
+    return () => window.clearTimeout(timer);
   }, [pathname, searchParams]);
 
   return null;

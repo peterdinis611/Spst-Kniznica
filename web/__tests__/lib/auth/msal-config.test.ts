@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildMsalConfig, resolveApiScope } from "@/lib/auth/config";
+import { resolveApiScope } from "@/lib/auth/config";
+import { hasMsalRedirectPayload } from "@/lib/auth/msal-need";
+import { buildMsalConfig } from "@/lib/auth/msal-runtime";
 import type { AuthConfig } from "@/lib/auth/types";
 
 const base: AuthConfig = {
@@ -58,5 +60,19 @@ describe("resolveApiScope", () => {
         clientId: "abc",
       }),
     ).toBe("api://abc/access_as_user");
+  });
+});
+
+describe("hasMsalRedirectPayload", () => {
+  it("detects Entra redirect hash", () => {
+    expect(
+      hasMsalRedirectPayload("http://localhost:3000/login#code=abc&state=xyz"),
+    ).toBe(true);
+  });
+
+  it("ignores ordinary catalog URLs", () => {
+    expect(hasMsalRedirectPayload("http://localhost:3000/books?q=time")).toBe(
+      false,
+    );
   });
 });

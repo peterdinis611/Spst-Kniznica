@@ -1,0 +1,23 @@
+{
+  "solution": {
+    "path": "SpstKniznica.sln",
+    "projects": [
+      "AdminService\\AdminService.csproj",
+      "AnalyticsService\\AnalyticsService.csproj",
+      "AuthorService\\AuthorService.csproj",
+      "AuthService\\AuthService.csproj",
+      "BookService\\BookService.csproj",
+      "BookingService\\BookingService.csproj",
+      "CacheService\\CacheService.csproj",
+      "CategoryService\\CategoryService.csproj",
+      "EmailService\\EmailService.csproj",
+      "GatewayService\\GatewayService.csproj",
+      "LogService\\LogService.csproj",
+      "MessagingService\\MessagingService.csproj",
+      "RoleService\\RoleService.csproj",
+      "SpstKniznica.Caching\\SpstKniznica.Caching.csproj",
+      "SpstKniznica.Common\\SpstKniznica.Common.csproj",
+      "WorkersService\\WorkersService.csproj"
+    ]
+  }
+}

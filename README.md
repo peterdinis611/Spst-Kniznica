@@ -62,7 +62,7 @@ Užitočné voľby:
 ```bash
 ./scripts/start-all.sh --detach         # na pozadí
 ./scripts/start-all.sh --skip-docker    # bez Docker Compose
-./scripts/start-all.sh --skip-build     # bez dotnet build
+./scripts/start-all.sh --skip-build     # bez dotnet build (spustí už zbuildené DLL)
 ./scripts/start-all.sh --skip-storybook # bez Storybook
 ./scripts/status.py         # stav procesov
 ```

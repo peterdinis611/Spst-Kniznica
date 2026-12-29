@@ -95,6 +95,15 @@ fi
 
 mkdir -p "$LOG_DIR" "$PID_DIR"
 PIDS=()
+SECONDS=0
+WAIT_DIR="$RUN_DIR/wait"
+WAIT_PIDS=()
+CSV_STAMP="$RUN_DIR/csv-import.stamp"
+
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+export DOTNET_NOLOGO=1
+export DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION=0
 
 # Env: Production preferuje .env.production / SPST_ENV_FILE; inak .env.
 if [[ -n "${SPST_ENV_FILE:-}" && -f "$SPST_ENV_FILE" ]]; then
@@ -133,11 +142,28 @@ rewrite_loopback_brokers
 docker_ready() {
   command -v docker >/dev/null 2>&1 || return 1
   python3 - <<'PY' >/dev/null 2>&1
-import subprocess, sys
+import subprocess
 try:
-    raise SystemExit(subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4).returncode)
+    raise SystemExit(subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2).returncode)
 except Exception:
     raise SystemExit(1)
+PY
+}
+
+port_open() {
+  local port="$1"
+  if command -v nc >/dev/null 2>&1; then
+    nc -z -G 1 127.0.0.1 "$port" >/dev/null 2>&1 && return 0
+  fi
+  python3 - "$port" <<'PY' >/dev/null 2>&1
+import socket, sys
+port = int(sys.argv[1])
+sock = socket.socket()
+sock.settimeout(0.25)
+try:
+    raise SystemExit(0 if sock.connect_ex(("127.0.0.1", port)) == 0 else 1)
+finally:
+    sock.close()
 PY
 }
 
@@ -261,6 +287,13 @@ if [[ "$MODE" == "foreground" ]]; then
   trap cleanup EXIT INT TERM
 fi
 
+service_dll() {
+  local project="$1"
+  local asm
+  asm="$(basename "$project" .csproj)"
+  echo "$SRC/$(dirname "$project")/bin/$DOTNET_CONFIG/net10.0/${asm}.dll"
+}
+
 start_dotnet() {
   local name="$1"
   local project="$2"
@@ -268,9 +301,17 @@ start_dotnet() {
   local logfile="$LOG_DIR/${name}.log"
   local pidfile="$PID_DIR/${name}.pid"
   local project_dir="$SRC/$(dirname "$project")"
+  local dll
+  dll="$(service_dll "$project")"
 
   echo "  · $name  →  $url"
   : >"$logfile"
+
+  if [[ ! -f "$dll" ]]; then
+    echo "Chýba build výstup: $dll" >&2
+    echo "Spusti znova bez --skip-build, alebo najprv dotnet build src/SpstKniznica.runtime.slnf." >&2
+    exit 1
+  fi
 
   if [[ "$MODE" == "detach" ]]; then
     (
@@ -282,7 +323,7 @@ start_dotnet() {
         ASPNETCORE_ENVIRONMENT="$DOTNET_ENV" \
         ASPNETCORE_URLS="$url" \
         DOTNET_ENVIRONMENT="$DOTNET_ENV" \
-        dotnet run --project "$SRC/$project" -c "$DOTNET_CONFIG" --no-build --no-launch-profile \
+        dotnet exec "$dll" \
         >"$logfile" 2>&1 &
       echo $! >"$pidfile"
     )
@@ -295,7 +336,7 @@ start_dotnet() {
       ASPNETCORE_ENVIRONMENT="$DOTNET_ENV" \
       ASPNETCORE_URLS="$url" \
       DOTNET_ENVIRONMENT="$DOTNET_ENV" \
-        dotnet run --project "$SRC/$project" -c "$DOTNET_CONFIG" --no-build --no-launch-profile \
+        dotnet exec "$dll" \
         >"$logfile" 2>&1
     ) &
     echo $! >"$pidfile"
@@ -377,15 +418,15 @@ start_storybook() {
 wait_http() {
   local name="$1"
   local url="$2"
-  local attempts="${3:-60}"
+  local attempts="${3:-80}"
   local required="${4:-0}"
 
   for ((i = 1; i <= attempts; i++)); do
-    if curl -fsS --max-time 8 "$url" >/dev/null 2>&1; then
+    if curl -fsS --max-time 1 "$url" >/dev/null 2>&1; then
       echo "  ✓ $name ready"
       return 0
     fi
-    sleep 0.5
+    sleep 0.2
   done
 
   echo "  ! $name ešte nie je ready (log: $LOG_DIR/${name}.log)"
@@ -393,6 +434,34 @@ wait_http() {
     return 1
   fi
   return 0
+}
+
+wait_http_bg() {
+  local name="$1"
+  mkdir -p "$WAIT_DIR"
+  (
+    if wait_http "$@"; then
+      echo ok >"$WAIT_DIR/$name"
+    else
+      echo fail >"$WAIT_DIR/$name"
+    fi
+  ) &
+  WAIT_PIDS+=("$!")
+}
+
+collect_waits() {
+  local pid name status
+  for pid in "${WAIT_PIDS[@]:-}"; do
+    wait "$pid" 2>/dev/null || true
+  done
+  WAIT_PIDS=()
+  FAILED=0
+  for name in book booking auth gateway web; do
+    status="$(cat "$WAIT_DIR/$name" 2>/dev/null || echo fail)"
+    if [[ "$status" != "ok" ]]; then
+      FAILED=1
+    fi
+  done
 }
 
 echo "==> SPST Knižnica – štart celého projektu ($MODE, env=$DOTNET_ENV)"
@@ -413,10 +482,15 @@ fi
 
 wait_docker_healthy() {
   local service="$1"
-  local attempts="${2:-60}"
+  local attempts="${2:-80}"
+  local port="${3:-}"
   local i status
 
   for ((i = 1; i <= attempts; i++)); do
+    if [[ -n "$port" ]] && port_open "$port"; then
+      echo "  ✓ $service ready"
+      return 0
+    fi
     status="$(
       cd "$ROOT" && docker compose ps --format '{{.Service}} {{.Health}}' 2>/dev/null \
         | awk -v s="$service" '$1 == s { print $2; exit }'
@@ -437,11 +511,24 @@ wait_docker_healthy() {
         return 0
       fi
     fi
-    sleep 1
+    sleep 0.25
   done
 
   echo "  ! $service ešte nie je ready (status=${status:-unknown})"
   return 1
+}
+
+wait_docker_bg() {
+  local service="$1"
+  mkdir -p "$WAIT_DIR"
+  (
+    if wait_docker_healthy "$@"; then
+      echo ok >"$WAIT_DIR/docker-$service"
+    else
+      echo fail >"$WAIT_DIR/docker-$service"
+    fi
+  ) &
+  WAIT_PIDS+=("$!")
 }
 
 if [[ "$SKIP_DOCKER" -eq 0 ]]; then
@@ -467,21 +554,40 @@ if [[ "$SKIP_DOCKER" -eq 0 ]]; then
     if (cd "$ROOT" && docker compose "${COMPOSE_ARGS[@]}"); then
       echo "  · čakám na healthchecky..."
       DOCKER_FAILED=0
+      rm -rf "$WAIT_DIR"
+      mkdir -p "$WAIT_DIR"
       if [[ "${TEST_MODE:-0}" -ne 1 ]]; then
-        wait_docker_healthy "postgres" 40 || DOCKER_FAILED=1
+        wait_docker_bg "postgres" 80 5432
       fi
-      wait_docker_healthy "redis" 40 || DOCKER_FAILED=1
-      wait_docker_healthy "rabbitmq" 60 || DOCKER_FAILED=1
-      wait_docker_healthy "kafka" 90 || DOCKER_FAILED=1
+      wait_docker_bg "redis" 80 6379
+      wait_docker_bg "rabbitmq" 120 5672
+      wait_docker_bg "kafka" 160 9092
       if [[ "${WITH_OBSERVABILITY:-0}" -eq 1 ]]; then
-        wait_docker_healthy "prometheus" 40 || DOCKER_FAILED=1
-        wait_docker_healthy "grafana" 60 || DOCKER_FAILED=1
+        wait_docker_bg "prometheus" 80 9090
+        wait_docker_bg "grafana" 120 3001
       fi
-      if docker exec spst-kafka /opt/kafka/bin/kafka-topics.sh \
-        --bootstrap-server 127.0.0.1:9092 \
-        --create --if-not-exists \
-        --topic "${Kafka__Topic:-spst.library.events}" \
-        --partitions 1 --replication-factor 1 >/dev/null; then
+      for wait_pid in "${WAIT_PIDS[@]:-}"; do
+        wait "$wait_pid" 2>/dev/null || true
+      done
+      WAIT_PIDS=()
+      for docker_name in postgres redis rabbitmq kafka prometheus grafana; do
+        if [[ -f "$WAIT_DIR/docker-$docker_name" ]] && [[ "$(cat "$WAIT_DIR/docker-$docker_name")" != "ok" ]]; then
+          DOCKER_FAILED=1
+        fi
+      done
+      kafka_topic_ok=0
+      for _ in $(seq 1 20); do
+        if docker exec spst-kafka /opt/kafka/bin/kafka-topics.sh \
+          --bootstrap-server 127.0.0.1:9092 \
+          --create --if-not-exists \
+          --topic "${Kafka__Topic:-spst.library.events}" \
+          --partitions 1 --replication-factor 1 >/dev/null 2>&1; then
+          kafka_topic_ok=1
+          break
+        fi
+        sleep 0.25
+      done
+      if [[ "$kafka_topic_ok" -eq 1 ]]; then
         echo "  ✓ Kafka topic ${Kafka__Topic:-spst.library.events}"
       else
         echo "  ! Kafka topic sa nepodarilo vytvoriť"
@@ -509,11 +615,22 @@ else
   echo
 fi
 
+runtime_restore_needed() {
+  local proj
+  for proj in GatewayService BookService AuthService SpstKniznica.Common; do
+    [[ -f "$SRC/$proj/obj/project.assets.json" ]] || return 0
+  done
+  return 1
+}
+
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
-  echo "==> Build .NET solution (-c $DOTNET_CONFIG)"
+  echo "==> Build runtime služieb (-c $DOTNET_CONFIG, bez testov)"
   (
     cd "$SRC"
-    dotnet build SpstKniznica.sln -c "$DOTNET_CONFIG" --nologo -v q
+    if runtime_restore_needed; then
+      dotnet restore SpstKniznica.runtime.slnf --nologo -v q
+    fi
+    dotnet build SpstKniznica.runtime.slnf -c "$DOTNET_CONFIG" --nologo -v q --no-restore
   )
   echo
 else
@@ -538,18 +655,54 @@ sqlite_catalog_dbs_exist() {
     && [[ -f "$SRC/BookService/books.db" ]]
 }
 
+csv_stamp_value() {
+  local csv="$ROOT/data/knihy_50000.csv"
+  if [[ ! -f "$csv" ]]; then
+    return 1
+  fi
+  python3 - "$csv" "$CSV_MAX_COPIES" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+stat = path.stat()
+print(f"{stat.st_size}:{int(stat.st_mtime)}:{sys.argv[2]}")
+PY
+}
+
+csv_already_imported() {
+  local current
+  current="$(csv_stamp_value || true)"
+  [[ -n "$current" ]] \
+    && sqlite_catalog_dbs_exist \
+    && [[ -f "$CSV_STAMP" ]] \
+    && [[ "$(cat "$CSV_STAMP")" == "$current" ]]
+}
+
 run_csv_import() {
   echo "==> Import CSV knižného fondu (knihy_50000.csv)"
   python3 "$ROOT/scripts/import-knihy-csv.py" \
     --csv "$ROOT/data/knihy_50000.csv" \
     --max-copies "$CSV_MAX_COPIES"
+  csv_stamp_value >"$CSV_STAMP" || true
   CSV_IMPORTED=1
   echo
 }
 
-if should_import_csv && ! is_postgres_provider && sqlite_catalog_dbs_exist; then
+if should_import_csv && ! is_postgres_provider && csv_already_imported; then
+  echo "==> CSV fond už je naimportovaný – preskakujem"
+  CSV_IMPORTED=1
+  echo
+elif should_import_csv && ! is_postgres_provider && sqlite_catalog_dbs_exist; then
   run_csv_import
 fi
+
+echo "==> Frontend"
+start_frontend
+if [[ "$SKIP_STORYBOOK" -eq 0 ]]; then
+  start_storybook
+else
+  echo "  · storybook  →  vynechaný (--skip-storybook)"
+fi
+echo
 
 echo "==> .NET služby"
 start_dotnet "author"     "AuthorService/AuthorService.csproj"         "http://127.0.0.1:5207"
@@ -568,44 +721,37 @@ start_dotnet "analytics"  "AnalyticsService/AnalyticsService.csproj"   "http://1
 start_dotnet "gateway"    "GatewayService/GatewayService.csproj"       "http://127.0.0.1:5200"
 echo
 
-echo "==> Frontend"
-start_frontend
-if [[ "$SKIP_STORYBOOK" -eq 0 ]]; then
-  start_storybook
-else
-  echo "  · storybook  →  vynechaný (--skip-storybook)"
-fi
-echo
-
 echo "==> Čakám na health endpointy"
 FAILED=0
-wait_http "author"    "http://127.0.0.1:5207/health" || true
-wait_http "category"  "http://127.0.0.1:5204/health" || true
-wait_http "book"      "http://127.0.0.1:5203/health" 80 1 || FAILED=1
+rm -rf "$WAIT_DIR"
+mkdir -p "$WAIT_DIR"
+wait_http_bg "author"    "http://127.0.0.1:5207/health"
+wait_http_bg "category"  "http://127.0.0.1:5204/health"
+wait_http_bg "book"      "http://127.0.0.1:5203/health" 100 1
+wait_http_bg "booking"   "http://127.0.0.1:5208/health" 100 1
+wait_http_bg "workers"   "http://127.0.0.1:5209/health"
+wait_http_bg "messaging" "http://127.0.0.1:5205/health"
+wait_http_bg "cache"     "http://127.0.0.1:5206/health"
+wait_http_bg "auth"      "http://127.0.0.1:5210/health" 100 1
+wait_http_bg "admin"     "http://127.0.0.1:5211/health"
+wait_http_bg "email"     "http://127.0.0.1:5212/health"
+wait_http_bg "roles"     "http://127.0.0.1:5213/health"
+wait_http_bg "logs"      "http://127.0.0.1:5214/health"
+wait_http_bg "analytics" "http://127.0.0.1:5215/health"
+wait_http_bg "gateway"   "http://127.0.0.1:5200/health" 120 1
+wait_http_bg "web"       "http://127.0.0.1:3000" 120 1
+if [[ "$SKIP_STORYBOOK" -eq 0 ]]; then
+  wait_http_bg "storybook" "http://127.0.0.1:6006" 160
+fi
+collect_waits
 
 if [[ "$CSV_IMPORTED" -eq 0 ]] && [[ "$FAILED" -eq 0 ]] && should_import_csv; then
   if is_postgres_provider || sqlite_catalog_dbs_exist; then
     run_csv_import
   fi
 fi
-wait_http "booking"   "http://127.0.0.1:5208/health" 80 1 || FAILED=1
-wait_http "workers"   "http://127.0.0.1:5209/health" || true
-wait_http "messaging" "http://127.0.0.1:5205/health" || true
-wait_http "cache"     "http://127.0.0.1:5206/health" || true
-wait_http "auth"      "http://127.0.0.1:5210/health" 80 1 || FAILED=1
-wait_http "admin"     "http://127.0.0.1:5211/health" || true
-wait_http "email"     "http://127.0.0.1:5212/health" || true
-wait_http "roles"     "http://127.0.0.1:5213/health" || true
-wait_http "logs"      "http://127.0.0.1:5214/health" || true
-wait_http "analytics" "http://127.0.0.1:5215/health" || true
-wait_http "gateway"   "http://127.0.0.1:5200/health" 100 1 || FAILED=1
 # Ready = gateway + book + booking probes (stricter than /health liveness).
-wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 40 1 || FAILED=1
-wait_http "web"       "http://127.0.0.1:3000" 100 1 || FAILED=1
-if [[ "$SKIP_STORYBOOK" -eq 0 ]]; then
-  # Storybook nie je kritický pre stack — len informatívny wait.
-  wait_http "storybook" "http://127.0.0.1:6006" 120 || true
-fi
+wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 80 1 || FAILED=1
 echo
 
 if [[ "$FAILED" -ne 0 ]]; then
@@ -666,6 +812,7 @@ cat <<EOF
 
   Logy         $LOG_DIR
   Stop         ./scripts/stop-all.sh
+  Štart        ${SECONDS}s
 EOF
 
 if [[ "$MODE" == "foreground" ]]; then

@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { AccountInfo } from "@azure/msal-browser";
-import { resolveUserDisplayName } from "@/lib/auth/display-name";
+import {
+  resolveUserDisplayName,
+  type AuthAccountName,
+} from "@/lib/auth/display-name";
 
 function account(
   name: string | undefined,
   claims: Record<string, unknown>,
-): AccountInfo {
+): AuthAccountName {
   return {
-    homeAccountId: "1",
-    environment: "login.microsoftonline.com",
-    tenantId: "t",
-    username: "u@spst.sk",
-    localAccountId: "1",
     name,
     idTokenClaims: claims,
-  } as AccountInfo;
+  };
 }
 
 describe("resolveUserDisplayName", () => {

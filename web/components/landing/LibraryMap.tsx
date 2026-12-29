@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/lib/site";
 
@@ -21,8 +21,31 @@ export function LibraryMap({
 }: LibraryMapProps) {
   const [data, setData] = useState<Geocode | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
     const params = new URLSearchParams({ q: query });
     (async () => {
@@ -42,7 +65,7 @@ export function LibraryMap({
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [query, visible]);
 
   if (error) {
     return (
@@ -54,19 +77,24 @@ export function LibraryMap({
 
   if (!data) {
     return (
-      <p
-        className="font-mono text-[11px] text-muted-foreground"
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-      >
-        Načítavam mapu…
-      </p>
+      <div ref={rootRef}>
+        <p
+          className="font-mono text-[11px] text-muted-foreground"
+          role="status"
+          aria-live="polite"
+          aria-busy={visible}
+        >
+          {visible ? "Načítavam mapu…" : "Mapa sa načíta pri zobrazení."}
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className={className ? `space-y-2 ${className}` : "space-y-2"}>
+    <div
+      ref={rootRef}
+      className={className ? `space-y-2 ${className}` : "space-y-2"}
+    >
       <p className="text-xs leading-relaxed text-muted-foreground">
         {data.displayName}
       </p>
