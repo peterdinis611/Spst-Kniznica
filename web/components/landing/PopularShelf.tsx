@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, Search } from "@/components/icons";
 import { AccentGradient165 } from "@/components/styled/primitives";

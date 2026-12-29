@@ -317,6 +317,14 @@
           "Methods": [ "POST" ]
         }
       },
+      "bookings-policy": {
+        "ClusterId": "bookings",
+        "Order": -1,
+        "Match": {
+          "Path": "/api/bookings/policy",
+          "Methods": [ "GET" ]
+        }
+      },
       "bookings-api": {
         "ClusterId": "bookings",
         "AuthorizationPolicy": "Authenticated",

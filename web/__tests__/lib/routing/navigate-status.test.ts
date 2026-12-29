@@ -42,6 +42,7 @@ describe("shouldRedirectToStatusPage", () => {
     });
 
     expect(shouldRedirectToStatusPage(401, "/api/auth/me")).toBe(false);
+    expect(shouldRedirectToStatusPage(401, "/api/bookings/policy")).toBe(false);
     expect(shouldRedirectToStatusPage(404, "/api/books")).toBe(false);
     expect(shouldRedirectToStatusPage(500, "/api/books")).toBe(false);
   });
@@ -64,6 +65,9 @@ describe("shouldServerRedirectToStatusPage", () => {
 
     expect(shouldServerRedirectToStatusPage(503, "/health")).toBe(false);
     expect(shouldServerRedirectToStatusPage(401, "/api/auth/session")).toBe(
+      false,
+    );
+    expect(shouldServerRedirectToStatusPage(401, "/api/bookings/policy")).toBe(
       false,
     );
   });

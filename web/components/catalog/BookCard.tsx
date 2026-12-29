@@ -1,3 +1,5 @@
+"use client";
+
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { FlatCover } from "@/components/landing/FlatCover";

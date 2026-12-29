@@ -98,7 +98,11 @@ const tokenSchema = z.object({
 export const getLoanPolicyAction = actionClient
   .inputSchema(tokenSchema)
   .action(async (): Promise<LoanPolicy> => {
-    return runOps(() => apiGet<LoanPolicy>("/api/bookings/policy"));
+    return runOps(() =>
+      apiGet<LoanPolicy>("/api/bookings/policy", undefined, undefined, {
+        skipStatusRedirect: true,
+      }),
+    );
   });
 
 const loanPolicyUpdateSchema = tokenSchema.extend({

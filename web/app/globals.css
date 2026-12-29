@@ -680,102 +680,104 @@ html.christmas body {
   color: var(--ink);
 }
 
-/* Colored scrollbar — Firefox + WebKit */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--accent-brand) var(--paper-deep);
-}
+/* Colored scrollbar — Firefox + WebKit. Layered so utilities can hide or thin it. */
+@layer base {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-brand) var(--paper-deep);
+  }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-html::-webkit-scrollbar-track,
-body::-webkit-scrollbar-track,
-*::-webkit-scrollbar-track {
-  background: var(--paper-deep);
-}
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-track {
+    background: var(--paper-deep);
+  }
 
-html::-webkit-scrollbar-thumb,
-body::-webkit-scrollbar-thumb,
-*::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    var(--accent-brand) 0%,
-    var(--stair-1) 48%,
-    var(--stair-4) 100%
-  );
-  border: 2px solid var(--paper-deep);
-  border-radius: 999px;
-}
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg,
+      var(--accent-brand) 0%,
+      var(--stair-1) 48%,
+      var(--stair-4) 100%
+    );
+    border: 2px solid var(--paper-deep);
+    border-radius: 999px;
+  }
 
-html::-webkit-scrollbar-thumb:hover,
-body::-webkit-scrollbar-thumb:hover,
-*::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(
-    180deg,
-    var(--stair-1) 0%,
-    var(--stair-2) 50%,
-    var(--stair-3) 100%
-  );
-}
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover,
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+      180deg,
+      var(--stair-1) 0%,
+      var(--stair-2) 50%,
+      var(--stair-3) 100%
+    );
+  }
 
-html::-webkit-scrollbar-corner,
-body::-webkit-scrollbar-corner,
-*::-webkit-scrollbar-corner {
-  background: var(--paper-deep);
-}
+  html::-webkit-scrollbar-corner,
+  body::-webkit-scrollbar-corner,
+  *::-webkit-scrollbar-corner {
+    background: var(--paper-deep);
+  }
 
-/* Festive scrollbar — Firefox + WebKit */
-html.christmas {
-  scrollbar-width: thin;
-  scrollbar-color: var(--stair-2) var(--paper-deep);
-}
+  /* Festive scrollbar — Firefox + WebKit */
+  html.christmas {
+    scrollbar-width: thin;
+    scrollbar-color: var(--stair-2) var(--paper-deep);
+  }
 
-html.christmas::-webkit-scrollbar,
-html.christmas body::-webkit-scrollbar,
-html.christmas *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+  html.christmas::-webkit-scrollbar,
+  html.christmas body::-webkit-scrollbar,
+  html.christmas *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-html.christmas::-webkit-scrollbar-track,
-html.christmas body::-webkit-scrollbar-track,
-html.christmas *::-webkit-scrollbar-track {
-  background: var(--paper-deep);
-}
+  html.christmas::-webkit-scrollbar-track,
+  html.christmas body::-webkit-scrollbar-track,
+  html.christmas *::-webkit-scrollbar-track {
+    background: var(--paper-deep);
+  }
 
-html.christmas::-webkit-scrollbar-thumb,
-html.christmas body::-webkit-scrollbar-thumb,
-html.christmas *::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    var(--stair-1) 0%,
-    var(--stair-2) 55%,
-    var(--stair-3) 100%
-  );
-  border: 2px solid var(--paper-deep);
-  border-radius: 0;
-}
+  html.christmas::-webkit-scrollbar-thumb,
+  html.christmas body::-webkit-scrollbar-thumb,
+  html.christmas *::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg,
+      var(--stair-1) 0%,
+      var(--stair-2) 55%,
+      var(--stair-3) 100%
+    );
+    border: 2px solid var(--paper-deep);
+    border-radius: 0;
+  }
 
-html.christmas::-webkit-scrollbar-thumb:hover,
-html.christmas body::-webkit-scrollbar-thumb:hover,
-html.christmas *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(
-    180deg,
-    var(--stair-1) 0%,
-    var(--stair-2) 40%,
-    var(--accent-brand) 100%
-  );
-}
+  html.christmas::-webkit-scrollbar-thumb:hover,
+  html.christmas body::-webkit-scrollbar-thumb:hover,
+  html.christmas *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+      180deg,
+      var(--stair-1) 0%,
+      var(--stair-2) 40%,
+      var(--accent-brand) 100%
+    );
+  }
 
-html.christmas::-webkit-scrollbar-corner,
-html.christmas body::-webkit-scrollbar-corner,
-html.christmas *::-webkit-scrollbar-corner {
-  background: var(--paper-deep);
+  html.christmas::-webkit-scrollbar-corner,
+  html.christmas body::-webkit-scrollbar-corner,
+  html.christmas *::-webkit-scrollbar-corner {
+    background: var(--paper-deep);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

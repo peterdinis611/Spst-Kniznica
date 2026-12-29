@@ -89,4 +89,19 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:site-appearance:Match:Path"].Should().Be("/api/site/appearance");
         config["ReverseProxy:Routes:site-appearance:AuthorizationPolicy"].Should().BeNull();
     }
+
+    [Fact]
+    public void Loan_policy_get_route_is_public()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:bookings-policy:ClusterId"].Should().Be("bookings");
+        config["ReverseProxy:Routes:bookings-policy:Match:Path"].Should().Be("/api/bookings/policy");
+        config["ReverseProxy:Routes:bookings-policy:Match:Methods:0"].Should().Be("GET");
+        config["ReverseProxy:Routes:bookings-policy:AuthorizationPolicy"].Should().BeNull();
+        config["ReverseProxy:Routes:bookings-api:AuthorizationPolicy"].Should().Be("Authenticated");
+    }
 }

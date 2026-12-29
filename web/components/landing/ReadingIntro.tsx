@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Radio, Users } from "@/components/icons";
 import { Button } from "@/components/ui/button";

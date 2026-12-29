@@ -11,7 +11,7 @@ import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AccentFill } from "@/components/styled/primitives";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { buildBooksCatalogHref } from "@/lib/catalog/catalog-url";
 import {
   getCategoryAction,
@@ -147,9 +147,9 @@ async function CategoryDetailContent({
         </div>
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button
+          <ButtonLink
+            href={booksHref}
             className="group h-auto gap-0 overflow-hidden rounded-full border border-ink bg-paper p-0 text-ink hover:bg-paper"
-            render={<Link href={booksHref} />}
           >
             <span className="px-5 py-3 text-sm font-semibold">
               Filtrovať katalóg
@@ -157,14 +157,14 @@ async function CategoryDetailContent({
             <span className="flex items-center self-stretch bg-ink px-3 text-paper transition group-hover:bg-accent group-hover:text-accent-foreground">
               <ArrowRight className="size-4" aria-hidden />
             </span>
-          </Button>
-          <Button
+          </ButtonLink>
+          <ButtonLink
+            href="/categories"
             variant="outline"
             className="rounded-full border-ink"
-            render={<Link href="/categories" />}
           >
             Všetky kategórie
-          </Button>
+          </ButtonLink>
         </div>
       </div>
 

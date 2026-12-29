@@ -7,6 +7,7 @@ const SKIP_REDIRECT_PREFIXES = [
   "/api/auth/config",
   "/api/auth/me",
   "/api/auth/session",
+  "/api/bookings/policy",
   "/health",
 ];
 

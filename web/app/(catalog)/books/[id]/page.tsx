@@ -14,7 +14,8 @@ import { CategoryMoreBooks } from "@/components/catalog/CategoryMoreBooks";
 import { ReserveSlipLazy } from "@/components/catalog/ReserveSlipLazy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { BadgeLink } from "@/components/ui/badge-link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Separator } from "@/components/ui/separator";
 import { getBookAction } from "@/lib/catalog/actions";
 import { bookJsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
@@ -135,12 +136,12 @@ async function BookDetailContent({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {book.categoryId ? (
-              <Badge
+              <BadgeLink
+                href={`/categories/${book.categoryId}`}
                 className="rounded-none border border-sage/30 bg-mint/50 px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-sage uppercase hover:bg-mint/50 dark:border-sage/35 dark:bg-paper-deep"
-                render={<Link href={`/categories/${book.categoryId}`} />}
               >
                 {book.categoryName ?? "Katalóg"}
-              </Badge>
+              </BadgeLink>
             ) : (
               <Badge className="rounded-none border border-sage/30 bg-mint/50 px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-sage uppercase hover:bg-mint/50 dark:border-sage/35 dark:bg-paper-deep">
                 {book.categoryName ?? "Katalóg"}
@@ -212,9 +213,9 @@ async function BookDetailContent({
           <Separator className="my-8 max-w-xl" />
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Button
+            <ButtonLink
+              href="/books"
               className="group h-auto gap-0 overflow-hidden rounded-full border border-ink bg-paper p-0 text-ink hover:bg-paper"
-              render={<Link href="/books" />}
             >
               <span className="px-5 py-3 text-sm font-semibold">
                 Späť do fondu
@@ -222,40 +223,40 @@ async function BookDetailContent({
               <span className="flex items-center self-stretch bg-ink px-3 text-paper transition group-hover:bg-accent group-hover:text-accent-foreground">
                 <ArrowRight className="size-4" aria-hidden />
               </span>
-            </Button>
+            </ButtonLink>
             {book.authorId ? (
-              <Button
+              <ButtonLink
+                href={`/authors/${book.authorId}`}
                 variant="outline"
                 className="rounded-full border-ink"
-                render={<Link href={`/authors/${book.authorId}`} />}
               >
                 Profil autora
-              </Button>
+              </ButtonLink>
             ) : (
-              <Button
+              <ButtonLink
+                href="/authors"
                 variant="outline"
                 className="rounded-full border-ink"
-                render={<Link href="/authors" />}
               >
                 Autori
-              </Button>
+              </ButtonLink>
             )}
             {book.categoryId ? (
-              <Button
+              <ButtonLink
+                href={`/categories/${book.categoryId}`}
                 variant="outline"
                 className="rounded-full border-ink"
-                render={<Link href={`/categories/${book.categoryId}`} />}
               >
                 Kategória
-              </Button>
+              </ButtonLink>
             ) : (
-              <Button
+              <ButtonLink
+                href="/categories"
                 variant="outline"
                 className="rounded-full border-ink"
-                render={<Link href="/categories" />}
               >
                 Kategórie
-              </Button>
+              </ButtonLink>
             )}
           </div>
         </div>
