@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COPY_STATUS_LABEL,
+  catalogCopyLabel,
   mapAuthor,
   mapBookDetail,
   mapBookListItem,
@@ -234,5 +235,14 @@ describe("COPY_STATUS_LABEL", () => {
     expect(COPY_STATUS_LABEL[0]).toBe("Dostupný");
     expect(COPY_STATUS_LABEL[1]).toBe("Požičaný");
     expect(COPY_STATUS_LABEL[4]).toBe("Údržba");
+  });
+});
+
+describe("catalogCopyLabel", () => {
+  it("keeps staff inventory codes and labels redacted public copies", () => {
+    expect(catalogCopyLabel("INV-33333329-01", 0)).toBe("INV-33333329-01");
+    expect(catalogCopyLabel("", 0)).toBe("Exemplár 1");
+    expect(catalogCopyLabel("   ", 2)).toBe("Exemplár 3");
+    expect(catalogCopyLabel(null, 1)).toBe("Exemplár 2");
   });
 });

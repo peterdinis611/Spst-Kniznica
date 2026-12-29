@@ -76,6 +76,15 @@ export function copyStatusLabel(status: number): string {
   return "Neznámy";
 }
 
+/** Public catalog hides staff inventory codes; keep each copy distinguishable. */
+export function catalogCopyLabel(
+  inventoryNumber: string | null | undefined,
+  index: number,
+): string {
+  const code = inventoryNumber?.trim();
+  return code ? code : `Exemplár ${index + 1}`;
+}
+
 function formatLabelFrom(book: BookDetail | BookListItem): string | null {
   if ("formatLabel" in book && book.formatLabel?.trim()) {
     return book.formatLabel.trim();

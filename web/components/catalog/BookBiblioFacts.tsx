@@ -1,4 +1,4 @@
-import { copyStatusLabel } from "@/lib/catalog/mappers";
+import { catalogCopyLabel, copyStatusLabel } from "@/lib/catalog/mappers";
 import type { CatalogBook } from "@/lib/catalog/mappers";
 
 type BookBiblioFactsProps = {
@@ -100,7 +100,7 @@ export function BookBiblioFacts({ book }: BookBiblioFactsProps) {
             Inventár · {book.copies.length}
           </h2>
           <ul className="mt-3 divide-y divide-rule border border-rule dark:divide-white/10 dark:border-white/10">
-            {book.copies.map((copy) => {
+            {book.copies.map((copy, index) => {
               const statusNum =
                 typeof copy.status === "number"
                   ? copy.status
@@ -115,7 +115,7 @@ export function BookBiblioFacts({ book }: BookBiblioFactsProps) {
                   className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2.5 text-sm"
                 >
                   <span className="font-mono text-xs tracking-wide text-ink">
-                    {copy.inventoryNumber}
+                    {catalogCopyLabel(copy.inventoryNumber, index)}
                   </span>
                   <span className="text-muted-foreground">
                     {statusLabel}

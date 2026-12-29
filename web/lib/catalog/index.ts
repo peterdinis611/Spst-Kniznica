@@ -16,6 +16,7 @@ export {
   COPY_STATUS_LABEL,
   COPY_STATUS_BY_NAME,
   copyStatusLabel,
+  catalogCopyLabel,
   type CopyStatusCode,
 } from "./mappers";
 export {

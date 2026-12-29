@@ -57,3 +57,17 @@ export const InventarAStav: Story = {
     book: bookWithInventory,
   },
 };
+
+export const InventarVerejny: Story = {
+  args: {
+    book: {
+      ...bookWithInventory,
+      copies: bookWithInventory.copies.map((copy) => ({
+        ...copy,
+        inventoryNumber: "",
+        shelfLocation: "N-01",
+        status: 0 as const,
+      })),
+    },
+  },
+};
