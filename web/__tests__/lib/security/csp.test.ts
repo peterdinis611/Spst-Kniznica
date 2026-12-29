@@ -17,7 +17,7 @@ describe("buildAppCsp", () => {
     expect(csp).toContain("script-src-attr 'none'");
     expect(csp).toMatch(/script-src [^;]*'unsafe-inline'/);
     expect(csp).toContain("https://api.example.test");
-    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("object-src blob:");
     expect(csp).toContain("media-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("covers.openlibrary.org");

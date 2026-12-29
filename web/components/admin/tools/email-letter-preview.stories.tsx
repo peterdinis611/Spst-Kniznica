@@ -18,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Obálka s vzorovými tokenmi, prepínač list / telefón a iframe náhľad. Nebezpečné HTML náhľad zablokuje.",
+          "Obálka s vzorovými tokenmi, prepínač list / telefón a object náhľad. Nebezpečné HTML náhľad zablokuje.",
       },
     },
   },

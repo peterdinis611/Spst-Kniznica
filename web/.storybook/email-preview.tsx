@@ -1,8 +1,9 @@
 import { render } from "@react-email/render";
 import type { ReactElement } from "react";
 import { useEffect, useState } from "react";
+import { HtmlObjectPreview } from "@/lib/html-object-preview";
 
-/** Isolated iframe so React Email `<Html>` does not nest inside Storybook. */
+/** Isolated object preview so React Email `<Html>` does not nest inside Storybook. */
 export function EmailPreview({
   cacheKey,
   email,
@@ -43,11 +44,9 @@ export function EmailPreview({
   }
 
   return (
-    <iframe
+    <HtmlObjectPreview
+      html={html}
       title="Náhľad e-mailu"
-      sandbox=""
-      referrerPolicy="no-referrer"
-      srcDoc={html}
       className="h-[58rem] w-full border border-rule bg-[#f3efe6]"
     />
   );

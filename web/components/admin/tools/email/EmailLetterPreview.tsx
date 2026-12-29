@@ -12,6 +12,7 @@ import {
   EMAIL_SAMPLE_TOKENS,
   EMAIL_TOKEN_LABEL,
 } from "@/lib/admin/email-tokens";
+import { HtmlObjectPreview } from "@/lib/html-object-preview";
 
 type PreviewWidth = "list" | "telefon";
 
@@ -107,11 +108,9 @@ export function EmailLetterPreview({
         </div>
         <div className="px-5 py-3 pl-6">
           {srcDoc ? (
-            <iframe
+            <HtmlObjectPreview
+              html={srcDoc}
               title="Náhľad listu"
-              sandbox=""
-              referrerPolicy="no-referrer"
-              srcDoc={srcDoc}
               className="h-72 w-full border-0 bg-paper"
             />
           ) : (

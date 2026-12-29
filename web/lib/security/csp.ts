@@ -8,7 +8,7 @@
  *
  * Enforce therefore keeps:
  *  - script-src-attr 'none'  → blocks onclick/onerror XSS
- *  - object-src / base-uri / frame-ancestors lockdown
+ *  - object-src blob: (email HTML preview) / base-uri / frame-ancestors lockdown
  *  - SRI on bundled scripts (next.config experimental.sri)
  *  - script-src 'unsafe-inline' only for framework/theme inline scripts
  *  - img-src is pinned: CoverUrl is https + allowlisted hosts
@@ -85,7 +85,7 @@ export function buildAppCsp(env: CspEnv): string {
     "worker-src 'self' blob:",
     "media-src 'none'",
     "manifest-src 'self'",
-    "object-src 'none'",
+    "object-src blob:",
     "frame-src 'self' https://login.microsoftonline.com https://www.openstreetmap.org https://challenges.cloudflare.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -113,7 +113,7 @@ export function buildAppCspReportOnly(env: CspEnv): string {
     "worker-src 'self' blob:",
     "media-src 'none'",
     "manifest-src 'self'",
-    "object-src 'none'",
+    "object-src blob:",
     "frame-src 'self' https://login.microsoftonline.com https://www.openstreetmap.org https://challenges.cloudflare.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",

@@ -217,7 +217,7 @@ Defense in depth (browser + API):
 | FE URLs | `isSafeHttpUrl`, `isAllowedCoverUrl`, `safeNextPath`, cover resolver |
 | JSON-LD | `serializeJsonLd` escapes `<>&` before `dangerouslySetInnerHTML` |
 | Email | Template tokens `HtmlEncode`; client `BodyHtml` off in Production |
-| CSP | Middleware: `script-src-attr 'none'` + lockdown (`object-src`, `frame-ancestors`, …). `script-src` keeps `'unsafe-inline'` so **Cache Components** stay enabled (nonce CSP is incompatible with PPR shells). `img-src` is pinned to cover / auth / Turnstile hosts. |
+| CSP | Middleware: `script-src-attr 'none'` + lockdown (`object-src blob:` for email preview, `frame-ancestors`, …). `script-src` keeps `'unsafe-inline'` so **Cache Components** stay enabled (nonce CSP is incompatible with PPR shells). `img-src` is pinned to cover / auth / Turnstile hosts. |
 | SRI | `experimental.sri` sha256 on bundled scripts |
 
 Perf note: do **not** put `await connection()` in root `layout.tsx` — it forces every page dynamic and feels like “slow loading”. Data fetches belong in Suspense boundaries (`LandingContent`, footer tips, catalog pages).
