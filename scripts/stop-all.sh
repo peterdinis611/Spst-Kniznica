@@ -2,6 +2,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Empty LANG makes macOS ps escape non-ASCII path bytes (práca → prM-CM-!ca).
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 PID_DIR="$ROOT/.run/pids"
 
 echo "==> Stopping SPST processes..."
@@ -35,13 +38,24 @@ elif command -v docker >/dev/null 2>&1; then
   echo "  · Docker engine neodpovedá – preskakujem compose stop"
 fi
 
+path_in_project() {
+  local value="${1:-}"
+  [[ -n "$value" ]] || return 1
+  python3 - "$ROOT" "$value" <<'PY'
+import sys, unicodedata
+root = unicodedata.normalize("NFC", sys.argv[1])
+value = unicodedata.normalize("NFC", sys.argv[2])
+raise SystemExit(0 if root in value else 1)
+PY
+}
+
 pid_in_project() {
   local pid="$1"
   local cmd cwd
   cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
-  [[ "$cmd" == *"$ROOT"* ]] && return 0
+  path_in_project "$cmd" && return 0
   cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | awk '/^n/ { print substr($0, 2); exit }')"
-  [[ "$cwd" == "$ROOT"* ]] && return 0
+  path_in_project "$cwd" && return 0
   return 1
 }
 

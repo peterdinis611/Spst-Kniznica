@@ -33,11 +33,19 @@ public static class SerilogHostingExtensions
             options.MessageTemplate =
                 "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
             options.GetLevel = (httpContext, _, ex) =>
-                ex is not null || httpContext.Response.StatusCode >= 500
+            {
+                // Health probes run constantly; keep them out of Warning files and LogService.
+                if (httpContext.Request.Path.StartsWithSegments("/health"))
+                {
+                    return LogEventLevel.Debug;
+                }
+
+                return ex is not null || httpContext.Response.StatusCode >= 500
                     ? LogEventLevel.Error
                     : httpContext.Response.StatusCode >= 400
                         ? LogEventLevel.Warning
                         : LogEventLevel.Information;
+            };
             options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
             {
                 diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);

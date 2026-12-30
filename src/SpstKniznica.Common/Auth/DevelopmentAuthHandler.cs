@@ -15,6 +15,7 @@ public sealed class DevelopmentAuthHandler(
     ILocalRoleLookup localRoles) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Development";
+    private static int _elevatedPrincipalLogged;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -49,8 +50,12 @@ public sealed class DevelopmentAuthHandler(
 
         if (elevate)
         {
-            Logger.LogWarning(
-                "SPST_DEV_ADMIN is set — issuing Development Admin+Librarian principal.");
+            if (Interlocked.Exchange(ref _elevatedPrincipalLogged, 1) == 0)
+            {
+                Logger.LogInformation(
+                    "SPST_DEV_ADMIN is set — issuing Development Admin+Librarian principal.");
+            }
+
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.Librarian));
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.Admin));
         }

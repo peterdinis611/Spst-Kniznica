@@ -1,0 +1,13 @@
+<Project>
+  <!-- Drop leftover native RID folders from older builds that copied every platform. -->
+  <Target Name="TrimUnusedNativeRuntimes"
+          AfterTargets="Build"
+          Condition="'$(RuntimeIdentifier)' != '' and Exists('$(OutputPath)runtimes')">
+    <ItemGroup>
+      <_SpstRuntimeDir Include="$([System.IO.Directory]::GetDirectories('$(OutputPath)runtimes'))" />
+      <_SpstUnusedRuntimeDir Include="@(_SpstRuntimeDir)"
+                             Condition="'%(Filename)' != '$(RuntimeIdentifier)'" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_SpstUnusedRuntimeDir)" />
+  </Target>
+</Project>

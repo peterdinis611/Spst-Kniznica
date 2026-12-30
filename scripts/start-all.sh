@@ -3,6 +3,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Empty LANG makes macOS ps escape non-ASCII path bytes (práca → prM-CM-!ca).
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 # shellcheck disable=SC1091
 source "$ROOT/scripts/internal-api-keys.sh"
 RUN_DIR="$ROOT/.run"
@@ -400,7 +403,14 @@ start_frontend() {
       local occupant_cwd occupant_cmd
       occupant_cmd="$(ps -p "$occupant" -o command= 2>/dev/null || true)"
       occupant_cwd="$(lsof -a -p "$occupant" -d cwd -Fn 2>/dev/null | awk '/^n/ { print substr($0, 2); exit }')"
-      if [[ "$occupant_cmd" != *"$ROOT"* && "$occupant_cwd" != "$ROOT"* ]]; then
+      if ! python3 - "$ROOT" "$occupant_cmd" "$occupant_cwd" <<'PY'
+import sys, unicodedata
+root = unicodedata.normalize("NFC", sys.argv[1])
+cmd = unicodedata.normalize("NFC", sys.argv[2])
+cwd = unicodedata.normalize("NFC", sys.argv[3])
+raise SystemExit(0 if root in cmd or root in cwd else 1)
+PY
+      then
         echo "Port 3000 drží iný proces (pid $occupant): $occupant_cmd" >&2
         echo "Zastav ho, alebo uvoľni port, a spusti znova." >&2
         exit 1
