@@ -199,6 +199,7 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 |--------|-----|
 | `./scripts/start-all.sh` | Infra + .NET + Next na hoste (`--detach`, `--observability`, `--loadtest`) |
 | `./scripts/start-docker-app.sh` | Voliteľný celý stack v Dockri (`compose --profile app`) |
+| `./scripts/start-docker-test.sh` | Docker test mode: SQLite + DevAuth (`compose.test.yml`) |
 | `./scripts/status.py` | Health snapshot |
 | `./scripts/backup.py` / `backup-sqlite.py` / `pg-backup.py` | Backups |
 | `./scripts/install-daily-backup.py` | Denný backup job (launchd/cron) |

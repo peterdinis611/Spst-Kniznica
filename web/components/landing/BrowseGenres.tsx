@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "@/components/icons";
+import { ArrowLeft, ArrowRight, BookOpen } from "@/components/icons";
 import { FlatCover } from "@/components/landing/FlatCover";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { searchBooksAction } from "@/lib/catalog/actions";
 import type { CatalogBook, CatalogCategory } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -139,6 +148,8 @@ export function BrowseGenres({ categories, books }: BrowseGenresProps) {
 
   const panelId = "browse-genres-panel";
   const overflow = canPrev || canNext;
+  const activeCategory = categories.find((category) => category.id === active);
+  const showEmpty = items.length === 0 && !loading;
 
   return (
     <section
@@ -311,59 +322,110 @@ export function BrowseGenres({ categories, books }: BrowseGenresProps) {
           </div>
         ) : null}
 
-        <ul
-          id={panelId}
-          role="tabpanel"
-          aria-labelledby={active ? `genre-tab-${active}` : undefined}
-          aria-busy={loading}
-          className="mt-10 grid min-w-0 grid-cols-2 gap-5 sm:gap-8 lg:grid-cols-4"
-        >
-          {items.map((book) => (
-            <li key={book.id} className="min-w-0">
-              <Link
-                href={`/books/${book.id}`}
-                className="apple-press group block"
-                aria-label={`${book.title}, ${book.author}. ${book.availableCopies} z ${book.totalCopies} exemplárov.`}
-              >
-                <div
-                  className="rounded-[1.35rem] bg-paper-deep/80 p-4"
-                  aria-hidden
-                >
-                  <div className="mx-auto w-[78%]">
-                    <FlatCover
-                      title={book.title}
-                      author={book.author}
-                      accent={book.accent}
-                      secondary={book.secondary}
-                      className="rounded-[0.95rem] shadow-[0_16px_32px_rgba(14,26,36,0.16)]"
-                    />
-                  </div>
-                </div>
-                <p className="mt-3 line-clamp-2 font-display text-[1.05rem] leading-snug tracking-[-0.02em] text-ink sm:text-lg">
-                  {book.title}
-                </p>
-                <p className="mt-1 truncate text-sm text-muted-foreground">
-                  {book.author}
-                </p>
-                <p className="mt-1.5 text-sm font-medium text-ink">
-                  {book.availableCopies}/{book.totalCopies} ks
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        {items.length === 0 && !loading ? (
-          <p className="mt-8 text-[15px] text-muted-foreground">
-            V tejto rade momentálne nemáme tituly.{" "}
-            <Link
-              href={active ? `/categories/${active}` : "/categories"}
-              className="apple-press font-medium text-accent"
+        {showEmpty ? (
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={active ? `genre-tab-${active}` : undefined}
+            className="relative mt-10 overflow-hidden rounded-[1.6rem] border border-dashed border-rule bg-paper-deep/40 dark:border-white/12"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-8 bottom-0 flex h-16 items-end justify-center gap-1.5 opacity-40"
             >
-              Otvoriť kategóriu
-            </Link>
-          </p>
-        ) : null}
+              <span className="h-10 w-2.5 rounded-t-sm bg-ink/15" />
+              <span className="h-14 w-3 rounded-t-sm bg-sage/35" />
+              <span className="h-8 w-2 rounded-t-sm bg-ink/10" />
+              <span className="h-12 w-2.5 rounded-t-sm bg-ink/20" />
+              <span className="h-9 w-2 rounded-t-sm bg-accent/25" />
+            </div>
+            <Empty
+              role="status"
+              aria-live="polite"
+              className="relative z-10 min-h-56 border-0 py-14 sm:min-h-64"
+            >
+              <EmptyHeader>
+                <EmptyMedia
+                  variant="icon"
+                  className="size-12 rounded-2xl bg-paper text-ink shadow-[0_10px_24px_rgba(14,26,36,0.08)] ring-1 ring-rule dark:ring-white/10"
+                >
+                  <BookOpen className="size-5" strokeWidth={1.7} aria-hidden />
+                </EmptyMedia>
+                <EmptyTitle className="font-display text-[1.65rem] leading-tight tracking-[-0.03em] text-ink sm:text-3xl">
+                  Polica je zatiaľ prázdna
+                </EmptyTitle>
+                <EmptyDescription className="max-w-md text-[15px] text-muted-foreground">
+                  {activeCategory
+                    ? `V rade ${activeCategory.name} momentálne nemáme tituly.`
+                    : "V tejto rade momentálne nemáme tituly."}
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  className="apple-press rounded-full bg-accent px-5 text-accent-foreground hover:bg-accent-deep"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      href={active ? `/categories/${active}` : "/categories"}
+                    />
+                  }
+                >
+                  Otvoriť kategóriu
+                </Button>
+              </EmptyContent>
+            </Empty>
+          </div>
+        ) : (
+          <ul
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={active ? `genre-tab-${active}` : undefined}
+            aria-busy={loading}
+            className="mt-10 grid min-w-0 grid-cols-2 gap-5 sm:gap-8 lg:grid-cols-4"
+          >
+            {loading && items.length === 0
+              ? ["cover", "spine", "folio", "jacket"].map((slot) => (
+                  <li key={`genre-skel-${slot}`} className="min-w-0">
+                    <Skeleton className="aspect-[3/4] rounded-[1.35rem] bg-paper-deep" />
+                    <Skeleton className="mt-3 h-5 w-4/5 bg-paper-deep" />
+                    <Skeleton className="mt-2 h-4 w-2/5 bg-paper-deep" />
+                  </li>
+                ))
+              : items.map((book) => (
+                  <li key={book.id} className="min-w-0">
+                    <Link
+                      href={`/books/${book.id}`}
+                      className="apple-press group block"
+                      aria-label={`${book.title}, ${book.author}. ${book.availableCopies} z ${book.totalCopies} exemplárov.`}
+                    >
+                      <div
+                        className="rounded-[1.35rem] bg-paper-deep/80 p-4"
+                        aria-hidden
+                      >
+                        <div className="mx-auto w-[78%]">
+                          <FlatCover
+                            title={book.title}
+                            author={book.author}
+                            accent={book.accent}
+                            secondary={book.secondary}
+                            className="rounded-[0.95rem] shadow-[0_16px_32px_rgba(14,26,36,0.16)]"
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-3 line-clamp-2 font-display text-[1.05rem] leading-snug tracking-[-0.02em] text-ink sm:text-lg">
+                        {book.title}
+                      </p>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">
+                        {book.author}
+                      </p>
+                      <p className="mt-1.5 text-sm font-medium text-ink">
+                        {book.availableCopies}/{book.totalCopies} ks
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+          </ul>
+        )}
       </div>
     </section>
   );

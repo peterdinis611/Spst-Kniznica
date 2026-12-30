@@ -71,6 +71,8 @@ Voliteľne celý stack v Dockri (host `start-all.sh` ostáva default):
 
 ```bash
 ./scripts/start-docker-app.sh           # compose --profile app (Postgres + .NET + Next)
+./scripts/start-docker-test.sh          # to isté v test móde (SQLite + DevAuth)
+./scripts/start-docker-test.sh --fresh  # zmaž SQLite v kontajneroch a seed od nuly
 ./scripts/stop-docker-app.sh            # zastaví app kontajnery, infra ostane
 ```
 
@@ -82,6 +84,7 @@ Aj keď máš v `.env` `Database__Provider=PostgreSql`, test mode vynúti **SQLi
 ./scripts/start-test.sh                 # Development + Sqlite + staff bez MSAL
 ./scripts/start-test.sh --detach
 ./scripts/start-test.sh --fresh         # zmaž testovacie dáta a nechaj seed od nuly
+./scripts/start-docker-test.sh          # test mode v Dockri (profile app + SQLite)
 ./scripts/start-all.sh --test --fresh       # rovnaké cez start-all
 ./scripts/wipe-test-data.sh             # len zmaž SQLite + JSONL + Redis (bez štartu)
 ./scripts/wipe-test-data.sh --yes       # bez potvrdenia

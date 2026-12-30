@@ -26,3 +26,10 @@ export const JednaKategoria: Story = {
     books: sampleBooks,
   },
 };
+
+export const PrazdnaRada: Story = {
+  args: {
+    categories: sampleCategories,
+    books: [],
+  },
+};

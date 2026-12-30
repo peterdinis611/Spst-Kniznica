@@ -4,7 +4,9 @@
 .backups
 .agents
 logs
+**/logs
 **/.DS_Store
+**/*.log
 
 **/bin
 **/obj

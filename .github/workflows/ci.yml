@@ -38,7 +38,9 @@ jobs:
         run: ./scripts/check-production-overlays.py
 
       - name: Compose files parse (infra + app + observability)
-        run: docker compose --profile app --profile observability config >/dev/null
+        run: |
+          docker compose --profile app --profile observability config >/dev/null
+          docker compose -f docker-compose.yml -f deploy/docker/compose.test.yml --profile app config >/dev/null
 
       - name: Secrets script (Development soft mode)
         env:

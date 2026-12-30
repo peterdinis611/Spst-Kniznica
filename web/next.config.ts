@@ -35,6 +35,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Docker image uses the traced standalone server; host `next start` stays unchanged.
+  output: process.env.SPST_DOCKER_WEB === "1" ? "standalone" : undefined,
   cacheComponents: true,
   cacheLife: {
     catalog: {

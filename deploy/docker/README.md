@@ -7,12 +7,16 @@ Voliteľný all-in-one:
 ```bash
 ./scripts/start-docker-app.sh
 # docker compose --profile app up -d --build
+
+./scripts/start-docker-test.sh          # SQLite + DevAuth
+./scripts/start-docker-test.sh --fresh
 ```
 
 | Súbor | Účel |
 | --- | --- |
 | `dotnet.Dockerfile` | Spoločný image; `SERVICE=BookService` (atď.) |
 | `web.Dockerfile` | Next.js production `next start` na `0.0.0.0:3000` |
+| `compose.test.yml` | Overlay pre Docker test mode (SQLite, Entra vypnutá) |
 
 Build context je koreň repozitára. `.dockerignore` vynechá `bin/`, `node_modules`, `.env`.
 

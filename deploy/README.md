@@ -124,6 +124,7 @@ Lokálne (a na jednom stroji) vieš spustiť aj .NET + Next v kontajneroch. Ško
 ```bash
 ./scripts/start-docker-app.sh
 # ekvivalent: docker compose --profile app up -d --build
+./scripts/start-docker-test.sh   # SQLite + DevAuth v kontajneroch
 ```
 
 Kontajnery počúvajú na rovnakých portoch ako host stack (`127.0.0.1:3000`, `:5200`, …) a medzi sebou používajú Docker DNS (`http://book:5203`, Kafka `kafka:29092`). Profile `app` vynúti PostgreSQL. Image build: `deploy/docker/dotnet.Dockerfile`, `deploy/docker/web.Dockerfile`.

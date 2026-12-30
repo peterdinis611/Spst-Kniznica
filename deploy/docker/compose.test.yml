@@ -1,0 +1,213 @@
+# Test overlay for compose profile `app`.
+# Usage: docker compose -f docker-compose.yml -f deploy/docker/compose.test.yml --profile app up -d
+services:
+  gateway:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  book:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  category:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  messaging:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  cache:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  author:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  booking:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  workers:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  auth:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  admin:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  email:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  roles:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  logs:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+
+  analytics:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Database__Provider: Sqlite
+      Entra__Enabled: "false"
+      SPST_DEV_ADMIN: "1"
+      Cache__Enabled: "false"
+      Cache__RequireRedis: "false"
+      Cache__AllowMemoryFallback: "true"
+      RateLimiting__UseRedis: "false"
+      RateLimiting__EnableGlobalLimiter: "false"
+      Metrics__RequireKey: "false"
+      InternalApi__AllowInsecureDefaultKey: "true"
+

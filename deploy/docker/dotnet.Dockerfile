@@ -10,14 +10,17 @@ WORKDIR /src
 COPY global.json ./
 COPY src/ ./src/
 
-RUN test -n "$SERVICE" \
+RUN --mount=type=cache,id=spst-nuget,target=/root/.nuget/packages,sharing=locked \
+    --mount=type=cache,id=spst-nuget-http,target=/root/.local/share/NuGet/http-cache,sharing=locked \
+    test -n "$SERVICE" \
     && test -f "src/${SERVICE}/${SERVICE}.csproj" \
-    && dotnet restore "src/${SERVICE}/${SERVICE}.csproj" \
+    && dotnet restore "src/${SERVICE}/${SERVICE}.csproj" --disable-parallel \
     && dotnet publish "src/${SERVICE}/${SERVICE}.csproj" \
         -c Release \
         -o /out \
         --no-restore \
-        /p:UseAppHost=false
+        /p:UseAppHost=false \
+        /p:RestoreDuringBuild=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 ARG SERVICE=GatewayService

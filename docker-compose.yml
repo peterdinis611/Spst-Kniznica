@@ -21,13 +21,13 @@ x-spst-app-env: &spst-app-env
   ASPNETCORE_ENVIRONMENT: ${SPST_DOCKER_ASPNET_ENV:-Development}
   DOTNET_ENVIRONMENT: ${SPST_DOCKER_ASPNET_ENV:-Development}
   Network__BindLoopbackOnly: "false"
-  Database__Provider: PostgreSql
+  Database__Provider: ${SPST_DOCKER_DB_PROVIDER:-PostgreSql}
   Database__Postgres__Host: postgres
   Database__Postgres__Port: "5432"
   Database__Postgres__Username: ${POSTGRES_USER:-spst}
   Database__Postgres__Password: ${POSTGRES_PASSWORD:-spst}
   Database__Postgres__SslMode: Prefer
-  Cache__Enabled: "true"
+  Cache__Enabled: ${SPST_DOCKER_CACHE_ENABLED:-true}
   Cache__ConnectionString: redis:6379${REDIS_PASSWORD:+,password=${REDIS_PASSWORD}}
   Kafka__Enabled: "true"
   Kafka__BootstrapServers: kafka:29092
