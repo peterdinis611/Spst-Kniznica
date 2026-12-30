@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { ServerStatusBanner } from "@/components/server-status-banner";
 import { FrontendAnalytics } from "@/components/ops/FrontendAnalytics";
 import { NavigationProgress } from "@/components/routing/NavigationProgress";
+import { ControlFeedback } from "@/components/ui/control-feedback";
 import { ScrollToTopLazy } from "@/components/scroll-to-top-lazy";
 import { StyledComponentsRegistry } from "@/components/styled/registry";
 import { FestiveAppearanceProvider } from "@/components/theme/festive-appearance";
@@ -168,6 +169,7 @@ export default async function RootLayout({
                   >
                     <LiveAnnouncerProvider>
                       <NavigationProgress />
+                      <ControlFeedback />
                       <Suspense fallback={null}>
                         <FrontendAnalytics />
                       </Suspense>

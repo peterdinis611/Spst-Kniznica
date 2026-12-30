@@ -40,7 +40,7 @@ export function FaqSection() {
               key={item.q}
               className="group border-b border-rule/70 last:border-b-0"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 text-left outline-none marker:content-none active:bg-paper/50 focus-visible:bg-paper/60 [&::-webkit-details-marker]:hidden sm:px-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 text-left outline-none marker:content-none active:bg-paper/50 focus-visible:bg-paper/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sage [&::-webkit-details-marker]:hidden sm:px-6">
                 <span className="font-display text-[1.15rem] leading-snug tracking-[-0.02em] text-ink sm:text-[1.3rem]">
                   {item.q}
                 </span>

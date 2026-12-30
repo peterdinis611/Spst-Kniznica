@@ -37,7 +37,7 @@ export function HeroSection({ books }: HeroSectionProps) {
             method="get"
             aria-label="Hľadať v katalógu"
             data-tour="hero-search"
-            className="flex h-14 items-center gap-3 rounded-full border border-rule/80 bg-paper/80 px-5 shadow-[0_10px_40px_rgba(14,26,36,0.06)] backdrop-blur-xl"
+            className="flex h-14 items-center gap-3 rounded-full border border-rule/80 bg-paper/80 px-5 shadow-[0_10px_40px_rgba(14,26,36,0.06)] backdrop-blur-xl transition-[border-color,box-shadow] duration-200 focus-within:border-sage focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--sage)_45%,transparent)]"
           >
             <button
               type="submit"
@@ -51,7 +51,7 @@ export function HeroSection({ books }: HeroSectionProps) {
               name="q"
               placeholder="Názov, autor alebo vydanie"
               aria-label="Hľadať názov, autora alebo vydanie"
-              className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-muted-foreground focus-visible:outline-none"
             />
           </form>
         </search>

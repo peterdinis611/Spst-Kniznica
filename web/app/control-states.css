@@ -1,0 +1,412 @@
+/* Interaction states — ink stamp on library paper.
+ * Focus draws a sage rule, press depresses, click rebounds, disabled fades. */
+
+:root {
+  --control-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --control-press: 120ms;
+  --control-focus: 200ms;
+  --control-click: 380ms;
+}
+
+@keyframes control-focus-draw {
+  from {
+    outline-offset: 0;
+    outline-color: color-mix(in srgb, var(--sage) 0%, transparent);
+  }
+  to {
+    outline-offset: 3px;
+    outline-color: var(--sage);
+  }
+}
+
+@keyframes control-click-rebound {
+  0% {
+    transform: scale(0.975);
+    filter: brightness(0.96);
+  }
+  58% {
+    transform: scale(1.018);
+    filter: brightness(1.05);
+  }
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes control-field-ink {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 0%, transparent);
+  }
+  40% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sage) 38%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+}
+
+@keyframes control-check-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  62% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes control-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+:where(
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  [data-slot="dialog-trigger"],
+  [data-slot="dialog-close"],
+  [data-slot="badge"],
+  a[data-slot="badge"],
+  summary,
+  .apple-press,
+  .MuiButtonBase-root
+) {
+  transform-origin: center;
+  transition:
+    transform var(--control-press) var(--control-ease),
+    filter var(--control-press) ease,
+    opacity 180ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow var(--control-focus) var(--control-ease);
+}
+
+:where(
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  [data-slot="dialog-trigger"],
+  [data-slot="dialog-close"],
+  a[data-slot="badge"],
+  summary,
+  .apple-press,
+  .MuiButtonBase-root
+):is(:active, [data-pressed]):not(:disabled):not([data-disabled]):not(
+    [aria-disabled="true"]
+  ):not(.Mui-disabled) {
+  transform: scale(0.975);
+  filter: brightness(0.97);
+}
+
+:where(
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  [data-slot="dialog-trigger"],
+  [data-slot="dialog-close"],
+  a[data-slot="badge"],
+  summary,
+  .apple-press,
+  .MuiButtonBase-root
+)[data-clicked]:not(:disabled):not([data-disabled]):not([aria-disabled="true"]) {
+  animation: control-click-rebound var(--control-click) var(--control-ease);
+}
+
+:where(
+  button,
+  [role="button"],
+  [role="tab"],
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  summary,
+  .apple-press,
+  .MuiButtonBase-root,
+  input:not([type="hidden"]),
+  textarea,
+  select
+):focus-visible {
+  outline: 2px solid var(--sage) !important;
+  outline-style: solid !important;
+  outline-offset: 3px;
+  animation: control-focus-draw var(--control-focus) var(--control-ease);
+}
+
+:where(
+  button,
+  [role="button"],
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  .MuiButtonBase-root
+):is(:disabled, [data-disabled], [aria-disabled="true"], .Mui-disabled) {
+  cursor: not-allowed;
+  opacity: 0.46;
+  filter: grayscale(0.4);
+  transform: none;
+  animation: none;
+}
+
+:where(
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(
+      [type="range"]
+    ):not([type="file"]):not([type="submit"]):not([type="button"]):not(
+      [type="reset"]
+    ):not([type="image"]),
+  textarea,
+  select,
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"],
+  [data-slot="input-group"],
+  .MuiInputBase-root,
+  .MuiOutlinedInput-root
+) {
+  transition:
+    border-color var(--control-focus) var(--control-ease),
+    box-shadow var(--control-focus) var(--control-ease),
+    background-color 160ms ease,
+    opacity 180ms ease,
+    filter 180ms ease;
+}
+
+:where(
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  [data-slot="input"],
+  [data-slot="textarea"],
+  .MuiInputBase-root
+):is(:focus, :focus-visible),
+:where([data-slot="input-group"]):focus-within {
+  border-color: var(--sage);
+  animation: control-field-ink 280ms var(--control-ease);
+}
+
+:where(
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  [data-slot="input"],
+  [data-slot="textarea"]
+)[data-clicked]:not(:disabled) {
+  animation: control-field-ink 320ms var(--control-ease);
+}
+
+:where(
+  input,
+  textarea,
+  select,
+  [data-slot="input"],
+  [data-slot="textarea"],
+  .MuiInputBase-root
+):is(:disabled, [aria-disabled="true"], .Mui-disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: grayscale(0.25);
+  animation: none;
+}
+
+/* Native checkbox / radio — skip MUI's hidden inputs */
+input[type="checkbox"]:not(.PrivateSwitchBase-input),
+input[type="radio"]:not(.PrivateSwitchBase-input) {
+  appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  flex-shrink: 0;
+  border: 1.5px solid var(--rule);
+  background-color: var(--paper);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.72rem;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    transform var(--control-press) var(--control-ease),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow var(--control-focus) var(--control-ease),
+    opacity 180ms ease,
+    filter 180ms ease;
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input) {
+  border-radius: 0.2rem;
+}
+
+input[type="radio"]:not(.PrivateSwitchBase-input) {
+  border-radius: 999px;
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input):hover,
+input[type="radio"]:not(.PrivateSwitchBase-input):hover {
+  border-color: var(--sage);
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input):focus-visible,
+input[type="radio"]:not(.PrivateSwitchBase-input):focus-visible {
+  animation: control-focus-draw var(--control-focus) var(--control-ease);
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input):active,
+input[type="radio"]:not(.PrivateSwitchBase-input):active,
+input[type="checkbox"]:not(.PrivateSwitchBase-input)[data-pressed],
+input[type="radio"]:not(.PrivateSwitchBase-input)[data-pressed] {
+  transform: scale(0.9);
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input):checked {
+  border-color: var(--accent-brand);
+  background-color: var(--accent-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.2 6.5 11.2 12.6 4.6' stroke='%23f7f3ea' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  animation: control-check-pop 220ms var(--control-ease);
+}
+
+.dark input[type="checkbox"]:not(.PrivateSwitchBase-input):checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.2 6.5 11.2 12.6 4.6' stroke='%230e1a24' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+input[type="radio"]:not(.PrivateSwitchBase-input):checked {
+  border-color: var(--accent-brand);
+  background-image: radial-gradient(
+    circle,
+    var(--accent-brand) 0 38%,
+    transparent 42%
+  );
+  animation: control-check-pop 220ms var(--control-ease);
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input)[data-clicked],
+input[type="radio"]:not(.PrivateSwitchBase-input)[data-clicked] {
+  animation: control-check-pop 240ms var(--control-ease);
+}
+
+input[type="checkbox"]:not(.PrivateSwitchBase-input):disabled,
+input[type="radio"]:not(.PrivateSwitchBase-input):disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(0.35);
+  transform: none;
+  animation: none;
+}
+
+[data-slot="checkbox"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-slot="checkbox"][data-checked],
+[data-slot="checkbox"][data-indeterminate] {
+  animation: control-check-pop 220ms var(--control-ease);
+}
+
+[data-slot="checkbox-indicator"] {
+  display: flex;
+  animation: control-mark-in 180ms var(--control-ease);
+}
+
+[data-slot="checkbox"][data-indeterminate] [data-slot="checkbox-dash"] {
+  display: block;
+}
+
+[data-slot="checkbox"][data-indeterminate] [data-slot="checkbox-indicator"] {
+  display: none;
+}
+
+[data-slot="checkbox"]:is(:disabled, [data-disabled]) {
+  cursor: not-allowed;
+  opacity: 0.46;
+  filter: grayscale(0.4);
+  transform: none;
+  animation: none;
+}
+
+.MuiSwitch-root .MuiSwitch-thumb {
+  transition:
+    transform 180ms var(--control-ease),
+    box-shadow 180ms ease;
+}
+
+.MuiSwitch-root:active .MuiSwitch-thumb {
+  transform: scale(0.92);
+}
+
+.MuiSwitch-root.Mui-disabled {
+  opacity: 0.46;
+  filter: grayscale(0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="checkbox"],
+    [data-slot="button"],
+    [data-slot="checkbox"],
+    [data-slot="select-trigger"],
+    .apple-press,
+    .MuiButtonBase-root,
+    input,
+    textarea,
+    select
+  ),
+  :where(
+    button,
+    [data-slot="button"],
+    .apple-press,
+    input,
+    textarea
+  ):is(:active, [data-pressed], [data-clicked], :focus-visible),
+  [data-slot="checkbox-indicator"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none;
+  }
+
+  :where(button, [data-slot="button"], input, textarea):disabled,
+  [data-slot="checkbox"]:is(:disabled, [data-disabled]) {
+    opacity: 0.5;
+    filter: grayscale(0.3);
+  }
+}

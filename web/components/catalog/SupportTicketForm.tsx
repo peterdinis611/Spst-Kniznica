@@ -30,7 +30,7 @@ const KIND_COPY: Record<
 };
 
 const fieldClass =
-  "w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-accent dark:bg-paper-deep";
+  "w-full border border-rule bg-paper px-3 py-2.5 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-accent focus-visible:border-sage focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--sage)_40%,transparent)] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-paper-deep";
 
 type TicketFormState = {
   error: string | null;

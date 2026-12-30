@@ -58,6 +58,10 @@ export const Disabled: Story = {
   args: { disabled: true, children: "Nedostupné" },
 };
 
+export const FocusHint: Story = {
+  args: { children: "Tabni sem pre focus" },
+};
+
 export const Sizes: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-3">
