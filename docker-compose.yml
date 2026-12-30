@@ -1,7 +1,7 @@
 # Local infra: Redis / RabbitMQ / Kafka / PostgreSQL.
-#
-# Microservice apps (Gateway, Book, Booking, Auth, …) and Next.js are NOT
-# containerized here — run them with ./scripts/start-all.sh (or `dotnet run` / `npm run dev`).
+# Optional apps: docker compose --profile app up -d --build
+#   (Gateway, mikroslužby, Next). Predvolený lokálny štart ostáva host:
+#   ./scripts/start-all.sh
 #
 # Postgres: set Database__Provider=PostgreSql + per-service ConnectionStrings
 # (see .env.example / deploy/postgres/). Init script creates one DB per service.
@@ -13,6 +13,52 @@
 #   - Kafka SASL/TLS (not PLAINTEXT)
 #   - Kafka:/RabbitMq:SigningSecret + RequireSigning=true on services
 #   - ASPNETCORE_ENVIRONMENT=Production (Postgres + Redis fail-closed)
+#
+# Kafka má dva listenery:
+#   PLAINTEXT://127.0.0.1:9092     — host procesy (start-all.sh)
+#   PLAINTEXT_DOCKER://kafka:29092 — kontajnery v profile `app`
+x-spst-app-env: &spst-app-env
+  ASPNETCORE_ENVIRONMENT: ${SPST_DOCKER_ASPNET_ENV:-Development}
+  DOTNET_ENVIRONMENT: ${SPST_DOCKER_ASPNET_ENV:-Development}
+  Network__BindLoopbackOnly: "false"
+  Database__Provider: PostgreSql
+  Database__Postgres__Host: postgres
+  Database__Postgres__Port: "5432"
+  Database__Postgres__Username: ${POSTGRES_USER:-spst}
+  Database__Postgres__Password: ${POSTGRES_PASSWORD:-spst}
+  Database__Postgres__SslMode: Prefer
+  Cache__Enabled: "true"
+  Cache__ConnectionString: redis:6379${REDIS_PASSWORD:+,password=${REDIS_PASSWORD}}
+  Kafka__Enabled: "true"
+  Kafka__BootstrapServers: kafka:29092
+  RabbitMq__Enabled: "true"
+  RabbitMq__HostName: rabbitmq
+  RabbitMq__Port: "5672"
+  RabbitMq__UserName: ${RABBITMQ_DEFAULT_USER:-guest}
+  RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS:-guest}
+  Services__BookService: http://book:5203
+  Services__CategoryService: http://category:5204
+  Services__MessagingService: http://messaging:5205
+  Services__CacheService: http://cache:5206
+  Services__AuthorService: http://author:5207
+  Services__BookingService: http://booking:5208
+  Services__WorkersService: http://workers:5209
+  Services__AuthService: http://auth:5210
+  Services__AdminService: http://admin:5211
+  Services__EmailService: http://email:5212
+  Services__RoleService: http://roles:5213
+  Services__LogService: http://logs:5214
+  Services__AnalyticsService: http://analytics:5215
+  Services__GatewayService: http://gateway:5200
+  AdminAudit__BaseUrl: http://admin:5211
+  CentralLogging__BaseUrl: http://logs:5214
+  RoleLookup__BaseUrl: http://roles:5213
+  CategoryService__BaseUrl: http://category:5204
+  AuthorService__BaseUrl: http://author:5207
+  MessagingService__BaseUrl: http://messaging:5205
+  BookService__BaseUrl: http://book:5203
+  LoanLifecycle__BookingService: http://booking:5208
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -75,9 +121,9 @@ services:
       # PLAINTEXT is local-only (bound to 127.0.0.1). Use SASL_SSL off-machine.
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_DOCKER://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092,PLAINTEXT_DOCKER://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_DOCKER:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
@@ -153,6 +199,545 @@ services:
       timeout: 5s
       retries: 8
       start_period: 20s
+
+  # Optional apps: docker compose --profile app up -d --build
+  gateway:
+    profiles: ["app"]
+    image: spst-gateway:local
+    container_name: spst-gateway
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: GatewayService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5200:5200"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5200
+      ReverseProxy__Clusters__books__Destinations__primary__Address: http://book:5203/
+      ReverseProxy__Clusters__categories__Destinations__primary__Address: http://category:5204/
+      ReverseProxy__Clusters__messaging__Destinations__primary__Address: http://messaging:5205/
+      ReverseProxy__Clusters__cache__Destinations__primary__Address: http://cache:5206/
+      ReverseProxy__Clusters__authors__Destinations__primary__Address: http://author:5207/
+      ReverseProxy__Clusters__bookings__Destinations__primary__Address: http://booking:5208/
+      ReverseProxy__Clusters__workers__Destinations__primary__Address: http://workers:5209/
+      ReverseProxy__Clusters__auth__Destinations__primary__Address: http://auth:5210/
+      ReverseProxy__Clusters__admin__Destinations__primary__Address: http://admin:5211/
+      ReverseProxy__Clusters__email__Destinations__primary__Address: http://email:5212/
+      ReverseProxy__Clusters__roles__Destinations__primary__Address: http://roles:5213/
+      ReverseProxy__Clusters__logs__Destinations__primary__Address: http://logs:5214/
+      ReverseProxy__Clusters__analytics__Destinations__primary__Address: http://analytics:5215/
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      book:
+        condition: service_healthy
+      booking:
+        condition: service_healthy
+      author:
+        condition: service_healthy
+      category:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      email:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5200/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  book:
+    profiles: ["app"]
+    image: spst-book:local
+    container_name: spst-book
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: BookService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5203:5203"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5203
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5203/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  category:
+    profiles: ["app"]
+    image: spst-category:local
+    container_name: spst-category
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: CategoryService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5204:5204"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5204
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5204/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  messaging:
+    profiles: ["app"]
+    image: spst-messaging:local
+    container_name: spst-messaging
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: MessagingService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5205:5205"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5205
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5205/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  cache:
+    profiles: ["app"]
+    image: spst-cache:local
+    container_name: spst-cache
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: CacheService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5206:5206"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5206
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5206/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  author:
+    profiles: ["app"]
+    image: spst-author:local
+    container_name: spst-author
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: AuthorService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5207:5207"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5207
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5207/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  booking:
+    profiles: ["app"]
+    image: spst-booking:local
+    container_name: spst-booking
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: BookingService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5208:5208"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5208
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5208/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  workers:
+    profiles: ["app"]
+    image: spst-workers:local
+    container_name: spst-workers
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: WorkersService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5209:5209"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5209
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5209/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  auth:
+    profiles: ["app"]
+    image: spst-auth:local
+    container_name: spst-auth
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: AuthService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5210:5210"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5210
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5210/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  admin:
+    profiles: ["app"]
+    image: spst-admin:local
+    container_name: spst-admin
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: AdminService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5211:5211"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5211
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5211/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  email:
+    profiles: ["app"]
+    image: spst-email:local
+    container_name: spst-email
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: EmailService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5212:5212"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5212
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5212/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  roles:
+    profiles: ["app"]
+    image: spst-roles:local
+    container_name: spst-roles
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: RoleService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5213:5213"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5213
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5213/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  logs:
+    profiles: ["app"]
+    image: spst-logs:local
+    container_name: spst-logs
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: LogService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5214:5214"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5214
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5214/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  analytics:
+    profiles: ["app"]
+    image: spst-analytics:local
+    container_name: spst-analytics
+    build:
+      context: .
+      dockerfile: deploy/docker/dotnet.Dockerfile
+      args:
+        SERVICE: AnalyticsService
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5215:5215"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *spst-app-env
+      ASPNETCORE_URLS: http://0.0.0.0:5215
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5215/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+      start_period: 35s
+
+  web:
+    profiles: ["app"]
+    image: spst-web:local
+    container_name: spst-web
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:5200}
+        NEXT_PUBLIC_CATALOG_DIRECT: ${NEXT_PUBLIC_CATALOG_DIRECT:-0}
+        NEXT_PUBLIC_AZURE_CLIENT_ID: ${NEXT_PUBLIC_AZURE_CLIENT_ID:-}
+        NEXT_PUBLIC_AZURE_TENANT_ID: ${NEXT_PUBLIC_AZURE_TENANT_ID:-}
+        NEXT_PUBLIC_AZURE_AUTHORITY: ${NEXT_PUBLIC_AZURE_AUTHORITY:-}
+        NEXT_PUBLIC_AZURE_API_SCOPE: ${NEXT_PUBLIC_AZURE_API_SCOPE:-}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_LIBRARY_ADDRESS: ${NEXT_PUBLIC_LIBRARY_ADDRESS:-Stredná priemyselná škola technická, Bardejov}
+        NEXT_PUBLIC_LIBRARY_GEOCODE_QUERY: ${NEXT_PUBLIC_LIBRARY_GEOCODE_QUERY:-Stredná priemyselná škola technická Bardejov}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      GATEWAY_URL: http://gateway:5200
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:5200}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      NEXT_PUBLIC_CATALOG_DIRECT: ${NEXT_PUBLIC_CATALOG_DIRECT:-0}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      SPST_SESSION_SECRET: ${SPST_SESSION_SECRET:-spst-docker-dev-session-secret-32}
+      TRUST_PROXY_HEADERS: "false"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/"]
+      interval: 8s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
 
 volumes:
   spst-postgres-data:

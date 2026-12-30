@@ -33,7 +33,7 @@ Infra (compose): Postgres :5432 · Redis :6379 · Kafka :9092 · RabbitMQ :5672
 Obs (profile):   Prometheus :9090 · Grafana :3001
 ```
 
-Aplikácie bežia na hoste (`./scripts/start-all.sh`). Compose drží len infra (+ voliteľný monitoring).
+Predvolene aplikácie bežia na hoste (`./scripts/start-all.sh`). Compose drží infra (+ voliteľný monitoring). Celý stack v kontajneroch: `docker compose --profile app` / `./scripts/start-docker-app.sh`.
 
 ---
 
@@ -46,7 +46,7 @@ Aplikácie bežia na hoste (`./scripts/start-all.sh`). Compose drží len infra 
 | `scripts/` | start/stop/status, backups, CI smoke, secrets/overlays gates |
 | `deploy/` | Postgres init, observability (Prometheus/Grafana) |
 | `load/` | k6 scenáre |
-| `docker-compose.yml` | Infra only |
+| `docker-compose.yml` | Infra; profile `app` = .NET + Next; profile `observability` |
 | `.github/workflows/ci.yml` | CI gates |
 
 ---
@@ -197,7 +197,8 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 
 | Script | Use |
 |--------|-----|
-| `./scripts/start-all.sh` | Infra + .NET + Next (`--detach`, `--observability`, `--loadtest`) |
+| `./scripts/start-all.sh` | Infra + .NET + Next na hoste (`--detach`, `--observability`, `--loadtest`) |
+| `./scripts/start-docker-app.sh` | Voliteľný celý stack v Dockri (`compose --profile app`) |
 | `./scripts/status.py` | Health snapshot |
 | `./scripts/backup.py` / `backup-sqlite.py` / `pg-backup.py` | Backups |
 | `./scripts/install-daily-backup.py` | Denný backup job (launchd/cron) |

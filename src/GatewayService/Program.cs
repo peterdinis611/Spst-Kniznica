@@ -15,6 +15,10 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
     builder.Configuration.AddJsonFile("reverse-proxy.json", optional: false, reloadOnChange: true);
+    // reverse-proxy.json is added after CreateBuilder, so re-apply env/CLI (compose profile `app`
+    // overrides YARP destinations to Docker DNS names).
+    builder.Configuration.AddEnvironmentVariables();
+    builder.Configuration.AddCommandLine(args);
     builder.UseSpstSerilog("GatewayService");
     // Production binds gateway to loopback; only Caddy → Next is public.
     builder.UseSpstNetworkIsolation();

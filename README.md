@@ -23,7 +23,7 @@ Dokumentácia: [`docs/architecture.md`](docs/architecture.md) · [`docs/design.m
 │   ├── BookingService / AuthService / AdminService / …
 │   └── tests/
 ├── scripts/             # všetky .sh / .py (start-all, stop-all, wipe, status, …)
-├── docker-compose.yml   # Redis · Kafka · RabbitMQ (localhost)
+├── docker-compose.yml   # Infra (+ voliteľný profile `app` pre .NET/Next)
 └── .github/workflows/ci.yml
 ```
 
@@ -31,7 +31,7 @@ Dokumentácia: [`docs/architecture.md`](docs/architecture.md) · [`docs/design.m
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
 - [Node.js 22+](https://nodejs.org/) + npm
-- Docker Desktop (voliteľné — Redis/Kafka/RabbitMQ; bez neho stack beží s vypnutými brokerami)
+- Docker Desktop (voliteľné — Redis/Kafka/RabbitMQ/Postgres a compose profile `app`; bez neho stack beží s vypnutými brokerami)
 
 ## Premenné prostredia
 
@@ -65,6 +65,13 @@ Užitočné voľby:
 ./scripts/start-all.sh --skip-build     # bez dotnet build (spustí už zbuildené DLL)
 ./scripts/start-all.sh --skip-storybook # bez Storybook
 ./scripts/status.py         # stav procesov
+```
+
+Voliteľne celý stack v Dockri (host `start-all.sh` ostáva default):
+
+```bash
+./scripts/start-docker-app.sh           # compose --profile app (Postgres + .NET + Next)
+./scripts/stop-docker-app.sh            # zastaví app kontajnery, infra ostane
 ```
 
 ### Test mode (SQLite)

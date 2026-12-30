@@ -6,6 +6,15 @@ PID_DIR="$ROOT/.run/pids"
 
 echo "==> Stopping SPST processes..."
 
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -Eq '^spst-(web|gateway|book)$'; then
+    echo "  · stopping compose profile app"
+    (cd "$ROOT" && docker compose --profile app stop \
+      web gateway book category messaging cache author booking workers \
+      auth admin email roles logs analytics) >/dev/null || true
+  fi
+fi
+
 if [[ -d "$PID_DIR" ]]; then
   for pidfile in "$PID_DIR"/*.pid; do
     [[ -f "$pidfile" ]] || continue

@@ -117,10 +117,19 @@ Log: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./
 | `scripts/check-deploy-ready.py` | Hard gate |
 | `scripts/run-production.sh` | Production start |
 
+## Voliteľne: compose profile `app`
+
+Lokálne (a na jednom stroji) vieš spustiť aj .NET + Next v kontajneroch. Školský VPS model vyššie ostáva host-run + Caddy.
+
+```bash
+./scripts/start-docker-app.sh
+# ekvivalent: docker compose --profile app up -d --build
+```
+
+Kontajnery počúvajú na rovnakých portoch ako host stack (`127.0.0.1:3000`, `:5200`, …) a medzi sebou používajú Docker DNS (`http://book:5203`, Kafka `kafka:29092`). Profile `app` vynúti PostgreSQL. Image build: `deploy/docker/dotnet.Dockerfile`, `deploy/docker/web.Dockerfile`.
+
 ## Čo ešte nie je
 
 - Multi-node / Kubernetes  
-- Container images pre .NET/Next (zámerne host-run)  
 - Managed PaaS one-click  
-
-Ak treba iný model (Docker-all-in-one), povedz — doplníme compose profile `app`.
+- Observability scrape pre kontajnerové služby (Prometheus stále cieli `host.docker.internal`)

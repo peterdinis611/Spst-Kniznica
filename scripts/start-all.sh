@@ -51,6 +51,7 @@ Options:
   -h, --help         táto nápoveda
 
 Stop:  $ROOT/scripts/stop-all.sh
+Docker app (voliteľné, nie default): $ROOT/scripts/start-docker-app.sh
 Logs:  $LOG_DIR/
 
 Test mode shortcut: $ROOT/scripts/start-test.sh [--detach] [--fresh] …
@@ -530,6 +531,20 @@ wait_docker_bg() {
   ) &
   WAIT_PIDS+=("$!")
 }
+
+stop_compose_app_if_running() {
+  command -v docker >/dev/null 2>&1 || return 0
+  docker info >/dev/null 2>&1 || return 0
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -Eq '^spst-(web|gateway|book)$'; then
+    echo "==> Compose profile app beží – zastavujem kontajnery, aby host štart mohol obsadiť porty"
+    docker compose --profile app stop \
+      web gateway book category messaging cache author booking workers \
+      auth admin email roles logs analytics >/dev/null || true
+    echo
+  fi
+}
+
+stop_compose_app_if_running
 
 if [[ "$SKIP_DOCKER" -eq 0 ]]; then
   if ! command -v docker >/dev/null 2>&1; then
