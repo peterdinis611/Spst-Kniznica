@@ -11,12 +11,31 @@ APP_SERVICES=(
   auth admin email roles logs analytics web
 )
 
+docker_ready() {
+  python3 - "$1" <<'PY'
+import subprocess, sys
+try:
+    r = subprocess.run(
+        ["docker", "info"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=float(sys.argv[1]),
+    )
+    sys.exit(0 if r.returncode == 0 else 1)
+except subprocess.TimeoutExpired:
+    sys.exit(124)
+PY
+}
+
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker nie je nainštalovaný." >&2
   exit 1
 fi
-if ! docker info >/dev/null 2>&1; then
-  echo "Docker daemon nebeží. Spusti Docker Desktop." >&2
+echo "==> Kontrolujem Docker daemon..."
+if ! docker_ready 8; then
+  echo "Docker daemon nebeží alebo neodpovedá." >&2
+  echo "Otvor Docker Desktop a počkaj, kým je engine zelený." >&2
+  echo "Ak visí: reštartni Docker Desktop. Plný disk engine zhadzuje (ENOSPC)." >&2
   exit 1
 fi
 
@@ -33,8 +52,21 @@ fi
 echo "==> Zastavujem host procesy (porty 3000 / 5200–5215)"
 "$ROOT/scripts/stop-all.sh" >/dev/null
 
-echo "==> docker compose --profile app up -d --build"
-docker compose --profile app up -d --build
+export SPST_DOCKER_DB_PROVIDER="${SPST_DOCKER_DB_PROVIDER:-PostgreSql}"
+export SPST_DOCKER_CACHE_ENABLED="${SPST_DOCKER_CACHE_ENABLED:-true}"
+
+# Compose Bake still builds in parallel even with COMPOSE_PARALLEL_LIMIT=1.
+# Sequential `compose build` avoids NuGet cache races and laptop ENOSPC.
+export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
+
+echo "==> Building app images sequentially"
+for svc in "${APP_SERVICES[@]}"; do
+  echo "  · $svc"
+  docker compose --profile app build "$svc"
+done
+
+echo "==> docker compose --profile app up -d --no-build"
+docker compose --profile app up -d --no-build
 
 echo "==> Čakám na health gateway + web..."
 ok=0

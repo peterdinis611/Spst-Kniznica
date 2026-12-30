@@ -630,21 +630,13 @@ else
   echo
 fi
 
-runtime_restore_needed() {
-  local proj
-  for proj in GatewayService BookService AuthService SpstKniznica.Common; do
-    [[ -f "$SRC/$proj/obj/project.assets.json" ]] || return 0
-  done
-  return 1
-}
-
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
   echo "==> Build runtime služieb (-c $DOTNET_CONFIG, bez testov)"
   (
     cd "$SRC"
-    if runtime_restore_needed; then
-      dotnet restore SpstKniznica.runtime.slnf --nologo -v q
-    fi
+    # Always restore: obj/project.assets.json can point at a vanished
+    # NUGET_PACKAGES dir (Cursor sandbox cache) while still existing.
+    dotnet restore SpstKniznica.runtime.slnf --nologo -v q
     dotnet build SpstKniznica.runtime.slnf -c "$DOTNET_CONFIG" --nologo -v q --no-restore
   )
   echo
@@ -702,12 +694,31 @@ run_csv_import() {
   echo
 }
 
+run_expand_data() {
+  if [[ "${TEST_MODE:-0}" -ne 1 ]] || is_postgres_provider; then
+    return 0
+  fi
+  if [[ ! -f "$ROOT/scripts/expand-library-data.py" ]] || ! command -v python3 >/dev/null 2>&1; then
+    return 0
+  fi
+  if ! sqlite_catalog_dbs_exist; then
+    return 0
+  fi
+  echo "==> Rozšírený testovací fond (3000 kníh / 1500 autorov / 5000 ľudí / 6000 objednávok)"
+  python3 "$ROOT/scripts/expand-library-data.py"
+  echo
+}
+
 if should_import_csv && ! is_postgres_provider && csv_already_imported; then
   echo "==> CSV fond už je naimportovaný – preskakujem"
   CSV_IMPORTED=1
   echo
 elif should_import_csv && ! is_postgres_provider && sqlite_catalog_dbs_exist; then
   run_csv_import
+fi
+
+if sqlite_catalog_dbs_exist; then
+  run_expand_data
 fi
 
 echo "==> Frontend"
@@ -764,6 +775,9 @@ if [[ "$CSV_IMPORTED" -eq 0 ]] && [[ "$FAILED" -eq 0 ]] && should_import_csv; th
   if is_postgres_provider || sqlite_catalog_dbs_exist; then
     run_csv_import
   fi
+fi
+if [[ "$FAILED" -eq 0 ]]; then
+  run_expand_data
 fi
 # Ready = gateway + book + booking probes (stricter than /health liveness).
 wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 80 1 || FAILED=1
