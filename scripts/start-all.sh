@@ -393,6 +393,20 @@ start_frontend() {
   ensure_web_deps
 
   echo "  · web  →  http://localhost:3000"
+  if command -v lsof >/dev/null 2>&1; then
+    local occupant
+    occupant="$(lsof -tiTCP:3000 -sTCP:LISTEN 2>/dev/null | head -n 1 || true)"
+    if [[ -n "${occupant:-}" ]]; then
+      local occupant_cwd occupant_cmd
+      occupant_cmd="$(ps -p "$occupant" -o command= 2>/dev/null || true)"
+      occupant_cwd="$(lsof -a -p "$occupant" -d cwd -Fn 2>/dev/null | awk '/^n/ { print substr($0, 2); exit }')"
+      if [[ "$occupant_cmd" != *"$ROOT"* && "$occupant_cwd" != "$ROOT"* ]]; then
+        echo "Port 3000 drží iný proces (pid $occupant): $occupant_cmd" >&2
+        echo "Zastav ho, alebo uvoľni port, a spusti znova." >&2
+        exit 1
+      fi
+    fi
+  fi
   : >"$logfile"
 
   local web_cmd
@@ -454,7 +468,7 @@ wait_http() {
   local required="${4:-0}"
 
   for ((i = 1; i <= attempts; i++)); do
-    if curl -fsS --max-time 1 "$url" >/dev/null 2>&1; then
+    if curl -fsS --max-time 8 "$url" >/dev/null 2>&1; then
       echo "  ✓ $name ready"
       return 0
     fi

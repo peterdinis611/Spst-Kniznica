@@ -35,14 +35,38 @@ elif command -v docker >/dev/null 2>&1; then
   echo "  · Docker engine neodpovedá – preskakujem compose stop"
 fi
 
+pid_in_project() {
+  local pid="$1"
+  local cmd cwd
+  cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+  [[ "$cmd" == *"$ROOT"* ]] && return 0
+  cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | awk '/^n/ { print substr($0, 2); exit }')"
+  [[ "$cwd" == "$ROOT"* ]] && return 0
+  return 1
+}
+
+project_port_pids() {
+  local port="$1"
+  local pid
+  for pid in $(port_pids "$port"); do
+    if pid_in_project "$pid"; then
+      echo "$pid"
+    fi
+  done
+}
+
 if [[ -d "$PID_DIR" ]]; then
   for pidfile in "$PID_DIR"/*.pid; do
     [[ -f "$pidfile" ]] || continue
     name="$(basename "$pidfile" .pid)"
     pid="$(cat "$pidfile" 2>/dev/null || true)"
     if [[ -n "${pid:-}" ]] && kill -0 "$pid" 2>/dev/null; then
-      echo "  · stopping $name (pid $pid)"
-      kill "$pid" 2>/dev/null || true
+      if pid_in_project "$pid"; then
+        echo "  · stopping $name (pid $pid)"
+        kill "$pid" 2>/dev/null || true
+      else
+        echo "  · skip $name (pid $pid už nepatrí tomuto projektu)"
+      fi
     fi
     rm -f "$pidfile"
   done
@@ -59,11 +83,14 @@ port_pids() {
 }
 
 for port in "${PORTS[@]}"; do
-  pids="$(port_pids "$port")"
+  pids="$(project_port_pids "$port")"
+  foreign="$(port_pids "$port")"
   if [[ -n "${pids:-}" ]]; then
     echo "  · freeing :$port"
     # shellcheck disable=SC2086
     kill $pids 2>/dev/null || true
+  elif [[ -n "${foreign:-}" ]]; then
+    echo "  · :$port drží iný proces – nechávam ho bežať"
   fi
 done
 
@@ -71,7 +98,7 @@ done
 for _ in $(seq 1 25); do
   busy=0
   for port in "${PORTS[@]}"; do
-    if [[ -n "$(port_pids "$port")" ]]; then
+    if [[ -n "$(project_port_pids "$port")" ]]; then
       busy=1
       break
     fi
@@ -81,7 +108,7 @@ for _ in $(seq 1 25); do
 done
 
 for port in "${PORTS[@]}"; do
-  pids="$(port_pids "$port")"
+  pids="$(project_port_pids "$port")"
   if [[ -n "${pids:-}" ]]; then
     echo "  · force freeing :$port"
     # shellcheck disable=SC2086
