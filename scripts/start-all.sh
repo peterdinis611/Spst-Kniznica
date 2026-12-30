@@ -140,15 +140,27 @@ rewrite_loopback_brokers() {
 }
 rewrite_loopback_brokers
 
-docker_ready() {
-  command -v docker >/dev/null 2>&1 || return 1
-  python3 - <<'PY' >/dev/null 2>&1
+docker_info_status() {
+  command -v docker >/dev/null 2>&1 || { echo missing; return 0; }
+  python3 - <<'PY'
 import subprocess
 try:
-    raise SystemExit(subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2).returncode)
+    code = subprocess.run(
+        ["docker", "info"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=8,
+    ).returncode
+    print("ready" if code == 0 else "down")
+except subprocess.TimeoutExpired:
+    print("hung")
 except Exception:
-    raise SystemExit(1)
+    print("down")
 PY
+}
+
+docker_ready() {
+  [[ "$(docker_info_status)" == "ready" ]]
 }
 
 port_open() {
@@ -169,17 +181,36 @@ PY
 }
 
 ensure_docker() {
-  if docker_ready; then
+  local status
+  status="$(docker_info_status)"
+  if [[ "$status" == "ready" ]]; then
     return 0
+  fi
+  if [[ "$status" == "hung" ]]; then
+    echo "  · Docker engine neodpovedá (docker info visí). Často pomôže reštart Docker Desktop alebo voľné miesto na disku."
+    local i
+    for i in $(seq 1 8); do
+      sleep 2
+      status="$(docker_info_status)"
+      if [[ "$status" == "ready" ]]; then
+        echo "  ✓ Docker ready"
+        return 0
+      fi
+      echo "  · stále čakám na Docker engine ($i/8)"
+    done
+    return 1
   fi
   if [[ "$(uname -s)" == "Darwin" && -d /Applications/Docker.app ]]; then
     echo "  · Docker daemon nebeží — spúšťam Docker Desktop"
     open -a Docker >/dev/null 2>&1 || true
     local i
-    for i in $(seq 1 90); do
+    for i in $(seq 1 30); do
       if docker_ready; then
         echo "  ✓ Docker ready"
         return 0
+      fi
+      if (( i % 5 == 0 )); then
+        echo "  · čakám na Docker Desktop ($i/30)"
       fi
       sleep 2
     done
@@ -534,7 +565,7 @@ wait_docker_bg() {
 
 stop_compose_app_if_running() {
   command -v docker >/dev/null 2>&1 || return 0
-  docker info >/dev/null 2>&1 || return 0
+  docker_ready || return 0
   if docker ps --format '{{.Names}}' 2>/dev/null | grep -Eq '^spst-(web|gateway|book)$'; then
     echo "==> Compose profile app beží – zastavujem kontajnery, aby host štart mohol obsadiť porty"
     docker compose --profile app stop \
@@ -704,7 +735,7 @@ run_expand_data() {
   if ! sqlite_catalog_dbs_exist; then
     return 0
   fi
-  echo "==> Rozšírený testovací fond (3000 kníh / 1500 autorov / 5000 ľudí / 6000 objednávok)"
+  echo "==> Rozšírený testovací fond (15000 kníh / 1500 autorov / 5000 ľudí / 6000 objednávok)"
   python3 "$ROOT/scripts/expand-library-data.py"
   echo
 }

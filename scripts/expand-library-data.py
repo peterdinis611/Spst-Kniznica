@@ -2,7 +2,7 @@
 """Doplní lokálne SQLite dáta na demo objem.
 
 Cieľ (približne):
-  3000 kníh · 1500 autorov · 1500 kategórií · 5000 ľudí · 6000 objednávok
+  15000 kníh · 1500 autorov · 1500 kategórií · 5000 ľudí · 6000 objednávok
 
 Skript je idempotentný: chýbajúce záznamy doplní, prebytočných CSV autorov
 bez kníh oreže na cieľ. Existujúci seed (48 kníh a pod.) ostane.
@@ -26,7 +26,7 @@ ROLE_DB = ROOT / "src" / "RoleService" / "roles.db"
 BOOK_SEED = ROOT / "src" / "BookService" / "Data" / "BookSeed.cs"
 SEED_IDS = ROOT / "src" / "SpstKniznica.Common" / "Seed" / "LibrarySeedIds.cs"
 
-TARGET_BOOKS = 3000
+TARGET_BOOKS = 15000
 TARGET_AUTHORS = 1500
 TARGET_CATEGORIES = 1500
 TARGET_PEOPLE = 5000
@@ -267,10 +267,11 @@ def ensure_books(target: int) -> None:
 
         author_id, author_name = authors[made % len(authors)]
         category_id, category_name = categories[made % len(categories)]
+        seq_index = index - 1
         title = (
-            f"{TITLE_HEAD[made % len(TITLE_HEAD)]} "
-            f"{TITLE_TAIL[(made // len(TITLE_HEAD)) % len(TITLE_TAIL)]} "
-            f"{made + 1:04d}"
+            f"{TITLE_HEAD[seq_index % len(TITLE_HEAD)]} "
+            f"{TITLE_TAIL[(seq_index // len(TITLE_HEAD)) % len(TITLE_TAIL)]} "
+            f"{seq_index:05d}"
         )
         shelf = f"{chr(65 + (made % 12))}-{(made % 40) + 1:02d}"
         books.append(
@@ -298,7 +299,6 @@ def ensure_books(target: int) -> None:
                 1 if category_name.startswith("Učebnica") else 0,
             )
         )
-        seq_index = index - 1
         for seq in range(1, COPIES_PER_BOOK + 1):
             copies.append(
                 (

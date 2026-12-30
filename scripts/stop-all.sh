@@ -6,13 +6,33 @@ PID_DIR="$ROOT/.run/pids"
 
 echo "==> Stopping SPST processes..."
 
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+docker_ready() {
+  command -v docker >/dev/null 2>&1 || return 1
+  python3 - <<'PY' >/dev/null 2>&1
+import subprocess
+try:
+    raise SystemExit(
+        subprocess.run(
+            ["docker", "info"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        ).returncode
+    )
+except Exception:
+    raise SystemExit(1)
+PY
+}
+
+if docker_ready; then
   if docker ps --format '{{.Names}}' 2>/dev/null | grep -Eq '^spst-(web|gateway|book)$'; then
     echo "  · stopping compose profile app"
     (cd "$ROOT" && docker compose --profile app stop \
       web gateway book category messaging cache author booking workers \
       auth admin email roles logs analytics) >/dev/null || true
   fi
+elif command -v docker >/dev/null 2>&1; then
+  echo "  · Docker engine neodpovedá – preskakujem compose stop"
 fi
 
 if [[ -d "$PID_DIR" ]]; then
