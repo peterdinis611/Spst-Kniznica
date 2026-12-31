@@ -9,8 +9,11 @@ test.describe("SEO / AI discovery smoke", () => {
     expect(body).toMatch(/https?:\/\/.+\/books/);
     expect(body).toMatch(/https?:\/\/.+\/usage-rules/);
     expect(body).toMatch(/https?:\/\/.+\/privacy/);
+    expect(body).toMatch(/https?:\/\/.+\/cookies/);
     expect(body).toMatch(/https?:\/\/.+\/accessibility/);
+    expect(body).toMatch(/https?:\/\/.+\/contact/);
     expect(body).toMatch(/https?:\/\/.+\/en/);
+    expect(body).toMatch(/https?:\/\/.+\/en\/privacy/);
   });
 
   test("robots.txt points to sitemap and blocks AI crawlers", async ({

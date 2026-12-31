@@ -252,8 +252,8 @@ Lokálne smoke:
 
 ```bash
 ./scripts/ci-gateway-smoke.py
-./scripts/ci-api-smoke.py          # katalóg + auth + policy (bežiaci gateway)
-cd web && npm run build && ../scripts/ci-next-smoke.py
+./scripts/ci-api-smoke.py          # katalóg, detaily, auth, policy, export, interné cesty (bežiaci gateway)
+cd web && npm run build && ../scripts/ci-next-smoke.py   # verejné, právne a BFF cesty
 ```
 
 ## Licencia / škola

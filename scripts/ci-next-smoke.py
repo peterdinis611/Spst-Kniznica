@@ -27,7 +27,7 @@ def tail(path: Path, lines: int = 80) -> None:
     sys.stderr.write("\n".join(content[-lines:]) + "\n")
 
 
-def need(base: str, path: str, expect: int = 200) -> None:
+def need(base: str, path: str, expect: int = 200) -> bytes:
     status, body, _ = http_exchange(f"{base}{path}", timeout=20)
     if status != expect:
         print(f"  ✗ {path} → HTTP {status} (expected {expect})", file=sys.stderr)
@@ -35,6 +35,29 @@ def need(base: str, path: str, expect: int = 200) -> None:
         sys.stderr.write("\n")
         raise SystemExit(1)
     print(f"  ✓ {path}")
+    return body
+
+
+def need_text(base: str, path: str, snippet: str) -> None:
+    body = need(base, path)
+    if snippet.encode("utf-8") not in body:
+        print(f"  ✗ {path} missing {snippet!r}", file=sys.stderr)
+        raise SystemExit(1)
+    print(f"  ✓ {path} contains {snippet}")
+
+
+def need_any(base: str, path: str, expect: set[int]) -> int:
+    status, body, _ = http_exchange(f"{base}{path}", timeout=20)
+    if status not in expect:
+        print(
+            f"  ✗ {path} → HTTP {status} (expected {sorted(expect)})",
+            file=sys.stderr,
+        )
+        sys.stderr.buffer.write(body[:300])
+        sys.stderr.write("\n")
+        raise SystemExit(1)
+    print(f"  ✓ {path} → {status}")
+    return status
 
 
 def main() -> int:
@@ -80,8 +103,50 @@ def main() -> int:
             tail(log)
             return 1
 
-        for path in ("/", "/books", "/authors", "/categories", "/login", "/401"):
+        for path in (
+            "/",
+            "/books",
+            "/authors",
+            "/categories",
+            "/login",
+            "/library",
+            "/library/calendar",
+            "/bookings",
+            "/desk",
+            "/usage-rules",
+            "/report-issue",
+            "/privacy",
+            "/cookies",
+            "/accessibility",
+            "/contact",
+            "/en",
+            "/en/contact",
+            "/en/privacy",
+            "/en/cookies",
+            "/en/accessibility",
+            "/401",
+            "/429",
+            "/502",
+            "/503",
+        ):
             need(base, path)
+
+        need_text(base, "/privacy", "Ochrana osobných údajov")
+        need_text(base, "/contact", "00161705")
+        need_text(base, "/accessibility", "Vyhlásenie o prístupnosti")
+        need_text(base, "/usage-rules", "Boty a scraping")
+        need_text(base, "/en", "School library catalogue")
+        need_text(base, "/en/cookies", "Cookies and storage")
+        need_text(base, "/en/accessibility", "Accessibility statement")
+
+        status, body, _ = http_exchange(f"{base}/500", timeout=20)
+        if status != 500:
+            print(f"  ✗ /500 → HTTP {status} (expected 500)", file=sys.stderr)
+            return 1
+        if "Niečo sa pokazilo".encode("utf-8") not in body:
+            print("  ✗ /500 missing Slovak copy", file=sys.stderr)
+            return 1
+        print("  ✓ /500")
 
         status, body, _ = http_exchange(f"{base}/404", timeout=20)
         if status not in {200, 404}:
@@ -92,8 +157,34 @@ def main() -> int:
             return 1
         print("  ✓ /404")
 
-        for path in ("/sitemap.xml", "/robots.txt"):
-            need(base, path)
+        sitemap = need(base, "/sitemap.xml")
+        for snippet in (
+            "/books",
+            "/privacy",
+            "/cookies",
+            "/accessibility",
+            "/contact",
+            "/en",
+            "/en/privacy",
+            "/usage-rules",
+        ):
+            if snippet.encode("utf-8") not in sitemap:
+                print(f"  ✗ sitemap missing {snippet}", file=sys.stderr)
+                return 1
+        print("  ✓ sitemap legal routes")
+
+        robots = need(base, "/robots.txt")
+        for snippet in (
+            "/privacy",
+            "/cookies",
+            "/accessibility",
+            "/en",
+            "Disallow: /admin",
+        ):
+            if snippet.encode("utf-8") not in robots:
+                print(f"  ✗ robots missing {snippet}", file=sys.stderr)
+                return 1
+        print("  ✓ robots legal routes")
 
         need(base, "/llms.txt", expect=410)
         need(base, "/overview.md", expect=410)
@@ -102,7 +193,28 @@ def main() -> int:
         if "nosniff" not in headers.get("x-content-type-options", "").lower():
             print("  ✗ Next missing X-Content-Type-Options", file=sys.stderr)
             return 1
+        if headers.get("x-frame-options", "").strip().upper() != "DENY":
+            print("  ✗ Next missing X-Frame-Options", file=sys.stderr)
+            return 1
+        if not (
+            headers.get("content-security-policy")
+            or headers.get("content-security-policy-report-only")
+        ):
+            print("  ✗ Next missing Content-Security-Policy", file=sys.stderr)
+            return 1
         print("  ✓ Next security headers")
+
+        for path in (
+            "/api/bff/api/books?page=1&pageSize=1",
+            "/api/bff/api/authors?page=1&pageSize=1",
+            "/api/bff/api/categories?page=1&pageSize=1",
+            "/api/bff/api/bookings/policy",
+            "/api/bff/api/auth/config",
+        ):
+            need_any(base, path, {200, 502})
+
+        need(base, "/api/bff/api/internal/roles", expect=403)
+        need(base, "/api/bff/secret", expect=403)
 
         status, body, _ = http_exchange(
             f"{base}/api/bff/api/admin/dashboard",

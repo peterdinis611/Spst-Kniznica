@@ -14,8 +14,9 @@ Smoke and flow tests against the Next.js app. They do not require Entra login.
 - `/usage-rules` — pravidlá používania, zákaz botov a scrapingu
 - `/privacy`, `/cookies`, `/accessibility`, `/contact`, `/en` — právne a kontaktné stránky
 - `/report-issue` — formulár na nahlásenie chyby
+- HTTP smoke for legal/help pages, reader gates and public BFF catalog hops
 - Admin shell and `/admin#/tools/lookup` (form when a staff session exists)
-- Optional gateway API (`/health`, catalog, auth config/me, staff lookup/export)
+- Optional gateway API (`/health`, catalog pages/details/cursors, auth config/me/roles, booking policy, unpublished `/api/internal`, staff lookup/export)
 - Mobile Chrome runs the public page suite on a Pixel 7 viewport
 
 ## Gaps (documented)

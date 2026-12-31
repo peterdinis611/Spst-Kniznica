@@ -11,7 +11,8 @@ test.describe("login and reader library", () => {
     await expect(
       page
         .locator("#login-panel-heading")
-        .or(page.getByText("Prihlásený", { exact: true })),
+        .or(page.getByText("Prihlásený", { exact: true }))
+        .first(),
     ).toBeVisible();
   });
 

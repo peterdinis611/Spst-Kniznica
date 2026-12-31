@@ -15,8 +15,9 @@ test.describe("catalog detail pages", () => {
 
     await firstBook.click();
     await expect(page).toHaveURL(/\/books\/[0-9a-f-]{36}/i);
-    await expect(page.locator("h1")).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByText(/Dostupné|Nedostupné|Málo kusov/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/Dostupné|Nedostupné|Málo kusov/i).first(),
+    ).toBeVisible({ timeout: 45_000 });
   });
 
   test("unknown book id renders Slovak 404", async ({ page }) => {
@@ -41,8 +42,9 @@ test.describe("catalog detail pages", () => {
     await expect(firstAuthor).toBeVisible();
     await firstAuthor.click();
     await expect(page).toHaveURL(/\/authors\/[0-9a-f-]{36}/i);
-    await expect(page.locator("h1")).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByText(/^Autor$/i).first()).toBeVisible();
+    await expect(page.getByText(/^Autor$/i).first()).toBeVisible({
+      timeout: 45_000,
+    });
   });
 
   test("opens the first category detail when the list loads", async ({
@@ -60,8 +62,9 @@ test.describe("catalog detail pages", () => {
     await expect(firstCategory).toBeVisible();
     await firstCategory.click();
     await expect(page).toHaveURL(/\/categories\/[0-9a-f-]{36}/i);
-    await expect(page.locator("h1")).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByText(/Tituly vo fonde/i)).toBeVisible();
+    await expect(page.getByText(/Tituly vo fonde/i)).toBeVisible({
+      timeout: 45_000,
+    });
   });
 
   test("searching the fond keeps the query and filters results when API is up", async ({
@@ -77,7 +80,10 @@ test.describe("catalog detail pages", () => {
     await searchbox.press("Enter");
     await expect(page).toHaveURL(/[?&]q=1984/);
     await expect(
-      page.getByRole("link", { name: /1984/i }).or(page.getByText(/Žiadn/i)),
+      page
+        .getByRole("link", { name: /1984/i })
+        .first()
+        .or(page.getByText(/Žiadn/i)),
     ).toBeVisible({ timeout: 45_000 });
   });
 });

@@ -72,12 +72,31 @@ export async function waitForCatalogOrOffline(
   return online;
 }
 
+/** Hide the optional-cookie dialog so later clicks are not covered. */
+export async function dismissOptionalCookies(page: Page): Promise<void> {
+  const reject = page.getByRole("button", { name: /Odmietnuť voliteľné/i });
+  try {
+    await reject.waitFor({ state: "visible", timeout: 4_000 });
+  } catch {
+    return;
+  }
+  await reject.click();
+  await expect(reject).toHaveCount(0);
+}
+
 /** DevAuth: open login, wait until the local staff session is active. Entra returns false. */
 export async function loginAsDevStaff(page: Page): Promise<boolean> {
   await page.goto("/login?next=/admin");
-  await expect(page.locator("#login-panel-heading")).toBeVisible({
+  const loginHeading = page.locator("#login-panel-heading");
+  const adminChrome = page.getByRole("button", { name: /^Profil$/i });
+  await expect(loginHeading.or(adminChrome).first()).toBeVisible({
     timeout: 45_000,
   });
+  await dismissOptionalCookies(page);
+
+  if (await adminChrome.isVisible()) {
+    return true;
+  }
 
   if (await page.getByRole("heading", { name: /^Prihlás sa/i }).isVisible()) {
     return false;
@@ -88,11 +107,17 @@ export async function loginAsDevStaff(page: Page): Promise<boolean> {
     name: /vývojový administrátor/i,
   });
   if (!(await signedIn.isVisible()) && (await devButton.isVisible())) {
-    await devButton.click();
+    try {
+      await devButton.click({ timeout: 8_000 });
+    } catch {
+      // DevAuth can finish login and leave /login before the click settles.
+    }
   }
 
   try {
-    await expect(signedIn).toBeVisible({ timeout: 20_000 });
+    await expect(signedIn.or(adminChrome).first()).toBeVisible({
+      timeout: 20_000,
+    });
     return true;
   } catch {
     return false;

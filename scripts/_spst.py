@@ -168,8 +168,14 @@ def http_exchange(
     timeout: float,
     method: str = "GET",
     headers: dict[str, str] | None = None,
+    data: bytes | None = None,
 ) -> tuple[int, bytes, dict[str, str]]:
-    request = urllib.request.Request(url, method=method, headers=headers or {})
+    request = urllib.request.Request(
+        url,
+        data=data,
+        method=method,
+        headers=headers or {},
+    )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             body = response.read() if method != "HEAD" else b""

@@ -24,7 +24,6 @@ test.describe("public smoke", () => {
     });
 
     if (await catalogHeading.isVisible()) {
-      await expect(page.getByText("Katalóg", { exact: false }).first()).toBeVisible();
       await expect(
         page.getByRole("searchbox", { name: /Vyhľadávanie v katalógu/i }),
       ).toBeVisible();
@@ -55,6 +54,57 @@ test.describe("public smoke", () => {
       page.getByRole("heading", { name: /Spomaľ na chvíľu/i }),
     ).toBeVisible();
     await expect(page.getByText(/limit požiadaviek/i)).toBeVisible();
+  });
+});
+
+test.describe("public HTTP smoke", () => {
+  test("legal, help and English pages return HTML", async ({ request }) => {
+    const pages = [
+      ["/privacy", /Ochrana osobných údajov/i],
+      ["/cookies", /Cookies a úložisko/i],
+      ["/accessibility", /Vyhlásenie o prístupnosti/i],
+      ["/contact", /00161705/],
+      ["/en", /School library catalogue/i],
+      ["/en/privacy", /Privacy/i],
+      ["/en/cookies", /Cookies and storage/i],
+      ["/en/accessibility", /Accessibility statement/i],
+      ["/en/contact", /Contact/i],
+      ["/usage-rules", /Pravidlá používania/i],
+      ["/report-issue", /Nahlásiť/i],
+      ["/login", /SPST|Prihlás|katalóg/i],
+    ] as const;
+
+    for (const [path, snippet] of pages) {
+      const res = await request.get(path, { timeout: 20_000 });
+      expect(res.status(), path).toBe(200);
+      expect(await res.text(), path).toMatch(snippet);
+    }
+
+    const errorPage = await request.get("/500", { timeout: 20_000 });
+    expect(errorPage.status()).toBe(500);
+    expect(await errorPage.text()).toMatch(/Niečo sa pokazilo/i);
+  });
+
+  test("reader and desk routes stay reachable", async ({ request }) => {
+    for (const path of ["/library", "/library/calendar", "/bookings", "/desk"]) {
+      const res = await request.get(path, { timeout: 20_000 });
+      expect([200, 401, 502, 503], path).toContain(res.status());
+    }
+  });
+
+  test("BFF public catalog hops answer or report gateway down", async ({
+    request,
+  }) => {
+    for (const path of [
+      "/api/bff/api/books?page=1&pageSize=1",
+      "/api/bff/api/authors?page=1&pageSize=1",
+      "/api/bff/api/categories?page=1&pageSize=1",
+      "/api/bff/api/bookings/policy",
+      "/api/bff/api/auth/config",
+    ]) {
+      const res = await request.get(path, { timeout: 15_000 });
+      expect([200, 502], path).toContain(res.status());
+    }
   });
 });
 

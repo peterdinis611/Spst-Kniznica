@@ -104,4 +104,28 @@ public class ReverseProxyConfigTests
         config["ReverseProxy:Routes:bookings-policy:AuthorizationPolicy"].Should().BeNull();
         config["ReverseProxy:Routes:bookings-api:AuthorizationPolicy"].Should().Be("Authenticated");
     }
+
+    [Fact]
+    public void Public_catalog_reads_are_not_staff_gated()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(path, optional: false)
+            .Build();
+
+        config["ReverseProxy:Routes:books-api:AuthorizationPolicy"].Should().BeNull();
+        config["ReverseProxy:Routes:books-api-root:AuthorizationPolicy"].Should().BeNull();
+        config["ReverseProxy:Routes:authors-api:AuthorizationPolicy"].Should().BeNull();
+        config["ReverseProxy:Routes:categories-api:AuthorizationPolicy"].Should().BeNull();
+        config["ReverseProxy:Routes:auth-api:AuthorizationPolicy"].Should().BeNull();
+    }
+
+    [Fact]
+    public void Gateway_does_not_publish_internal_service_paths()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "reverse-proxy.json");
+        var json = File.ReadAllText(path);
+
+        json.Should().NotContain("/api/internal");
+    }
 }

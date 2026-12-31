@@ -23,7 +23,7 @@ test.describe("admin book existence lookup UI", () => {
 
     await page.goto("/admin#/tools/lookup");
     await expect(
-      page.getByRole("heading", { name: /Dohľadať knihu/i }),
+      page.getByRole("heading", { level: 1, name: /Dohľadať knihu/i }),
     ).toBeVisible({ timeout: 45_000 });
 
     await page.getByLabel(/ISBN, názov alebo autor/i).fill("a");
@@ -42,7 +42,7 @@ test.describe("admin book existence lookup UI", () => {
 
     await page.goto("/admin#/tools/lookup");
     await expect(
-      page.getByRole("heading", { name: /Dohľadať knihu/i }),
+      page.getByRole("heading", { level: 1, name: /Dohľadať knihu/i }),
     ).toBeVisible({ timeout: 45_000 });
 
     await page.getByLabel(/ISBN, názov alebo autor/i).fill("1984");

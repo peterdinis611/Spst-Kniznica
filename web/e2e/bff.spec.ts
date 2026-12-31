@@ -69,6 +69,22 @@ test.describe("Next BFF allowlist", () => {
     }
   });
 
+  test("public authors and categories GET are proxied or 502", async ({
+    request,
+  }) => {
+    for (const path of [
+      "/api/bff/api/authors?page=1&pageSize=1",
+      "/api/bff/api/categories?page=1&pageSize=1",
+    ]) {
+      const res = await request.get(path, { timeout: 15_000 });
+      expect([200, 502], path).toContain(res.status());
+      if (res.status() === 200) {
+        const body = await res.json();
+        expect(Array.isArray(body.items), path).toBe(true);
+      }
+    }
+  });
+
   test("book existence lookup requires a session cookie", async ({
     request,
   }) => {
