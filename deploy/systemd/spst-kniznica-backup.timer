@@ -1,0 +1,11 @@
+[Unit]
+Description=SPST Knižnica daily database backup timer
+Documentation=file:///opt/spst-kniznica/deploy/README.md
+
+[Timer]
+OnCalendar=*-*-* 20:00:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

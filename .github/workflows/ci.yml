@@ -344,9 +344,17 @@ jobs:
         env:
           BASE_URL: ${{ steps.gw.outputs.url }}
           PROFILE: smoke
-        run: ./scripts/load-test.sh smoke "${{ steps.gw.outputs.url }}"
+        run: |
+          # Local CI stack is catalog + Booking + Auth + Gateway.
+          # smoke.ts also hits Messaging relations and a 600 ms ready SLA.
+          if [[ "${{ steps.gw.outputs.local }}" == "true" ]]; then
+            ./scripts/load-test.sh stack-smoke "${{ steps.gw.outputs.url }}"
+          else
+            ./scripts/load-test.sh smoke "${{ steps.gw.outputs.url }}"
+          fi
 
       - name: k6 authenticated (DevAuth / TOKEN)
+        if: steps.gw.outputs.local != 'true'
         env:
           BASE_URL: ${{ steps.gw.outputs.url }}
           PROFILE: smoke
