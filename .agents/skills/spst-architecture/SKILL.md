@@ -51,4 +51,6 @@ Catalog reads on the frontend use Next cache tags such as `catalog`, `books`, `b
 1. Name the owning service or `web/` surface.
 2. Check whether the path is public, staff, or internal.
 3. Keep DB-per-service and the BFF internal-path block intact.
-4. If the change is local runtime, also follow `spst-local-stack`.
+4. If the change touches auth, the BFF, CSP, catalog HTML or URLs, also follow `spst-security`.
+5. If the change needs verification, follow `spst-testing`.
+6. If the change is local runtime, also follow `spst-local-stack`.
