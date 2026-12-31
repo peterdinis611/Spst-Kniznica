@@ -9,6 +9,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ServerStatusBanner } from "@/components/server-status-banner";
 import { FrontendAnalytics } from "@/components/ops/FrontendAnalytics";
+import { CookieBanner } from "@/components/privacy/CookieBanner";
 import { NavigationProgress } from "@/components/routing/NavigationProgress";
 import { ControlFeedback } from "@/components/ui/control-feedback";
 import { ScrollToTopLazy } from "@/components/scroll-to-top-lazy";
@@ -71,6 +72,7 @@ export const metadata: Metadata = {
     canonical: "/",
     languages: {
       sk: "/",
+      en: "/en",
     },
   },
   openGraph: {
@@ -178,6 +180,7 @@ export default async function RootLayout({
                       <FestiveSeason />
                       <ScrollToTopLazy />
                       <SileoToaster />
+                      <CookieBanner />
                     </LiveAnnouncerProvider>
                   </FestiveAppearanceProvider>
                 </AbilityProvider>

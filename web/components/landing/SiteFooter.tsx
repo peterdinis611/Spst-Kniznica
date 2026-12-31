@@ -6,6 +6,7 @@ import { ArrowUpRight, MapPin } from "@/components/icons";
 import { LibraryMap } from "@/components/landing/LibraryMap";
 import { AccentFill } from "@/components/styled/primitives";
 import { searchBooksAction } from "@/lib/catalog/actions";
+import { LEGAL_NAV } from "@/lib/content/legal-paths";
 import { siteConfig } from "@/lib/site";
 
 const nav = [
@@ -157,6 +158,23 @@ export async function SiteFooter() {
                 ))}
               </ul>
             </nav>
+            <nav aria-label="Právne informácie">
+              <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                Právne informácie
+              </p>
+              <ul className="mt-4 space-y-2.5">
+                {LEGAL_NAV.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="text-sm text-muted-foreground transition hover:text-ink"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
 
           <section aria-labelledby="footer-latest-heading">
@@ -202,6 +220,12 @@ export async function SiteFooter() {
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {siteConfig.address}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  IČO {siteConfig.ico} · správca{" "}
+                  <Link href="/contact" className="text-ink hover:text-sage">
+                    Kontakt
+                  </Link>
                 </p>
               </div>
             </div>

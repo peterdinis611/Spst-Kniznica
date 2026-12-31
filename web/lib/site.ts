@@ -18,6 +18,12 @@ export const siteConfig = {
   phone: "+421 54 472 24 50",
   email: "skola@spsbj.sk",
   schoolUrl: "https://www.spsbj.sk",
+  ico: "00161705",
+  dic: "2020508820",
+  founder: "Prešovský samosprávny kraj",
+  contentAdminEmail: "administrator@spsbj.sk",
+  schoolGdprUrl: "https://www.osobnyudaj.sk/informovanie/00161705/gdpr/sk",
+  mirriEmail: "standard@mirri.gov.sk",
   keywords: [
     "SPST",
     "SPŠT",

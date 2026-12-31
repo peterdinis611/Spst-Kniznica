@@ -36,6 +36,7 @@ export function libraryJsonLd(): JsonLd {
       name: "Stredná priemyselná škola technická",
       url: siteConfig.schoolUrl,
       address: siteConfig.address,
+      taxID: siteConfig.ico,
     },
     isAccessibleForFree: true,
     potentialAction: {

@@ -6,7 +6,7 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = buildPageMetadata({
   title: "Nahlásiť chybu",
   description:
-    "Vytvor tiket, ak v SPST Knižnici niečo nefunguje. Admin dostane e-mail s popisom.",
+    "Vytvor tiket, ak v SPST Knižnici niečo nefunguje alebo narazíš na problém s prístupnosťou. Admin dostane e-mail s popisom.",
   path: "/report-issue",
   keywords: ["nahlásiť chybu", "tiket", "podpora knižnice"],
 });

@@ -32,4 +32,8 @@ export const libraryFaqs = [
     q: "Môžem katalóg sťahovať botom alebo skriptom?",
     a: "Nie. Pravidlá SPST Knižnice zakazujú boty a scraping. Automatické sťahovanie katalógu, hromadné rezervácie aj zber údajov čitateľov môžu skončiť obmedzením alebo zablokovaním prístupu. Podrobnosti sú na stránke Pravidlá používania.",
   },
+  {
+    q: "Kde nájdem ochranu údajov a prístupnosť?",
+    a: "V pätičke sú Kontakt, Ochrana osobných údajov, Cookies a Vyhlásenie o prístupnosti. Anglické základné údaje sú na stránke English.",
+  },
 ] as const;

@@ -60,12 +60,38 @@ export default function LoginPage() {
       <footer className="relative z-10 mt-auto border-t border-rule/80 px-4 py-5 sm:px-6 md:px-8">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>© SPST Knižnica</span>
-          <Link
-            href="/books"
-            className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
-          >
-            Prejsť do katalógu →
-          </Link>
+          <span className="flex flex-wrap gap-x-3 gap-y-1">
+            <Link
+              href="/contact"
+              className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
+            >
+              Kontakt
+            </Link>
+            <Link
+              href="/privacy"
+              className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
+            >
+              Ochrana údajov
+            </Link>
+            <Link
+              href="/cookies"
+              className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
+            >
+              Cookies
+            </Link>
+            <Link
+              href="/accessibility"
+              className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
+            >
+              Prístupnosť
+            </Link>
+            <Link
+              href="/books"
+              className="font-medium text-sage underline-offset-4 transition hover:text-ink hover:underline"
+            >
+              Prejsť do katalógu →
+            </Link>
+          </span>
         </div>
       </footer>
     </div>

@@ -59,6 +59,51 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.45,
     }),
+    entry("/privacy", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    }),
+    entry("/cookies", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.35,
+    }),
+    entry("/accessibility", {
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    }),
+    entry("/contact", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.45,
+    }),
+    entry("/en", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    }),
+    entry("/en/contact", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.35,
+    }),
+    entry("/en/privacy", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.3,
+    }),
+    entry("/en/cookies", {
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.3,
+    }),
+    entry("/en/accessibility", {
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    }),
     entry("/report-issue", {
       lastModified: now,
       changeFrequency: "monthly",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   analyticsOptedOut,
@@ -9,14 +9,26 @@ import {
   sanitizeFrontendAnalyticsPayload,
   shouldSkipAnalyticsPath,
 } from "@/lib/ops/frontend-analytics";
+import { hasAnalyticsConsent, subscribeConsent } from "@/lib/privacy/consent";
 
 export function FrontendAnalytics() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const lastKey = useRef("");
 
+  const allowed = useSyncExternalStore(
+    subscribeConsent,
+    () => hasAnalyticsConsent() && !analyticsOptedOut(),
+    () => false,
+  );
+
   useEffect(() => {
-    if (!pathname || shouldSkipAnalyticsPath(pathname) || analyticsOptedOut()) {
+    if (
+      !allowed ||
+      !pathname ||
+      shouldSkipAnalyticsPath(pathname) ||
+      analyticsOptedOut()
+    ) {
       return;
     }
 
@@ -53,7 +65,7 @@ export function FrontendAnalytics() {
 
     const timer = window.setTimeout(send, 400);
     return () => window.clearTimeout(timer);
-  }, [pathname, searchParams]);
+  }, [allowed, pathname, searchParams]);
 
   return null;
 }

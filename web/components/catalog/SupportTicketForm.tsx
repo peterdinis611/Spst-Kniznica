@@ -201,8 +201,9 @@ export function SupportTicketForm() {
           <span className="block text-accent">chybu.</span>
         </h1>
         <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          Ak sa katalóg, výpožička alebo prihlásenie správa zvláštne, napíš čo
-          sa stalo. Tiket uložíme a adminovi pošleme e-mail.
+          Ak sa katalóg, výpožička alebo prihlásenie správa zvláštne, alebo web
+          nie je prístupný, napíš čo sa stalo. Tiket uložíme a adminovi pošleme
+          e-mail.
         </p>
         <ol className="mt-8 space-y-3 border-t border-rule pt-6 text-sm">
           <li className="flex gap-3">

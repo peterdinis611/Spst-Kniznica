@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/lib/site";
+import { hasMapsConsent, subscribeConsent } from "@/lib/privacy/consent";
 
 type Geocode = {
   displayName: string;
@@ -22,9 +23,15 @@ export function LibraryMap({
   const [data, setData] = useState<Geocode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
+  const mapsAllowed = useSyncExternalStore(
+    subscribeConsent,
+    hasMapsConsent,
+    () => false,
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!mapsAllowed) return;
     const node = rootRef.current;
     if (!node) return;
     if (typeof IntersectionObserver === "undefined") {
@@ -42,10 +49,10 @@ export function LibraryMap({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [mapsAllowed]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !mapsAllowed) return;
     let cancelled = false;
     const params = new URLSearchParams({ q: query });
     (async () => {
@@ -65,7 +72,24 @@ export function LibraryMap({
     return () => {
       cancelled = true;
     };
-  }, [query, visible]);
+  }, [mapsAllowed, query, visible]);
+
+  if (!mapsAllowed) {
+    return (
+      <div ref={rootRef} className="space-y-2">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Mapa sa načíta až po súhlase. Adresa ostáva vyššie.
+        </p>
+        <button
+          type="button"
+          className="font-mono text-[11px] tracking-wide text-sage underline-offset-2 hover:underline"
+          onClick={() => window.dispatchEvent(new Event("spst:consent-open"))}
+        >
+          Povoliť mapu
+        </button>
+      </div>
+    );
+  }
 
   if (error) {
     return (
