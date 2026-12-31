@@ -28,4 +28,8 @@ export const libraryFaqs = [
     q: "Čo ak na webe niečo nefunguje?",
     a: "Otvor stránku Nahlásiť chybu, vyplň tiket a odošli ho. Admin dostane e-mail a hlásenie uvidí v správe knižnice.",
   },
+  {
+    q: "Môžem katalóg sťahovať botom alebo skriptom?",
+    a: "Nie. Pravidlá SPST Knižnice zakazujú boty a scraping. Automatické sťahovanie katalógu, hromadné rezervácie aj zber údajov čitateľov môžu skončiť obmedzením alebo zablokovaním prístupu. Podrobnosti sú na stránke Pravidlá používania.",
+  },
 ] as const;

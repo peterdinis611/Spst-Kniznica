@@ -81,7 +81,7 @@ Routing: `src/GatewayService/reverse-proxy.json` (mutácie katalógu Staff-gated
 
 ## Frontend (Next.js)
 
-- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`, `/report-issue`), `/admin`, `/login`, status pages  
+- **Routes:** `(catalog)/` (books, authors, categories, bookings, desk, `/library`, `/library/calendar`, `/report-issue`, `/usage-rules`), `/admin`, `/login`, status pages  
 - **BFF:** `web/app/api/bff/[...path]` → gateway; allowlist; **blokuje** `api/internal`  
 - **Auth cookie:** sealed `spst_sid` / `__Host-spst_sid` HttpOnly; BFF berie len cookie (žiadny browser `Authorization`). Staff cesty vyžadujú `isStaff`.  
 - **AuthZ:** CASL + Entra role (Admin / Librarian)  

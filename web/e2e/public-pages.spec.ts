@@ -34,6 +34,19 @@ test.describe("public pages chrome", () => {
     ).toBeVisible({ timeout: 45_000 });
   });
 
+  test("usage rules page warns against bots and scraping", async ({ page }) => {
+    await page.goto("/usage-rules");
+    await expect(
+      page.getByRole("heading", { name: /Pravidlá používania/i }),
+    ).toBeVisible({ timeout: 45_000 });
+    await expect(
+      page.getByRole("heading", { name: /^Boty a scraping$/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/obmedzením alebo zablokovaním prístupu/i),
+    ).toBeVisible();
+  });
+
   test("report issue page shows the ticket form", async ({ page }) => {
     await page.goto("/report-issue");
     await expect(

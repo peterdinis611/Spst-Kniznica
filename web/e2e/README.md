@@ -11,6 +11,7 @@ Smoke and flow tests against the Next.js app. They do not require Entra login.
 - `/401`, `/404`, `/429`, `/500`, `/502`, `/503` — Slovak status copy
 - Next BFF allowlist, staff cookie gate, forged `Authorization` ignored, book existence lookup proxy
 - Ops routes: client-error CSRF gate, ticket CSRF gate, geocode liveness
+- `/usage-rules` — pravidlá používania, zákaz botov a scrapingu
 - `/report-issue` — formulár na nahlásenie chyby
 - Admin shell and `/admin#/tools/lookup` (form when a staff session exists)
 - Optional gateway API (`/health`, catalog, auth config/me, staff lookup/export)

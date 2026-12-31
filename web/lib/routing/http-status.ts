@@ -42,10 +42,10 @@ export const HTTP_STATUS_COPY: Record<HttpStatusCode, HttpStatusCopy> = {
     eyebrow: "429 · príliš veľa požiadaviek",
     title: "Spomaľ na chvíľu",
     description:
-      "Prekročil si limit požiadaviek. Počkaj niekoľko sekúnd a skús to znova — katalóg sa o chvíľu uvoľní.",
+      "Prekročil si limit požiadaviek. Počkaj niekoľko sekúnd a skús to znova. Boty, scraping a hromadná automatizácia môžu viesť k obmedzeniu prístupu.",
     actions: [
       { href: "/", label: "Domov", primary: true },
-      { href: "/books", label: "Skúsiť katalóg" },
+      { href: "/usage-rules", label: "Pravidlá používania" },
     ],
   },
   500: {

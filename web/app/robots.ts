@@ -43,7 +43,14 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/books", "/authors", "/categories", "/sitemap.xml"],
+        allow: [
+          "/",
+          "/books",
+          "/authors",
+          "/categories",
+          "/usage-rules",
+          "/sitemap.xml",
+        ],
         disallow: [...PRIVATE_PATHS],
       },
       ...AI_CRAWLER_ROBOTS_AGENTS.map((userAgent) => ({

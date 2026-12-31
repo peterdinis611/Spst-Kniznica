@@ -7,6 +7,7 @@ test.describe("SEO / AI discovery smoke", () => {
     const body = await res.text();
     expect(body).toContain("<urlset");
     expect(body).toMatch(/https?:\/\/.+\/books/);
+    expect(body).toMatch(/https?:\/\/.+\/usage-rules/);
   });
 
   test("robots.txt points to sitemap and blocks AI crawlers", async ({

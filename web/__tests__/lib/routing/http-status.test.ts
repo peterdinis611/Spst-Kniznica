@@ -35,4 +35,13 @@ describe("HTTP_STATUS_COPY", () => {
       primary: true,
     });
   });
+
+  it("points 429 at the usage rules", () => {
+    expect(HTTP_STATUS_COPY[429].description).toMatch(/scraping/i);
+    expect(HTTP_STATUS_COPY[429].actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ href: "/usage-rules" }),
+      ]),
+    );
+  });
 });

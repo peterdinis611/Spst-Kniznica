@@ -44,4 +44,4 @@ export function isBlockedAiCrawler(userAgent: string | null | undefined): boolea
 }
 
 export const AI_CRAWLER_FORBIDDEN_BODY =
-  "Automatické sťahovanie a klonovanie SPST Knižnice je zakázané.\n";
+  "Automatické sťahovanie a klonovanie SPST Knižnice je zakázané. Pravidlá: /usage-rules\n";
