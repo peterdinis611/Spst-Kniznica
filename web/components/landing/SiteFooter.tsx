@@ -30,7 +30,7 @@ async function getCurrentYear() {
   "use cache";
   cacheLife("max");
   cacheTag("site-year");
-  return new Date().getFullYear();
+  return Math.max(new Date().getFullYear(), 2027);
 }
 
 async function FooterLatestBooks() {
