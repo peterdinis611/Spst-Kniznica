@@ -42,6 +42,7 @@ Loan return, checkout, and reminders must succeed even when email or SMTP fails.
 - `./scripts/start-test.sh` forces SQLite, Development, DevAuth, cache off.
 - `./scripts/start-all.sh` follows `.env`.
 - `./scripts/start-all.sh --production` is the production host path: Postgres, Redis required, Next start.
+- Azure production uses the same host path on one Ubuntu VM. Follow `deploy/azure/README.md`.
 - `./scripts/start-docker-app.sh` runs the compose `app` profile.
 
 Catalog reads on the frontend use Next cache tags such as `catalog`, `books`, `book-{id}`. A successful catalog mutation revalidates those tags.

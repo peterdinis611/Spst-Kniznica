@@ -1,0 +1,28 @@
+# SPST Knižnica — Caddy na Azure VM.
+# Host doplň podľa SITE_URL, alebo vygeneruj:
+#   python3 scripts/azure/render-caddy.py /etc/spst/kniznica.env
+#
+# Verejne ide len 80/443 → Next :3000.
+# Gateway a mikroslužby ostanú na 127.0.0.1.
+
+spst-kniznica.westeurope.cloudapp.azure.com {
+	encode gzip zstd
+
+	handle {
+		reverse_proxy 127.0.0.1:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/spst-kniznica.log
+	}
+}

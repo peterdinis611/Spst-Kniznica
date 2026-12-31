@@ -129,8 +129,12 @@ Lokálne (a na jednom stroji) vieš spustiť aj .NET + Next v kontajneroch. Ško
 
 Kontajnery počúvajú na rovnakých portoch ako host stack (`127.0.0.1:3000`, `:5200`, …) a medzi sebou používajú Docker DNS (`http://book:5203`, Kafka `kafka:29092`). Profile `app` vynúti PostgreSQL. Image build: `deploy/docker/dotnet.Dockerfile`, `deploy/docker/web.Dockerfile`.
 
+## Azure
+
+Prvý Azure cieľ je Linux VM s rovnakým loopback modelom. Postup: [`azure/README.md`](azure/README.md).
+
 ## Čo ešte nie je
 
 - Multi-node / Kubernetes  
-- Managed PaaS one-click  
+- Managed PaaS one-click (Container Apps, App Service)  
 - Observability scrape pre kontajnerové služby (Prometheus stále cieli `host.docker.internal`)

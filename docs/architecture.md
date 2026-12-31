@@ -4,7 +4,7 @@
 Lokálne SQLite; Production PostgreSQL (DB-per-service). Infra v Docker Compose (Redis, Kafka, RabbitMQ, Postgres).
 
 Tento dokument je mapa systému. Pre UI/tokeny pozri [`design.md`](./design.md).  
-Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Quickstart: root [`README.md`](../README.md).
+Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Azure VM: [`../deploy/azure/README.md`](../deploy/azure/README.md). Quickstart: root [`README.md`](../README.md).
 
 ---
 

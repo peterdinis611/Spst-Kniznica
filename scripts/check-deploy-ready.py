@@ -4,6 +4,7 @@
 Usage:
   ./scripts/check-deploy-ready.py
   ./scripts/check-deploy-ready.py /etc/spst/kniznica.env
+  ./scripts/check-deploy-ready.py --target azure-vm /etc/spst/kniznica.env
 """
 
 from __future__ import annotations
@@ -24,8 +25,46 @@ from _spst import (
 )
 
 
-def load_deploy_env(argv: list[str]) -> None:
-    env_file = argv[1] if len(argv) > 1 else ""
+PLACEHOLDER_ENTRA_IDS = {
+    "00000000-0000-4000-8000-00000000aaaa",
+    "00000000-0000-4000-8000-00000000bbbb",
+}
+
+
+def parse_args(argv: list[str]) -> tuple[str, str | None]:
+    env_file = ""
+    target: str | None = None
+    args = argv[1:]
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in {"-h", "--help"}:
+            print(__doc__.strip())
+            raise SystemExit(0)
+        if arg == "--target":
+            if index + 1 >= len(args):
+                print("--target potrebuje hodnotu: vps alebo azure-vm", file=sys.stderr)
+                raise SystemExit(1)
+            target = args[index + 1]
+            index += 2
+            continue
+        if arg.startswith("--target="):
+            target = arg.split("=", 1)[1]
+            index += 1
+            continue
+        if arg.startswith("-"):
+            print(f"Neznámy argument: {arg}", file=sys.stderr)
+            raise SystemExit(1)
+        if env_file:
+            print(f"Navyše argument: {arg}", file=sys.stderr)
+            raise SystemExit(1)
+        env_file = arg
+        index += 1
+    return env_file, target
+
+
+def load_deploy_env(argv: list[str]) -> str:
+    env_file, cli_target = parse_args(argv)
     if env_file:
         path = Path(env_file)
         if not path.is_file():
@@ -45,6 +84,26 @@ def load_deploy_env(argv: list[str]) -> None:
     elif (ROOT / ".env.production").is_file():
         os.environ["SPST_ENV_FILE"] = str(ROOT / ".env.production")
 
+    target = (cli_target or os.environ.get("SPST_DEPLOY_TARGET") or "vps").strip().lower()
+    if target not in {"vps", "azure-vm"}:
+        print(f"SPST_DEPLOY_TARGET musí byť vps alebo azure-vm (got: {target})", file=sys.stderr)
+        raise SystemExit(1)
+    os.environ["SPST_DEPLOY_TARGET"] = target
+    return target
+
+
+def entra_value(*names: str) -> str:
+    for name in names:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def looks_like_placeholder_entra(value: str) -> bool:
+    lowered = value.lower()
+    return any(placeholder in lowered for placeholder in PLACEHOLDER_ENTRA_IDS)
+
 
 def allowed_domains() -> list[str]:
     domains: list[str] = []
@@ -63,8 +122,9 @@ def allowed_domains() -> list[str]:
 
 
 def main() -> int:
-    load_deploy_env(sys.argv)
+    target = load_deploy_env(sys.argv)
     print("==> Deploy-ready gate (Production hard mode)")
+    print(f"  · target={target}")
     print()
 
     gate = Gate()
@@ -81,8 +141,28 @@ def main() -> int:
     site = os.environ.get("SITE_URL") or os.environ.get("NEXT_PUBLIC_SITE_URL") or ""
     if not site or "localhost" in site or not site.startswith("https://"):
         gate.fail(f"SITE_URL must be public https://… (got: {site or 'empty'})")
+    elif target == "azure-vm" and "://" in site:
+        host = site.split("://", 1)[1].split("/", 1)[0]
+        if host.replace(".", "").isdigit() or host.startswith("["):
+            gate.fail("Azure SITE_URL musí byť DNS meno (Caddy / Let's Encrypt), nie holá IP")
+        else:
+            gate.ok(f"SITE_URL={site}")
     else:
         gate.ok(f"SITE_URL={site}")
+
+    entra_enabled = os.environ.get("Entra__Enabled", "").strip().lower()
+    tenant = entra_value("Entra__TenantId", "NEXT_PUBLIC_AZURE_TENANT_ID")
+    client = entra_value("Entra__ClientId", "NEXT_PUBLIC_AZURE_CLIENT_ID")
+    audience = entra_value("Entra__Audience")
+    scope = entra_value("Entra__ApiScope", "NEXT_PUBLIC_AZURE_API_SCOPE")
+    if entra_enabled != "true":
+        gate.fail("Entra__Enabled musí byť true pre Production deploy")
+    elif not tenant or not client or not audience or not scope:
+        gate.fail("Doplň Entra__TenantId, Entra__ClientId, Entra__Audience a Entra__ApiScope")
+    elif looks_like_placeholder_entra(tenant) or looks_like_placeholder_entra(client):
+        gate.fail("Entra ID v env sú placeholdery z repozitára — doplň školský tenant a app registration")
+    else:
+        gate.ok("Entra ID nastavené")
 
     gateway = os.environ.get("GATEWAY_URL") or os.environ.get("NEXT_PUBLIC_API_URL") or ""
     if not gateway:
@@ -230,7 +310,10 @@ def main() -> int:
     else:
         gate.ok("ASPNETCORE_URLS loopback / unset")
 
-    print("  · Firewall go-live: expose only 80/443 (Caddy). Gateway and services stay on 127.0.0.1.")
+    if target == "azure-vm":
+        print("  · Azure NSG: verejne len 80/443. SSH len z admin IP. Gateway a služby ostanú na 127.0.0.1.")
+    else:
+        print("  · Firewall go-live: expose only 80/443 (Caddy). Gateway and services stay on 127.0.0.1.")
 
     templates = ROOT / "src" / "EmailService" / "Templates"
     missing_template = False

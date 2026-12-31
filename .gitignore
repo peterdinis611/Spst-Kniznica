@@ -34,3 +34,6 @@ web/.DS_Store
 .env.production
 !.env.example
 !deploy/env.production.example
+deploy/azure/*.env
+!deploy/azure/env.azure.example
+deploy/azure/Caddyfile.generated

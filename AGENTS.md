@@ -10,4 +10,4 @@ Project skills live in `.agents/skills/`. Reach for them by task:
 - Allowlist, cookies, CSP, HtmlSafety, redirects: `spst-security`
 - Which test command to run: `spst-testing`
 
-Keep the BFF block on `api/internal`. A local start uses the repo scripts in `spst-local-stack`.
+Keep the BFF block on `api/internal`. A local start uses the repo scripts in `spst-local-stack`. Production deploy: VPS in `deploy/README.md`, Azure VM in `deploy/azure/README.md`.
