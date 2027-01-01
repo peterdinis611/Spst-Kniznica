@@ -54,9 +54,9 @@ wait_http() {
   local name="$1"
   local url="$2"
   local pidfile="$3"
-  local attempts="${4:-60}"
-  local i
-  for i in $(seq 1 "$attempts"); do
+  local timeout_s="${4:-180}"
+  local deadline=$((SECONDS + timeout_s))
+  while (( SECONDS < deadline )); do
     if curl -fsS --max-time 2 "$url" >/dev/null 2>&1; then
       echo "  ✓ $name"
       return 0
@@ -66,7 +66,7 @@ wait_http() {
       dump_logs
       exit 1
     fi
-    sleep 2
+    sleep 1
   done
   echo "timeout waiting for $name ($url)" >&2
   dump_logs
@@ -103,6 +103,6 @@ start_svc auth AuthService http://127.0.0.1:5210
 wait_http AuthService http://127.0.0.1:5210/health "$RUN_DIR/auth.pid"
 
 start_svc gateway GatewayService http://127.0.0.1:5200
-wait_http GatewayService http://127.0.0.1:5200/health "$RUN_DIR/gateway.pid" 45
+wait_http GatewayService http://127.0.0.1:5200/health "$RUN_DIR/gateway.pid" 180
 
 echo "CI stack ready"

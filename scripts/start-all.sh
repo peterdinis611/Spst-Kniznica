@@ -471,21 +471,56 @@ start_storybook() {
   PIDS+=("$pid")
 }
 
+service_pid_alive() {
+  local pidfile="$1"
+  local pid
+  [[ -f "$pidfile" ]] || return 1
+  pid="$(tr -d '[:space:]' <"$pidfile" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  kill -0 "$pid" 2>/dev/null
+}
+
+dump_wait_log() {
+  local logfile="$1"
+  if [[ -f "$logfile" ]]; then
+    echo "    --- tail $logfile ---"
+    tail -n 24 "$logfile" | sed 's/^/    /'
+  fi
+}
+
 wait_http() {
   local name="$1"
   local url="$2"
-  local attempts="${3:-80}"
+  local timeout_s="${3:-180}"
   local required="${4:-0}"
+  local pid_name="${5:-$name}"
+  local logfile="$LOG_DIR/${name}.log"
+  local pidfile="$PID_DIR/${pid_name}.pid"
+  local deadline=$((SECONDS + timeout_s))
 
-  for ((i = 1; i <= attempts; i++)); do
-    if curl -fsS --max-time 8 "$url" >/dev/null 2>&1; then
+  if [[ "$name" == "gateway-ready" ]]; then
+    logfile="$LOG_DIR/gateway.log"
+    pidfile="$PID_DIR/gateway.pid"
+  fi
+
+  while (( SECONDS < deadline )); do
+    if curl -fsS --max-time 4 "$url" >/dev/null 2>&1; then
       echo "  ✓ $name ready"
       return 0
     fi
-    sleep 0.2
+    if [[ -f "$pidfile" ]] && ! service_pid_alive "$pidfile"; then
+      echo "  ! $name proces skončil pred ready (log: $logfile)"
+      dump_wait_log "$logfile"
+      if [[ "$required" -eq 1 ]]; then
+        return 1
+      fi
+      return 0
+    fi
+    sleep 0.4
   done
 
-  echo "  ! $name ešte nie je ready (log: $LOG_DIR/${name}.log)"
+  echo "  ! $name ešte nie je ready (log: $logfile)"
+  dump_wait_log "$logfile"
   if [[ "$required" -eq 1 ]]; then
     return 1
   fi
@@ -512,7 +547,7 @@ collect_waits() {
   done
   WAIT_PIDS=()
   FAILED=0
-  for name in book booking auth gateway web; do
+  for name in book booking auth gateway web author category; do
     status="$(cat "$WAIT_DIR/$name" 2>/dev/null || echo fail)"
     if [[ "$status" != "ok" ]]; then
       FAILED=1
@@ -806,23 +841,23 @@ echo "==> Čakám na health endpointy"
 FAILED=0
 rm -rf "$WAIT_DIR"
 mkdir -p "$WAIT_DIR"
-wait_http_bg "author"    "http://127.0.0.1:5207/health"
-wait_http_bg "category"  "http://127.0.0.1:5204/health"
-wait_http_bg "book"      "http://127.0.0.1:5203/health" 100 1
-wait_http_bg "booking"   "http://127.0.0.1:5208/health" 100 1
-wait_http_bg "workers"   "http://127.0.0.1:5209/health"
-wait_http_bg "messaging" "http://127.0.0.1:5205/health"
-wait_http_bg "cache"     "http://127.0.0.1:5206/health"
-wait_http_bg "auth"      "http://127.0.0.1:5210/health" 100 1
-wait_http_bg "admin"     "http://127.0.0.1:5211/health"
-wait_http_bg "email"     "http://127.0.0.1:5212/health"
-wait_http_bg "roles"     "http://127.0.0.1:5213/health"
-wait_http_bg "logs"      "http://127.0.0.1:5214/health"
-wait_http_bg "analytics" "http://127.0.0.1:5215/health"
-wait_http_bg "gateway"   "http://127.0.0.1:5200/health" 120 1
-wait_http_bg "web"       "http://127.0.0.1:3000" 120 1
+wait_http_bg "author"    "http://127.0.0.1:5207/health" 300 1
+wait_http_bg "category"  "http://127.0.0.1:5204/health" 300 1
+wait_http_bg "book"      "http://127.0.0.1:5203/health" 300 1
+wait_http_bg "booking"   "http://127.0.0.1:5208/health" 300 1
+wait_http_bg "workers"   "http://127.0.0.1:5209/health" 180
+wait_http_bg "messaging" "http://127.0.0.1:5205/health" 180
+wait_http_bg "cache"     "http://127.0.0.1:5206/health" 180
+wait_http_bg "auth"      "http://127.0.0.1:5210/health" 180 1
+wait_http_bg "admin"     "http://127.0.0.1:5211/health" 180
+wait_http_bg "email"     "http://127.0.0.1:5212/health" 180
+wait_http_bg "roles"     "http://127.0.0.1:5213/health" 180
+wait_http_bg "logs"      "http://127.0.0.1:5214/health" 180
+wait_http_bg "analytics" "http://127.0.0.1:5215/health" 180
+wait_http_bg "gateway"   "http://127.0.0.1:5200/health" 180 1
+wait_http_bg "web"       "http://127.0.0.1:3000" 180 1
 if [[ "$SKIP_STORYBOOK" -eq 0 ]]; then
-  wait_http_bg "storybook" "http://127.0.0.1:6006" 160
+  wait_http_bg "storybook" "http://127.0.0.1:6006" 180
 fi
 collect_waits
 
@@ -835,14 +870,14 @@ if [[ "$FAILED" -eq 0 ]]; then
   run_expand_data
 fi
 # Ready = gateway + book + booking probes (stricter than /health liveness).
-wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 80 1 || FAILED=1
+wait_http "gateway-ready" "http://127.0.0.1:5200/health/ready" 180 1 || FAILED=1
 echo
 
 if [[ "$FAILED" -ne 0 ]]; then
   cat <<EOF
 ==> Stack NIE JE pripravený
 
-  Kritické služby (book / booking / auth / gateway[/ready] / web) neodpovedajú.
+  Kritické služby (book / author / category / booking / auth / gateway[/ready] / web) neodpovedajú.
   Skontroluj logy: $LOG_DIR
   Stop:           ./scripts/stop-all.sh
 
