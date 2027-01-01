@@ -19,7 +19,7 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.32.0",
+    "@azure/msal-browser": "^5.32.1",
     "@base-ui/react": "^1.10.0",
     "@casl/ability": "^7.1.4",
     "@casl/react": "^7.1.1",
@@ -28,8 +28,8 @@
     "@tanstack/charts": "^1.7.2",
     "@tanstack/react-pacer": "^0.24.1",
     "@tanstack/react-query": "^5.109.0",
-    "@tanstack/react-virtual": "^3.15.6",
-    "@tanstack/redact": "^0.5.10",
+    "@tanstack/react-virtual": "^3.15.7",
+    "@tanstack/redact": "^0.5.13",
     "@tiptap/core": "^3.35.4",
     "@tiptap/extension-color": "^3.35.4",
     "@tiptap/extension-link": "^3.35.4",
