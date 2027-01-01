@@ -57,6 +57,7 @@ const createBookingSchema = z.object({
     .trim()
     .max(1000, "Poznámka môže mať najviac 1000 znakov.")
     .optional(),
+  turnstileToken: z.string().trim().optional(),
 });
 
 const updateBookingSchema = z.object({
@@ -154,6 +155,7 @@ export const createBookingAction = actionClient
           borrowerEmail: parsedInput.borrowerEmail,
           status: BOOKING_STATUS.reserved,
           notes: parsedInput.notes || null,
+          turnstileToken: parsedInput.turnstileToken ?? null,
         },
         undefined,
         token,

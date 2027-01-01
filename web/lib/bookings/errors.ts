@@ -19,6 +19,9 @@ export function explainBookingError(message: string): string {
   ) {
     return "Všetky exempláre sú obsadené — niekto iný má titul rezervovaný.";
   }
+  if (/turnstile/i.test(message)) {
+    return "Overenie proti robotom zlyhalo. Obnov stránku a skús znova.";
+  }
   if (/\b401\b/.test(message) || /unauthorized/i.test(message)) {
     return "Na výpožičku musíš byť prihlásený.";
   }

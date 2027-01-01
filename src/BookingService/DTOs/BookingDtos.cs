@@ -47,6 +47,9 @@ public class CreateBookingRequest : IBookingRequest
     public BookingStatus Status { get; set; } = BookingStatus.Reserved;
     public DateTimeOffset DueDate { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Cloudflare Turnstile token when <c>Turnstile:Enabled</c> is true.</summary>
+    public string? TurnstileToken { get; set; }
 }
 
 public class UpdateBookingRequest : IBookingRequest

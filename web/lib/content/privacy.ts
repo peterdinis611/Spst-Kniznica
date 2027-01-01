@@ -42,7 +42,7 @@ export const privacySections = [
     title: "Komu údaje odchádzajú",
     items: [
       "Microsoft — školské prihlásenie Entra ID.",
-      "Cloudflare Turnstile — ochrana prihlásenia a formulárov pred botmi, ak je zapnutá.",
+      "Cloudflare Turnstile — ochrana prihlásenia, rezervácií a formulárov pred botmi, ak je zapnutá.",
       "Poskytovateľ e-mailu školy — správy o výpožičkách a tikety.",
       "OpenStreetMap — až keď povolíš mapu; prehliadač vtedy načíta vloženú mapu.",
       "Hosting webu a databáz — prevádzka aplikácie.",

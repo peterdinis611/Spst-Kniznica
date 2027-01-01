@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Text;
 
 namespace BookingService.Controllers;
@@ -19,6 +20,7 @@ public class LibraryOpsController(
     WaitlistService waitlist,
     FavoritesService favorites,
     Interfaces.IBookingService bookings,
+    TurnstileVerifier turnstile,
     IAuditLogger audit) : ControllerBase
 {
     [HttpGet("policy")]
@@ -326,6 +328,17 @@ public class LibraryOpsController(
         request.BorrowerEmail = email;
         var name = User.GetDisplayName();
         if (!string.IsNullOrWhiteSpace(name)) request.BorrowerName = name;
+
+        if (!await turnstile.VerifyAsync(
+                request.TurnstileToken,
+                HttpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken))
+        {
+            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["turnstileToken"] = ["Cloudflare Turnstile overenie zlyhalo."],
+            }));
+        }
 
         var entry = await waitlist.JoinAsync(request, cancellationToken);
         audit.StaffAction(User, "booking.waitlist.join", "WaitlistEntry", entry.Id.ToString(), new

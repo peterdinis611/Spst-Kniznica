@@ -33,6 +33,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FavoriteToggle } from "@/components/catalog/FavoriteToggle";
+import {
+  isTurnstileConfigured,
+  TurnstileWidget,
+} from "@/components/security/TurnstileWidget";
 import { toast } from "@/lib/toast";
 
 type ReserveSlipProps = {
@@ -143,6 +147,8 @@ export function ReserveSlip({
   const [clientError, setClientError] = useState<string | null>(null);
   const [waitlistJoined, setWaitlistJoined] = useState(false);
   const [waitlistPending, startWaitlist] = useTransition();
+  const turnstileRequired = isTurnstileConfigured();
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const { executeAsync, result, reset } = useAction(createBookingAction);
   const policy = useAction(getLoanPolicyAction);
   const waitlist = useAction(joinWaitlistAction);
@@ -195,11 +201,21 @@ export function ReserveSlip({
     if (issued) setOpen(true);
   }, [issued]);
 
+  useEffect(() => {
+    if (!open) {
+      setTurnstileToken(null);
+    }
+  }, [open]);
+
   const [bookingError, submitBooking] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       setClientError(null);
       if (!authenticated || !displayEmail) {
         return "Na výpožičný lístok sa musíš prihlásiť.";
+      }
+      const tokenFromForm = String(formData.get("turnstileToken") ?? "").trim();
+      if (turnstileRequired && !tokenFromForm) {
+        return "Potvrď ochranu proti robotom (Turnstile).";
       }
       try {
         const accessToken = await resolveActionAccessToken({
@@ -215,6 +231,7 @@ export function ReserveSlip({
           borrowerEmail: displayEmail,
           dueDate: toDueDateIso(nextDue),
           notes: nextNotes || undefined,
+          turnstileToken: tokenFromForm || undefined,
         });
         if (booked?.serverError) return booked.serverError;
         const validation = firstValidationMessage(booked?.validationErrors);
@@ -494,6 +511,20 @@ export function ReserveSlip({
             </p>
           ) : null}
 
+          {turnstileRequired ? (
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Krátke overenie pred vystavením lístka alebo zaradením do fronty.
+              </p>
+              <TurnstileWidget onToken={setTurnstileToken} />
+              <input
+                type="hidden"
+                name="turnstileToken"
+                value={turnstileToken ?? ""}
+              />
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-row sm:justify-end">
             <Button
               type="button"
@@ -506,10 +537,18 @@ export function ReserveSlip({
             {!available ? (
               <Button
                 type="button"
-                disabled={waitlistPending || waitlistJoined}
+                disabled={
+                  waitlistPending ||
+                  waitlistJoined ||
+                  (turnstileRequired && !turnstileToken)
+                }
                 className="h-11 w-full whitespace-normal rounded-none bg-ink px-4 text-sm leading-snug text-paper hover:bg-ink/90 sm:min-w-[14rem] sm:px-5 sm:whitespace-nowrap"
                 onClick={() => {
                   setClientError(null);
+                  if (turnstileRequired && !turnstileToken) {
+                    setClientError("Potvrď ochranu proti robotom (Turnstile).");
+                    return;
+                  }
                   startWaitlist(async () => {
                     try {
                       const accessToken = await resolveActionAccessToken({
@@ -520,6 +559,7 @@ export function ReserveSlip({
                         accessToken,
                         bookId,
                         borrowerName: displayName || displayEmail,
+                        turnstileToken: turnstileToken ?? undefined,
                       });
                       if (joined?.serverError) {
                         setClientError(joined.serverError);
@@ -542,7 +582,11 @@ export function ReserveSlip({
               </Button>
             ) : (
               <SlipSubmitButton
-                disabled={!available || Boolean(policy.result.data?.freezeNewLoans)}
+                disabled={
+                  !available ||
+                  Boolean(policy.result.data?.freezeNewLoans) ||
+                  (turnstileRequired && !turnstileToken)
+                }
               />
             )}
           </div>

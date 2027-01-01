@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Export;
 using SpstKniznica.Common.Hosting;
+using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Pagination;
 using SpstKniznica.Common.Text;
 
@@ -18,6 +19,7 @@ public class BookingsController(
     IBookingService bookings,
     IRoleDirectory roles,
     IAuditLogger audit,
+    TurnstileVerifier turnstile,
     ILogger<BookingsController> logger) : ControllerBase
 {
     [HttpGet]
@@ -289,6 +291,17 @@ public class BookingsController(
         if (!string.IsNullOrWhiteSpace(name))
         {
             request.BorrowerName = name;
+        }
+
+        if (!await turnstile.VerifyAsync(
+                request.TurnstileToken,
+                HttpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken))
+        {
+            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["turnstileToken"] = ["Cloudflare Turnstile overenie zlyhalo."],
+            }));
         }
 
         logger.LogInformation(

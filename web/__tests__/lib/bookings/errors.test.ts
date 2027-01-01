@@ -35,6 +35,12 @@ describe("explainBookingError", () => {
     );
   });
 
+  it("maps turnstile failures to Slovak copy", () => {
+    expect(explainBookingError("turnstileToken: Cloudflare Turnstile overenie zlyhalo.")).toBe(
+      "Overenie proti robotom zlyhalo. Obnov stránku a skús znova.",
+    );
+  });
+
   it("passes through unknown messages", () => {
     expect(explainBookingError("Niečo iné")).toBe("Niečo iné");
   });

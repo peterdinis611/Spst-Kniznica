@@ -16,9 +16,9 @@ export const accessibilitySupports = [
     title: "Sluchovo postihnutí a používatelia bez zvuku",
     titleEn: "Deaf and hard-of-hearing users",
     detail:
-      "Katalóg nevyžaduje zvuk ani video. Stav výpožičky, filtre, chyby a potvrdenia sú viditeľné v texte; kontakt je možný e-mailom a formulárom Nahlásiť chybu, nie len telefonicky.",
+      "Katalóg nevyžaduje zvuk ani video. Stav výpožičky, filtre, chyby a potvrdenia sú viditeľné v texte; Turnstile pri rezervácii je krátke vizuálne/tlačidlové overenie, nie zvuková výzva. Kontakt je možný e-mailom a formulárom Nahlásiť chybu, nie len telefonicky.",
     detailEn:
-      "The catalogue does not rely on sound or video. Loan status, filters, errors and confirmations are shown as text; you can contact the school by email and the report form, not only by phone.",
+      "The catalogue does not rely on sound or video. Loan status, filters, errors and confirmations are shown as text; Turnstile on reservations is a short visual control, not an audio challenge. You can contact the school by email and the report form, not only by phone.",
   },
 ] as const;
 

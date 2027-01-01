@@ -54,6 +54,9 @@ public sealed class JoinWaitlistRequest
     public required string BorrowerName { get; set; }
     public required string BorrowerEmail { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Cloudflare Turnstile token when <c>Turnstile:Enabled</c> is true.</summary>
+    public string? TurnstileToken { get; set; }
 }
 
 public sealed class FavoriteBookDto

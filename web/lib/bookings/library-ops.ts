@@ -313,6 +313,7 @@ export const joinWaitlistAction = actionClient
       bookId: z.string().trim().min(1),
       borrowerName: z.string().trim().min(1).max(200),
       notes: z.string().trim().max(1000).optional(),
+      turnstileToken: z.string().trim().optional(),
     }),
   )
   .action(async ({ parsedInput }): Promise<WaitlistEntry> => {
@@ -325,6 +326,7 @@ export const joinWaitlistAction = actionClient
           borrowerName: parsedInput.borrowerName,
           borrowerEmail: "ignored@server",
           notes: parsedInput.notes,
+          turnstileToken: parsedInput.turnstileToken ?? null,
         },
         undefined,
         token,
