@@ -164,6 +164,12 @@ def main() -> int:
     else:
         gate.ok("Entra ID nastavené")
 
+    dev_admin = os.environ.get("SPST_DEV_ADMIN", "").strip().lower()
+    if dev_admin in {"1", "true", "yes", "on"}:
+        gate.fail("SPST_DEV_ADMIN nesmie byť zapnuté v Production deploy")
+    else:
+        gate.ok("SPST_DEV_ADMIN vypnuté")
+
     gateway = os.environ.get("GATEWAY_URL") or os.environ.get("NEXT_PUBLIC_API_URL") or ""
     if not gateway:
         gate.fail("GATEWAY_URL (or NEXT_PUBLIC_API_URL) must point at loopback gateway")

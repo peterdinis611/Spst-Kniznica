@@ -3,6 +3,9 @@
 import { z } from "zod";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { apiGet, apiPost, apiPut, withQuery } from "@/lib/api";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/auth/session-constants";
+import { resolveSessionIdentityFromSealed } from "@/lib/auth/session-guard";
 import { readSessionAccessToken } from "@/lib/auth/session";
 import { expireCatalogAfterMutation } from "@/lib/catalog/revalidate-catalog";
 import { actionClient } from "@/lib/shared";
@@ -16,6 +19,14 @@ import type { BookingDto } from "./types";
 /** Cookie-only — ignore client-supplied Bearer to prevent token exfil via action args. */
 async function resolveServerToken(_explicit?: string): Promise<string | undefined> {
   return (await readSessionAccessToken()) ?? undefined;
+}
+
+/** Readers must not scope bookings via query params — BookingService uses the bearer email. */
+async function canUseStaffBookingFilters(): Promise<boolean> {
+  const jar = await cookies();
+  const sealed = jar.get(SESSION_COOKIE)?.value;
+  const identity = await resolveSessionIdentityFromSealed(sealed);
+  return Boolean(identity?.isStaff);
 }
 
 const optionalText = z
@@ -41,16 +52,6 @@ const searchBookingsSchema = z.object({
 const createBookingSchema = z.object({
   accessToken: z.string().trim().optional(),
   bookId: z.string().trim().min(1, "Chýba kniha."),
-  borrowerName: z
-    .string()
-    .trim()
-    .min(1, "Meno je povinné.")
-    .max(200, "Meno je príliš dlhé."),
-  borrowerEmail: z
-    .string()
-    .trim()
-    .email("Zadaj platný email.")
-    .max(256, "Email je príliš dlhý."),
   dueDate: z.string().trim().min(8, "Vyber termín vrátenia.").optional(),
   notes: z
     .string()
@@ -108,6 +109,7 @@ export const searchBookingsAction = actionClient
       pageSize,
     } = parsedInput;
     const token = await resolveServerToken(accessToken);
+    const staffFilters = await canUseStaffBookingFilters();
 
     const result = await runBooking(() =>
       apiGet<PagedResult<BookingDto>>(
@@ -115,8 +117,8 @@ export const searchBookingsAction = actionClient
           page,
           pageSize,
           search,
-          borrowerEmail,
-          className,
+          ...(staffFilters && borrowerEmail ? { borrowerEmail } : {}),
+          ...(staffFilters && className ? { className } : {}),
           bookId,
           bookCopyId,
           status,
@@ -151,8 +153,6 @@ export const createBookingAction = actionClient
         "/api/bookings",
         {
           bookId: parsedInput.bookId,
-          borrowerName: parsedInput.borrowerName,
-          borrowerEmail: parsedInput.borrowerEmail,
           status: BOOKING_STATUS.reserved,
           notes: parsedInput.notes || null,
           turnstileToken: parsedInput.turnstileToken ?? null,

@@ -326,8 +326,8 @@ public class LibraryOpsController(
         var email = User.GetEmail();
         if (string.IsNullOrWhiteSpace(email)) return Unauthorized();
         request.BorrowerEmail = email;
-        var name = User.GetDisplayName();
-        if (!string.IsNullOrWhiteSpace(name)) request.BorrowerName = name;
+        var displayName = User.GetDisplayName()?.Trim();
+        request.BorrowerName = !string.IsNullOrEmpty(displayName) ? displayName : email;
 
         if (!await turnstile.VerifyAsync(
                 request.TurnstileToken,

@@ -227,8 +227,6 @@ export function ReserveSlip({
         const booked = await executeAsync({
           accessToken,
           bookId,
-          borrowerName: displayName || displayEmail,
-          borrowerEmail: displayEmail,
           dueDate: toDueDateIso(nextDue),
           notes: nextNotes || undefined,
           turnstileToken: tokenFromForm || undefined,
