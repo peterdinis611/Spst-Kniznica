@@ -22,8 +22,11 @@ export {
   type SearchCategoriesResult,
 } from "./categories";
 export {
+  getStaffBookCopiesAction,
   lookupBookCopyAction,
   updateBookCopyStatusAction,
   type BookCopyLookup,
   type BookCopyStatusUpdate,
+  type StaffBookCopies,
+  type StaffBookCopy,
 } from "./copies";

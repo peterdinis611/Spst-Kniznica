@@ -66,7 +66,7 @@ Prefer Tailwind semantic classes: `bg-paper`, `text-ink`, `border-rule`, `bg-acc
 5. **Asymmetry OK** — overlap / diagonal len keď podporí hierarchiu, nie dekorácia pre dekoráciu.  
 6. **Admin (`/admin`)** — utilitárny react-admin; zachovaj sharp radius a mono pre IDs, ale nekopíruj marketing hero.
 
-Status pages (`/401`, `/404`, `/429`, `/502`, `/503`): plný `HttpStatusPanel` so slovenským copy z `web/lib/routing/http-status.ts`.
+Status pages (`/400`, `/401`, `/403`, `/404`, `/409`, `/410`, `/413`, `/429`, `/500`, `/502`, `/503`, `/504`): plný `HttpStatusPanel` so slovenským copy z `web/lib/routing/http-status.ts`. Ostatné 4xx/5xx, ktoré stack vie vrátiť, sa mapujú na tieto stránky podľa `web/lib/routing/http-error-coverage.ts`.
 
 ---
 

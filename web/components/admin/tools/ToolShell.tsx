@@ -42,9 +42,9 @@ export function ToolCard({
 }) {
   return (
     <section className="border border-rule bg-card p-4">
-      <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+      <h2 className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
         {title}
-      </p>
+      </h2>
       <div className="mt-3">{children}</div>
     </section>
   );

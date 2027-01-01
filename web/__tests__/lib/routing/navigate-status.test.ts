@@ -8,8 +8,10 @@ import {
 describe("hrefForHttpStatus", () => {
   it("maps known codes to status routes", () => {
     expect(hrefForHttpStatus(401)).toBe("/401");
+    expect(hrefForHttpStatus(403)).toBe("/403");
     expect(hrefForHttpStatus(404)).toBe("/404");
     expect(hrefForHttpStatus(503)).toBe("/503");
+    expect(hrefForHttpStatus(504)).toBe("/504");
   });
 
   it("adds safe next query for 401", () => {
@@ -34,6 +36,7 @@ describe("shouldRedirectToStatusPage", () => {
     expect(shouldRedirectToStatusPage(401, "/api/books")).toBe(true);
     expect(shouldRedirectToStatusPage(502, "/api/books")).toBe(true);
     expect(shouldRedirectToStatusPage(503, "/api/books")).toBe(true);
+    expect(shouldRedirectToStatusPage(504, "/api/books")).toBe(true);
   });
 
   it("skips auth bootstrap paths and non-gateway codes", () => {

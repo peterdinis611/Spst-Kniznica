@@ -1,4 +1,8 @@
-export type HttpStatusCode = 401 | 404 | 429 | 500 | 502 | 503;
+export const HTTP_STATUS_PAGE_CODES = [
+  400, 401, 403, 404, 409, 410, 413, 429, 500, 502, 503, 504,
+] as const;
+
+export type HttpStatusCode = (typeof HTTP_STATUS_PAGE_CODES)[number];
 
 export type HttpStatusAction = {
   href: string;
@@ -15,6 +19,17 @@ export type HttpStatusCopy = {
 };
 
 export const HTTP_STATUS_COPY: Record<HttpStatusCode, HttpStatusCopy> = {
+  400: {
+    code: 400,
+    eyebrow: "400 · chybná požiadavka",
+    title: "Požiadavka nedáva zmysel",
+    description:
+      "Server nerozumie tejto požiadavke. Skontroluj adresu alebo odoslané údaje a skús to znova.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/books", label: "Katalóg kníh" },
+    ],
+  },
   401: {
     code: 401,
     eyebrow: "401 · bez prístupu",
@@ -26,6 +41,17 @@ export const HTTP_STATUS_COPY: Record<HttpStatusCode, HttpStatusCopy> = {
       { href: "/", label: "Domov" },
     ],
   },
+  403: {
+    code: 403,
+    eyebrow: "403 · prístup zakázaný",
+    title: "Sem nemáš prístup",
+    description:
+      "Táto časť knižnice je len pre oprávnený personál. Ak potrebuješ vstup, ozvi sa knihovníkovi.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/contact", label: "Kontakt" },
+    ],
+  },
   404: {
     code: 404,
     eyebrow: "404 · mimo regálov",
@@ -35,6 +61,39 @@ export const HTTP_STATUS_COPY: Record<HttpStatusCode, HttpStatusCopy> = {
     actions: [
       { href: "/", label: "Domov", primary: true },
       { href: "/books", label: "Katalóg kníh" },
+    ],
+  },
+  409: {
+    code: 409,
+    eyebrow: "409 · konflikt",
+    title: "Stav sa medzitým zmenil",
+    description:
+      "Táto operácia koliduje s aktuálnym stavom záznamu. Obnov stránku a skús to znova.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/books", label: "Katalóg kníh" },
+    ],
+  },
+  410: {
+    code: 410,
+    eyebrow: "410 · natrvalo odstránené",
+    title: "Tento obsah už nie je",
+    description:
+      "Táto adresa bola vyradená a už sa nevracia. Pokračuj v katalógu alebo na úvodnej stránke.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/books", label: "Katalóg kníh" },
+    ],
+  },
+  413: {
+    code: 413,
+    eyebrow: "413 · príliš veľký obsah",
+    title: "Obsah je príliš veľký",
+    description:
+      "Odoslaný súbor alebo formulár prekročil limit. Zmenši obsah a skús to znova.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/report-issue", label: "Nahlásiť problém" },
     ],
   },
   429: {
@@ -81,15 +140,19 @@ export const HTTP_STATUS_COPY: Record<HttpStatusCode, HttpStatusCopy> = {
       { href: "/books", label: "Skúsiť katalóg" },
     ],
   },
+  504: {
+    code: 504,
+    eyebrow: "504 · brána sa nedočkala",
+    title: "Odpoveď prišla neskoro",
+    description:
+      "API brána čakala na službu príliš dlho. Skús to o chvíľu znova — katalóg sa môže medzitým vrátiť.",
+    actions: [
+      { href: "/", label: "Domov", primary: true },
+      { href: "/503", label: "Stav služby" },
+    ],
+  },
 };
 
 export function isHttpStatusCode(value: number): value is HttpStatusCode {
-  return (
-    value === 401 ||
-    value === 404 ||
-    value === 429 ||
-    value === 500 ||
-    value === 502 ||
-    value === 503
-  );
+  return (HTTP_STATUS_PAGE_CODES as readonly number[]).includes(value);
 }

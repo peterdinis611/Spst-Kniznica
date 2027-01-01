@@ -32,4 +32,19 @@ describe("statusFromRouteError", () => {
       500,
     );
   });
+
+  it("maps forbidden and timeout API errors to their pages", () => {
+    expect(
+      statusFromRouteError(new ApiHttpError(403, "/api/admin", "API 403")),
+    ).toBe(403);
+    expect(
+      statusFromRouteError(new ApiHttpError(504, "/api/books", "API 504")),
+    ).toBe(504);
+  });
+
+  it("maps method and media errors onto the 400 page", () => {
+    expect(
+      statusFromRouteError(new ApiHttpError(405, "/api/books", "API 405")),
+    ).toBe(400);
+  });
 });

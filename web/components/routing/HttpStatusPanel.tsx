@@ -10,9 +10,12 @@ import {
   BookMarked,
   CloudOff,
   Gauge,
+  Hourglass,
   KeyRound,
   RotateCcw,
+  SearchX,
   ServerCrash,
+  Shield,
   Unplug,
 } from "@/components/icons";
 import { motion, useReducedMotion } from "framer-motion";
@@ -25,7 +28,7 @@ import { RuleDotGrid } from "@/components/styled/primitives";
 import { apiUrl } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
-const RECOVERABLE = new Set<HttpStatusCode>([502, 503]);
+const RECOVERABLE = new Set<HttpStatusCode>([502, 503, 504]);
 const RECOVERY_POLL_MS = 4_000;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -81,12 +84,18 @@ const iconShow = {
 };
 
 const ICONS: Record<HttpStatusCode, PulsoIcon> = {
+  400: SearchX,
   401: KeyRound,
+  403: Shield,
   404: BookMarked,
+  409: Unplug,
+  410: BookMarked,
+  413: Gauge,
   429: Gauge,
   500: ServerCrash,
   502: Unplug,
   503: CloudOff,
+  504: Hourglass,
 };
 
 type HttpStatusPanelProps = {
@@ -177,7 +186,7 @@ export function HttpStatusPanel({
   const Icon = ICONS[code];
   const titleId = `http-status-${code}-title`;
   const accentRing =
-    code === 401 || code === 404
+    code === 401 || code === 403 || code === 404
       ? "border-accent/35 text-accent dark:border-mint/40 dark:text-mint"
       : "border-stair-2/40 text-stair-2 dark:border-stair-2/55";
 

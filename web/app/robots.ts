@@ -18,12 +18,18 @@ const PRIVATE_PATHS = [
   "/llms-full.txt",
   "/overview.md",
   "/*.md",
+  "/400",
   "/401",
+  "/403",
   "/404",
+  "/409",
+  "/410",
+  "/413",
   "/429",
   "/500",
   "/502",
   "/503",
+  "/504",
 ] as const;
 
 export default async function robots(): Promise<MetadataRoute.Robots> {

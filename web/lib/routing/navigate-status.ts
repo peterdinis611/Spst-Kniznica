@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { HttpStatusCode } from "./http-status";
-import { isHttpStatusCode } from "./http-status";
+import { HTTP_STATUS_PAGE_CODES, isHttpStatusCode } from "./http-status";
 
 /** Paths where HTTP status pages must not interrupt bootstrap / probes. */
 const SKIP_REDIRECT_PREFIXES = [
@@ -11,8 +11,12 @@ const SKIP_REDIRECT_PREFIXES = [
   "/health",
 ];
 
-/** Hard redirects for gateway / auth outages. 429 stays soft (toast) — page exists for manual use. */
-const GATEWAY_STATUSES = new Set([401, 502, 503]);
+/** Hard redirects for gateway / auth / timeout outages. 429 stays soft (toast). */
+const GATEWAY_STATUSES = new Set([401, 502, 503, 504]);
+
+const STATUS_PATH = new RegExp(
+  `^/(${HTTP_STATUS_PAGE_CODES.join("|")})(/|$)`,
+);
 
 /** Client helper — open dedicated status page for known HTTP errors. */
 export function hrefForHttpStatus(
@@ -42,7 +46,7 @@ export function shouldRedirectToStatusPage(
   if (shouldSkipPath(apiPath)) return false;
 
   const current = window.location.pathname;
-  if (/^\/(401|404|429|500|502|503)(\/|$)/.test(current)) return false;
+  if (STATUS_PATH.test(current)) return false;
 
   return true;
 }

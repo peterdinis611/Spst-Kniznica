@@ -3,7 +3,9 @@ import { fn } from "storybook/test";
 import { HttpStatusPanel } from "./HttpStatusPanel";
 import type { HttpStatusCode } from "@/lib/routing/http-status";
 
-const STATUS_CODES: HttpStatusCode[] = [401, 404, 429, 500, 502, 503];
+const STATUS_CODES: HttpStatusCode[] = [
+  400, 401, 403, 404, 409, 410, 413, 429, 500, 502, 503, 504,
+];
 
 const meta = {
   title: "Routing/HttpStatusPanel",

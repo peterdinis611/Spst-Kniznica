@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Načíta `/api/geocode`. V Storybook bez BFF uvidíš chybový stav — užitočné na kontrolu fallback UI.",
+          "Textová adresa ostáva aj bez mapy. Vložený OSM iframe sa načíta po súhlase z `/api/geocode`. V Storybook bez BFF uvidíš chybový stav.",
       },
     },
   },

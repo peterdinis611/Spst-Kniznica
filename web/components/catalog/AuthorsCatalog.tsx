@@ -12,8 +12,14 @@ import { CatalogEmpty } from "@/components/catalog/CatalogEmpty";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { CatalogLoadMore } from "@/components/catalog/CatalogLoadMore";
 import { CatalogTopBar } from "@/components/catalog/CatalogTopBar";
+import { useCatalogNearEndLoad } from "@/hooks/use-catalog-near-end-load";
 import { useCursorCatalog } from "@/hooks/use-cursor-catalog";
 import { useWindowScrollMargin } from "@/hooks/use-window-scroll-margin";
+import {
+  catalogItemA11y,
+  catalogItemPositionLabel,
+  shouldVirtualizeCatalog,
+} from "@/lib/a11y/catalog-list";
 import { authorsCatalogParsers } from "@/lib/catalog/catalog-url";
 import { searchAuthorsCursorAction } from "@/lib/catalog/actions";
 import type { CatalogAuthor } from "@/lib/catalog";
@@ -77,20 +83,23 @@ export function AuthorsCatalog({
 
   const listRef = useRef<HTMLOListElement>(null);
   const scrollMargin = useWindowScrollMargin(listRef, [results.length, letter, deferredQuery]);
+  const virtualize = shouldVirtualizeCatalog(results.length);
   const virtualizer = useWindowVirtualizer({
-    count: results.length,
+    count: virtualize ? results.length : 0,
     estimateSize: () => 148,
     overscan: 12,
     scrollMargin,
   });
   const virtualRows = virtualizer.getVirtualItems();
   useEffect(() => {
+    if (!virtualize) return;
     const last = virtualRows.at(-1);
     if (!last) return;
     if (last.index >= results.length - 6) {
       loadMoreIfNeeded();
     }
-  }, [virtualRows, results.length]);
+  }, [virtualize, virtualRows, results.length]);
+  useCatalogNearEndLoad(!virtualize, hasMore, listRef, loadMoreIfNeeded);
 
   return (
     <>
@@ -199,10 +208,10 @@ export function AuthorsCatalog({
           description="Skús iné meno alebo zruš filter písmena."
           resetHref="/authors"
         />
-      ) : (
+      ) : virtualize ? (
         <VirtualOrderedList
           ref={listRef}
-          aria-label="Zoznam autorov"
+          aria-label={`Zoznam autorov, ${results.length} načítaných`}
           aria-busy={resultsPending || undefined}
           className={`relative mt-4 border-y border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${resultsPending ? "opacity-55" : "opacity-100"}`}
           $height={virtualizer.getTotalSize()}
@@ -211,67 +220,46 @@ export function AuthorsCatalog({
             const author = results[virtualRow.index];
             if (!author) return null;
             const index = virtualRow.index;
-            const initial = author.name.charAt(0).toUpperCase();
             return (
               <VirtualRow
                 key={author.id}
-                data-index={virtualRow.index}
+                data-index={index}
                 ref={virtualizer.measureElement}
                 className="absolute inset-x-0 top-0 border-b border-rule dark:border-white/10"
                 $start={virtualRow.start - scrollMargin}
+                {...catalogItemA11y(index, results.length)}
               >
-                <Link
-                  href={`/authors/${author.id}`}
-                  className="group relative grid grid-cols-[3.25rem_minmax(0,1fr)] items-stretch gap-4 py-6 transition sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:gap-8 sm:py-7 md:gap-10"
-                >
-                  <AccentFillDiv
-                    $color={author.accent}
-                    className="relative flex items-center justify-center self-stretch overflow-hidden"
-                    aria-hidden
-                  >
-                    <span className="font-display text-3xl leading-none text-white/90 sm:text-5xl">
-                      {initial}
-                    </span>
-                    <ShadeOverlay className="pointer-events-none absolute inset-0 opacity-25" />
-                  </AccentFillDiv>
-
-                  <div className="min-w-0 self-center pr-2">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 className="font-display text-[clamp(1.45rem,3.5vw,2.15rem)] leading-[1.05] tracking-tight text-ink transition group-hover:text-sage">
-                        {author.name}
-                      </h2>
-                      <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                        {author.nationality}
-                        {author.birthYear ? ` · ${author.birthYear}` : null}
-                      </span>
-                    </div>
-                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground line-clamp-2 sm:text-[15px]">
-                      {author.bio}
-                    </p>
-                  </div>
-
-                  <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:justify-center sm:gap-2">
-                    <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground tabular-nums uppercase">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink transition group-hover:text-sage">
-                      Profil
-                      <ArrowUpRight
-                        className="size-3.5 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden
-                      />
-                    </span>
-                  </div>
-
-                  <span
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent transition duration-300 group-hover:scale-x-100"
-                    aria-hidden
-                  />
-                </Link>
+                <AuthorCatalogLink
+                  author={author}
+                  index={index}
+                  loadedCount={results.length}
+                />
               </VirtualRow>
             );
           })}
         </VirtualOrderedList>
+      ) : (
+        <ol
+          ref={listRef}
+          aria-label={`Zoznam autorov, ${results.length} načítaných`}
+          aria-busy={resultsPending || undefined}
+          className={`mt-4 border-y border-rule pb-20 transition-opacity duration-200 dark:border-white/10 ${resultsPending ? "opacity-55" : "opacity-100"}`}
+        >
+          {results.map((author, index) => (
+            <li
+              key={author.id}
+              data-index={index}
+              className="border-b border-rule dark:border-white/10"
+              {...catalogItemA11y(index, results.length)}
+            >
+              <AuthorCatalogLink
+                author={author}
+                index={index}
+                loadedCount={results.length}
+              />
+            </li>
+          ))}
+        </ol>
       )}
 
       <CatalogLoadMore
@@ -284,5 +272,68 @@ export function AuthorsCatalog({
         ariaLabel="Načítať ďalších autorov"
       />
     </>
+  );
+}
+
+function AuthorCatalogLink({
+  author,
+  index,
+  loadedCount,
+}: {
+  author: CatalogAuthor;
+  index: number;
+  loadedCount: number;
+}) {
+  const initial = author.name.charAt(0).toUpperCase();
+  return (
+    <Link
+      href={`/authors/${author.id}`}
+      className="group relative grid grid-cols-[3.25rem_minmax(0,1fr)] items-stretch gap-4 py-6 transition sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:gap-8 sm:py-7 md:gap-10"
+      aria-label={`${author.name}, ${catalogItemPositionLabel(index, loadedCount)}`}
+    >
+      <AccentFillDiv
+        $color={author.accent}
+        className="relative flex items-center justify-center self-stretch overflow-hidden"
+        aria-hidden
+      >
+        <span className="font-display text-3xl leading-none text-white/90 sm:text-5xl">
+          {initial}
+        </span>
+        <ShadeOverlay className="pointer-events-none absolute inset-0 opacity-25" />
+      </AccentFillDiv>
+
+      <div className="min-w-0 self-center pr-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="font-display text-[clamp(1.45rem,3.5vw,2.15rem)] leading-[1.05] tracking-tight text-ink transition group-hover:text-sage">
+            {author.name}
+          </h2>
+          <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            {author.nationality}
+            {author.birthYear ? ` · ${author.birthYear}` : null}
+          </span>
+        </div>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground line-clamp-2 sm:text-[15px]">
+          {author.bio}
+        </p>
+      </div>
+
+      <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:justify-center sm:gap-2">
+        <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground tabular-nums uppercase">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink transition group-hover:text-sage">
+          Profil
+          <ArrowUpRight
+            className="size-3.5 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            aria-hidden
+          />
+        </span>
+      </div>
+
+      <span
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent transition duration-300 group-hover:scale-x-100"
+        aria-hidden
+      />
+    </Link>
   );
 }

@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Obal okolo `HttpStatusPanel`: kód HTTP odvodí z textu chyby (`401`, `404`, `500`, `502`, `503`), inak 500.",
+          "Obal okolo `HttpStatusPanel`: kód HTTP odvodí z textu chyby a namapuje ho na stavovú stránku.",
       },
     },
   },

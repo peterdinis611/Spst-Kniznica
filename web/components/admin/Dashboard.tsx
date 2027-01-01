@@ -126,12 +126,12 @@ function CatalogWidgets({ data }: { data: AdminOverview }) {
   return (
     <section data-tour="admin-catalog" aria-labelledby="admin-catalog-heading">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <p
+        <h2
           id="admin-catalog-heading"
           className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
         >
           Katalóg · výpožičky
-        </p>
+        </h2>
         {data.catalog.partial || data.bookings.partial ? (
           <p className="font-mono text-[10px] text-stair-2 uppercase">
             čiastočné dáta
@@ -184,12 +184,12 @@ function AttentionList({ data }: { data: AdminOverview }) {
   if (data.attention.length === 0) {
     return (
       <section aria-labelledby="admin-attention-heading">
-        <p
+        <h2
           id="admin-attention-heading"
           className="mb-3 font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
         >
           Pozornosť
-        </p>
+        </h2>
         <p className="text-sm text-muted-foreground">
           Žiadne položky na vyzdvihnutie, po termíne ani s blížiacim sa
           termínom.
@@ -200,12 +200,12 @@ function AttentionList({ data }: { data: AdminOverview }) {
 
   return (
     <section aria-labelledby="admin-attention-heading">
-      <p
+      <h2
         id="admin-attention-heading"
         className="mb-3 font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
       >
         Pozornosť · vyzdvihnutie / termíny
-      </p>
+      </h2>
       <ul
         className="divide-y divide-rule border border-rule dark:divide-white/10 dark:border-white/10"
         aria-label="Položky vyžadujúce pozornosť"
@@ -297,12 +297,12 @@ function SchoolYearWidgets({ data }: { data: AdminOverview }) {
   return (
     <section aria-labelledby="admin-school-year-heading">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <p
+        <h2
           id="admin-school-year-heading"
           className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase"
         >
           Školský rok {stats.schoolYear}
-        </p>
+        </h2>
         {stats.partial ? (
           <p className="font-mono text-[10px] text-stair-2 uppercase">
             čiastočné dáta
@@ -531,12 +531,12 @@ export function AdminDashboardPanels({
           aria-labelledby="admin-alerts-heading"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p
+            <h2
               id="admin-alerts-heading"
               className="font-mono text-[10px] tracking-[0.2em] text-stair-2 uppercase"
             >
               Alerty · {alertCount}
-            </p>
+            </h2>
             <Button
               component={RaLink}
               to="/tools/alerts"

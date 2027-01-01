@@ -21,8 +21,12 @@ import type {
   BookCopyLookupDto,
 } from "@/lib/catalog/copy-lookup";
 import {
+  copyStatusCode,
   mapBookCopyLookup,
 } from "@/lib/catalog/copy-lookup";
+import { copyStatusLabel } from "@/lib/catalog/mappers";
+import type { BookDetail, BookListItem } from "@/lib/catalog/types";
+import type { PagedResult } from "@/lib/shared";
 import { ToolCard, ToolShell } from "@/components/admin/tools/ToolShell";
 import { AdminFormSubmitButton } from "@/components/forms/form-status";
 
@@ -30,40 +34,48 @@ export function BarcodeToolsPage() {
   const notify = useNotify();
   const refreshAfterMutation = useAdminMutationRefresh();
   const [code, setCode] = useState("");
+  const [titleQuery, setTitleQuery] = useState("");
+  const [titleHits, setTitleHits] = useState<BookListItem[]>([]);
+  const [staffBook, setStaffBook] = useState<BookDetail | null>(null);
   const [busy, startBusy] = useTransition();
   const [lookup, setLookup] = useState<BookCopyLookup | null>(null);
   const [matchBooking, setMatchBooking] = useState<DeskBooking | null>(null);
+
+  async function applyCopy(copy: BookCopyLookup) {
+    setLookup(copy);
+    setCode("");
+    const page = await adminHttp<unknown>(
+      adminQuery("/api/bookings", {
+        bookId: copy.bookId,
+        page: 1,
+        pageSize: 40,
+      }),
+    );
+    const items = bookingItemsOf(page).map(mapBooking);
+    const reserved = items.find(
+      (b) => b.status === BOOKING_STATUS.reserved && !b.bookCopyId,
+    );
+    const activeOnCopy = items.find(
+      (b) =>
+        b.bookCopyId === copy.copyId &&
+        (b.status === BOOKING_STATUS.active ||
+          b.status === BOOKING_STATUS.overdue),
+    );
+    setMatchBooking(activeOnCopy ?? reserved ?? null);
+  }
+
   const [, lookupAction] = useActionState(async (_prev: null, formData: FormData) => {
     const trimmed = String(formData.get("code") ?? code).trim();
     if (!trimmed) return null;
     setLookup(null);
     setMatchBooking(null);
+    setStaffBook(null);
+    setTitleHits([]);
     try {
       const raw = await adminHttp<BookCopyLookupDto>(
         adminQuery("/api/books/copies/lookup", { code: trimmed }),
       );
-      const copy = mapBookCopyLookup(raw);
-      setLookup(copy);
-      setCode("");
-
-      const page = await adminHttp<unknown>(
-        adminQuery("/api/bookings", {
-          bookId: copy.bookId,
-          page: 1,
-          pageSize: 40,
-        }),
-      );
-      const items = bookingItemsOf(page).map(mapBooking);
-      const reserved = items.find(
-        (b) => b.status === BOOKING_STATUS.reserved && !b.bookCopyId,
-      );
-      const activeOnCopy = items.find(
-        (b) =>
-          b.bookCopyId === copy.copyId &&
-          (b.status === BOOKING_STATUS.active ||
-            b.status === BOOKING_STATUS.overdue),
-      );
-      setMatchBooking(activeOnCopy ?? reserved ?? null);
+      await applyCopy(mapBookCopyLookup(raw));
     } catch (err) {
       notify(err instanceof Error ? err.message : "Výtlačok sa nenašiel", {
         type: "warning",
@@ -71,6 +83,77 @@ export function BarcodeToolsPage() {
     }
     return null;
   }, null);
+
+  const [, titleAction] = useActionState(async (_prev: null, formData: FormData) => {
+    const trimmed = String(formData.get("title") ?? titleQuery).trim();
+    if (!trimmed) return null;
+    setLookup(null);
+    setMatchBooking(null);
+    setStaffBook(null);
+    try {
+      const page = await adminHttp<PagedResult<BookListItem>>(
+        adminQuery("/api/books", { search: trimmed, page: 1, pageSize: 8 }),
+      );
+      setTitleHits(page.items ?? []);
+      notify(
+        page.items?.length
+          ? `Nájdených ${page.items.length} titulov. Vyber knihu a výtlačok.`
+          : "Podľa názvu sa nenašiel žiadny titul.",
+        { type: page.items?.length ? "info" : "warning" },
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Hľadanie zlyhalo", {
+        type: "warning",
+      });
+    }
+    return null;
+  }, null);
+
+  function chooseBook(book: BookListItem) {
+    startBusy(async () => {
+      try {
+        const detail = await adminHttp<BookDetail>(`/api/books/${book.id}`);
+        if (!detail.copies?.some((copy) => copy.inventoryNumber.trim())) {
+          notify("Inventárne čísla sú dostupné len personálu.", {
+            type: "warning",
+          });
+          return;
+        }
+        setStaffBook(detail);
+        setTitleHits([]);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Kniha sa nenašla", {
+          type: "warning",
+        });
+      }
+    });
+  }
+
+  function chooseCopy(copyId: string) {
+    if (!staffBook) return;
+    const copy = staffBook.copies?.find((item) => item.id === copyId);
+    if (!copy) return;
+    startBusy(async () => {
+      try {
+        const status = copyStatusCode(copy.status);
+        await applyCopy({
+          copyId: copy.id,
+          bookId: staffBook.id,
+          inventoryNumber: copy.inventoryNumber,
+          barcode: copy.barcode ?? null,
+          status,
+          statusLabel: copyStatusLabel(status),
+          bookTitle: staffBook.title,
+          bookAuthor: staffBook.author,
+        });
+        setStaffBook(null);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Výtlačok sa nenašiel", {
+          type: "warning",
+        });
+      }
+    });
+  }
 
   function checkout() {
     if (!lookup || !matchBooking) return;
@@ -116,9 +199,9 @@ export function BarcodeToolsPage() {
 
   return (
     <ToolShell
-      title="Skener / čiarový kód"
+      title="Výdaj podľa kódu alebo názvu"
       eyebrow="BookService · copies/lookup"
-      lead="Inventárne číslo alebo barcode → nájdi výtlačok, priraď rezerváciu a vydaj / vráť."
+      lead="Inventárne číslo, čiarový kód alebo názov knihy. Fyzický skener nie je potrebný."
     >
       <ToolCard title="Načítať kód">
         <form
@@ -144,6 +227,77 @@ export function BarcodeToolsPage() {
             sx={{ borderRadius: 0, whiteSpace: "nowrap" }}
           />
         </form>
+      </ToolCard>
+
+      <ToolCard title="Nájsť podľa názvu">
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          action={titleAction}
+        >
+          <TextField
+            size="small"
+            fullWidth
+            name="title"
+            label="Názov knihy alebo autor"
+            value={titleQuery}
+            onChange={(e) => setTitleQuery(e.target.value)}
+            sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
+          />
+          <AdminFormSubmitButton
+            variant="contained"
+            color="secondary"
+            disabled={!titleQuery.trim()}
+            idle="Hľadať"
+            pendingLabel="Hľadám…"
+            sx={{ borderRadius: 0, whiteSpace: "nowrap" }}
+          />
+        </form>
+        {titleHits.length > 0 ? (
+          <ul className="mt-3 space-y-2" aria-label="Nájdené tituly">
+            {titleHits.map((book, index) => (
+              <li key={book.id}>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  disabled={busy}
+                  onClick={() => chooseBook(book)}
+                  sx={{
+                    borderRadius: 0,
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                  }}
+                >
+                  {book.title} · {book.author} · {index + 1} z {titleHits.length}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {staffBook ? (
+          <ul
+            className="mt-3 space-y-2"
+            aria-label={`Výtlačky knihy ${staffBook.title}`}
+          >
+            {(staffBook.copies ?? []).map((copy, index, copies) => (
+              <li key={copy.id}>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  disabled={busy}
+                  onClick={() => chooseCopy(copy.id)}
+                  sx={{
+                    borderRadius: 0,
+                    justifyContent: "flex-start",
+                    fontFamily: "var(--font-mono-family)",
+                  }}
+                >
+                  {copy.inventoryNumber} · {copyStatusLabel(copyStatusCode(copy.status))} ·{" "}
+                  {index + 1} z {copies.length}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </ToolCard>
 
       {lookup ? (

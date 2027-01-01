@@ -155,6 +155,7 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SkipToContent />
+        <CookieBanner />
         <JsonLd data={[libraryJsonLd(), websiteJsonLd()]} />
         <StyledComponentsRegistry>
           <NuqsAdapter>
@@ -180,7 +181,6 @@ export default async function RootLayout({
                       <FestiveSeason />
                       <ScrollToTopLazy />
                       <SileoToaster />
-                      <CookieBanner />
                     </LiveAnnouncerProvider>
                   </FestiveAppearanceProvider>
                 </AbilityProvider>

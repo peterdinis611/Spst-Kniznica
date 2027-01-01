@@ -25,7 +25,7 @@ const API_BASE = (
 const isBrowser = typeof window !== "undefined";
 
 export type ApiRequestOptions = {
-  /** Skip /401 /502 /503 redirects (sitemap, background probes). */
+  /** Skip /401 /502 /503 /504 redirects (sitemap, background probes). */
   skipStatusRedirect?: boolean;
 };
 

@@ -23,8 +23,14 @@ import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
 import { CatalogTopBar } from "@/components/catalog/CatalogTopBar";
 import { useBooksCatalogQuery } from "@/hooks/use-books-catalog-query";
 import { useCatalogColumnCount } from "@/hooks/use-catalog-column-count";
+import { useCatalogNearEndLoad } from "@/hooks/use-catalog-near-end-load";
 import { useCursorCatalog } from "@/hooks/use-cursor-catalog";
 import { useWindowScrollMargin } from "@/hooks/use-window-scroll-margin";
+import {
+  catalogItemA11y,
+  catalogItemPositionLabel,
+  shouldVirtualizeCatalog,
+} from "@/lib/a11y/catalog-list";
 import type { BooksCatalogFilters } from "@/lib/catalog/catalog-url";
 import {
   languageFilterLabel,
@@ -115,8 +121,9 @@ export function BooksCatalog({
     activeFilters.year,
     activeFilters.language,
   ]);
+  const virtualize = shouldVirtualizeCatalog(results.length);
   const virtualizer = useWindowVirtualizer({
-    count: results.length,
+    count: virtualize ? results.length : 0,
     estimateSize: () => catalogRowEstimate(columns),
     overscan: 14,
     lanes: columns,
@@ -145,12 +152,14 @@ export function BooksCatalog({
     }
   }, [columns, firstVirtualIndex, lastVirtualIndex, virtualizer]);
   useEffect(() => {
+    if (!virtualize) return;
     const last = virtualItems.at(-1);
     if (!last) return;
     if (last.index >= results.length - 8) {
       loadMoreIfNeeded();
     }
-  }, [virtualItems, results.length]);
+  }, [virtualize, virtualItems, results.length]);
+  useCatalogNearEndLoad(!virtualize, hasMore, gridRef, loadMoreIfNeeded);
   const activeShelf = shelfZones.find((item) => item.id === filters.shelf);
   const advancedCount = countAdvancedFilters(filters);
   const hasAnyFilter =
@@ -327,32 +336,61 @@ export function BooksCatalog({
           description="Skús iný filter alebo výraz v vyhľadávaní."
           resetHref="/books"
         />
-      ) : (
+      ) : virtualize ? (
         <VirtualList
           ref={gridRef}
           className={`relative mt-8 pb-16 transition-opacity duration-200 ${resultsPending ? "opacity-55" : "opacity-100"}`}
           $height={virtualizer.getTotalSize()}
           aria-busy={resultsPending || undefined}
-          aria-label="Výsledky kníh"
+          aria-label={`Výsledky kníh, ${results.length} načítaných`}
         >
           {virtualItems.map((virtualItem) => {
             const book = results[virtualItem.index];
             if (!book) return null;
+            const index = virtualItem.index;
             return (
               <VirtualRow
                 key={book.id}
-                data-index={virtualItem.index}
+                data-index={index}
                 ref={virtualizer.measureElement}
                 className="absolute top-0 p-1.5 sm:p-2 md:p-2.5"
                 $start={virtualItem.start - scrollMargin}
                 $widthPct={100 / columns}
                 $leftPct={(virtualItem.lane * 100) / columns}
+                {...catalogItemA11y(index, results.length)}
               >
+                <span className="sr-only">
+                  {catalogItemPositionLabel(index, results.length)}
+                </span>
                 <BookCard book={book} />
               </VirtualRow>
             );
           })}
         </VirtualList>
+      ) : (
+        <ul
+          ref={gridRef}
+          className={`mt-8 grid pb-16 transition-opacity duration-200 ${resultsPending ? "opacity-55" : "opacity-100"}`}
+          style={{
+            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          }}
+          aria-busy={resultsPending || undefined}
+          aria-label={`Výsledky kníh, ${results.length} načítaných`}
+        >
+          {results.map((book, index) => (
+            <li
+              key={book.id}
+              data-index={index}
+              className="p-1.5 sm:p-2 md:p-2.5"
+              {...catalogItemA11y(index, results.length)}
+            >
+              <span className="sr-only">
+                {catalogItemPositionLabel(index, results.length)}
+              </span>
+              <BookCard book={book} />
+            </li>
+          ))}
+        </ul>
       )}
 
       <CatalogLoadMore

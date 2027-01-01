@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useQueryStates } from "nuqs";
 import { ArrowRight, Search } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
@@ -15,9 +14,11 @@ import { DeskScanPanel } from "@/components/catalog/DeskScanPanel";
 import { BookingHistoryPanel } from "@/components/catalog/BookingHistoryPanel";
 import { CatalogEmpty } from "@/components/catalog/CatalogEmpty";
 import { CatalogSkeleton } from "@/components/catalog/CatalogSkeleton";
-import { useWindowScrollMargin } from "@/hooks/use-window-scroll-margin";
+import {
+  catalogItemA11y,
+  catalogItemPositionLabel,
+} from "@/lib/a11y/catalog-list";
 import { bookingsDeskParsers } from "@/lib/catalog/catalog-url";
-import { VirtualList, VirtualRow } from "@/components/styled/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -229,13 +230,6 @@ export function BookingsDesk({
   const focusedBook = bookId ? titles.get(bookId) : undefined;
 
   const listRef = useRef<HTMLUListElement>(null);
-  const scrollMargin = useWindowScrollMargin(listRef, [items.length, status, page]);
-  const virtualizer = useWindowVirtualizer({
-    count: items.length,
-    estimateSize: () => 180,
-    overscan: 6,
-    scrollMargin,
-  });
 
   async function checkoutBooking(booking: DeskBooking) {
     setDeskError(null);
@@ -511,16 +505,13 @@ export function BookingsDesk({
           resetLabel="Do katalógu"
         />
       ) : (
-        <VirtualList
+        <ul
           ref={listRef}
-          className={`relative mt-2 transition-opacity duration-200 ${search.isPending ? "opacity-55" : "opacity-100"}`}
-          $height={virtualizer.getTotalSize()}
-          aria-label="Zoznam výpožičných lístkov"
+          className={`mt-2 transition-opacity duration-200 ${search.isPending ? "opacity-55" : "opacity-100"}`}
+          aria-label={`Zoznam výpožičných lístkov, ${items.length} načítaných`}
           aria-busy={search.isPending || undefined}
         >
-          {virtualizer.getVirtualItems().map((virtualRow) => {
-            const booking = items[virtualRow.index];
-            if (!booking) return null;
+          {items.map((booking, index) => {
             const book = titles.get(booking.bookId);
             const statusCode = booking.status as BookingStatusCode;
             const busy =
@@ -529,13 +520,14 @@ export function BookingsDesk({
                 returnLoan.isPending ||
                 cancelStaff.isPending);
             return (
-              <VirtualRow
+              <li
                 key={booking.id}
-                data-index={virtualRow.index}
-                ref={virtualizer.measureElement}
-                className="absolute inset-x-0 top-0"
-                $start={virtualRow.start - scrollMargin}
+                data-index={index}
+                {...catalogItemA11y(index, items.length)}
               >
+                <span className="sr-only">
+                  {catalogItemPositionLabel(index, items.length)}
+                </span>
                 <div className="relative grid gap-4 border-b border-rule py-6 sm:gap-5 sm:py-7 md:grid-cols-[1fr_auto] md:items-center dark:border-white/10">
                   <span
                     aria-hidden
@@ -706,10 +698,10 @@ export function BookingsDesk({
                     </div>
                   </div>
                 </div>
-              </VirtualRow>
+              </li>
             );
           })}
-        </VirtualList>
+        </ul>
       )}
 
       {totalPages > 1 ? (

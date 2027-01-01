@@ -1,6 +1,6 @@
 import { siteConfig } from "@/lib/site";
 
-export const accessibilityUpdated = "31. 12. 2026";
+export const accessibilityUpdated = "1. 1. 2027";
 export const accessibilityStatus = "čiastočne v súlade";
 
 export const accessibilityGaps = [
@@ -8,17 +8,17 @@ export const accessibilityGaps = [
     title: "Vložená mapa OpenStreetMap",
     titleEn: "Embedded OpenStreetMap",
     detail:
-      "Mapa v pätičke je obsah tretej strany. Bez súhlasu s mapou ostáva adresa a odkaz na OpenStreetMap.",
+      "Mapa v pätičke ostáva voliteľný obsah tretej strany. Adresa, telefón, e-mail a odkaz na OpenStreetMap sú v texte aj bez mapy.",
     detailEn:
-      "The footer map is third-party content. Without map consent the address and an OpenStreetMap link remain.",
+      "The footer map remains optional third-party content. The address, phone, email and OpenStreetMap link stay available as text without the map.",
   },
   {
     title: "Správa knižnice /admin",
     titleEn: "Library admin /admin",
     detail:
-      "Administrácia je hustý pracovný nástroj. Nie všetky tabuľky a dialógy sú ešte overené podľa WCAG 2.1 AA.",
+      "Administrácia má preskočenie menu, nadpisy kariet a pomenované menu. Niektoré husté tabuľky react-admin ešte nie sú overené na každej obrazovke podľa WCAG 2.1 AA.",
     detailEn:
-      "Admin is a dense work tool. Not every table and dialog has been checked against WCAG 2.1 AA.",
+      "Admin now has a skip link, card headings and a named menu. Some dense react-admin tables are still not checked on every screen against WCAG 2.1 AA.",
   },
   {
     title: "Ozdobný pohyb",

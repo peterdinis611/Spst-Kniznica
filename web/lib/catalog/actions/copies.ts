@@ -14,7 +14,7 @@ import {
   copyStatusCode,
 } from "../copy-lookup";
 import { copyStatusLabel } from "../mappers";
-import type { BookCopyStatus } from "../types";
+import type { BookCopyStatus, BookDetail } from "../types";
 
 export type { BookCopyLookup };
 
@@ -49,6 +49,59 @@ export const lookupBookCopyAction = actionClient
     }
 
     return mapBookCopyLookup(raw);
+  });
+
+const staffCopiesSchema = z.object({
+  accessToken: z.string().trim().optional(),
+  bookId: z.string().uuid("Neplatné ID knihy."),
+});
+
+export type StaffBookCopy = {
+  copyId: string;
+  inventoryNumber: string;
+  barcode: string | null;
+  status: ReturnType<typeof copyStatusCode>;
+  statusLabel: string;
+};
+
+export type StaffBookCopies = {
+  bookId: string;
+  title: string;
+  author: string;
+  copies: StaffBookCopy[];
+};
+
+export const getStaffBookCopiesAction = actionClient
+  .inputSchema(staffCopiesSchema)
+  .action(async ({ parsedInput }): Promise<StaffBookCopies> => {
+    const token = await readSessionAccessToken();
+    const book = await apiGet<BookDetail>(
+      `/api/books/${parsedInput.bookId}`,
+      undefined,
+      token,
+    );
+    const copies = (book.copies ?? []).map((copy) => {
+      const status = copyStatusCode(copy.status);
+      return {
+        copyId: copy.id,
+        inventoryNumber: copy.inventoryNumber,
+        barcode: copy.barcode ?? null,
+        status,
+        statusLabel: copyStatusLabel(status),
+      };
+    });
+    if (copies.length === 0) {
+      throw new Error("K tejto knihe nie sú evidované výtlačky.");
+    }
+    if (copies.some((copy) => !copy.inventoryNumber.trim())) {
+      throw new Error("Inventárne čísla sú dostupné len personálu.");
+    }
+    return {
+      bookId: book.id,
+      title: book.title,
+      author: book.author,
+      copies,
+    };
   });
 
 const updateCopyStatusSchema = z.object({

@@ -4,6 +4,7 @@ import {
   parseConsent,
 } from "@/lib/privacy/consent";
 import { LEGAL_NAV } from "@/lib/content/legal-paths";
+import { accessibilityGaps } from "@/lib/content/accessibility";
 import { privacySections } from "@/lib/content/privacy";
 
 describe("consent", () => {
@@ -51,5 +52,13 @@ describe("legal pages", () => {
     expect(text).toMatch(/14 dní/);
     expect(text).toMatch(/30 dní/);
     expect(text).toMatch(/365 dní/);
+  });
+
+  it("keeps the map limitation honest after the text alternative", () => {
+    const mapGap = accessibilityGaps.find((gap) =>
+      gap.title.includes("OpenStreetMap"),
+    );
+    expect(mapGap?.detail).toMatch(/Adresa/);
+    expect(mapGap?.detailEn).toMatch(/address/i);
   });
 });

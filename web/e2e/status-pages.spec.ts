@@ -16,4 +16,21 @@ test.describe("HTTP status pages", () => {
     ).toBeVisible();
     await expect(page.getByText(/údržba alebo výpadok/i)).toBeVisible();
   });
+
+  test("400, 403 and 504 pages use Slovak copy", async ({ page }) => {
+    await page.goto("/400");
+    await expect(
+      page.getByRole("heading", { name: /Požiadavka nedáva zmysel/i }),
+    ).toBeVisible();
+
+    await page.goto("/403");
+    await expect(
+      page.getByRole("heading", { name: /Sem nemáš prístup/i }),
+    ).toBeVisible();
+
+    await page.goto("/504");
+    await expect(
+      page.getByRole("heading", { name: /Odpoveď prišla neskoro/i }),
+    ).toBeVisible();
+  });
 });

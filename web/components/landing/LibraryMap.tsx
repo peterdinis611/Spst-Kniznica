@@ -16,6 +16,50 @@ type LibraryMapProps = {
   className?: string;
 };
 
+const osmSearchUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(siteConfig.address)}`;
+
+function MapTextAlternative({ osmHref }: { osmHref: string }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs leading-relaxed text-ink">
+        {siteConfig.name} sídli v budove školy na adrese{" "}
+        {siteConfig.address.replace(/\.$/, "")}.
+      </p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Telefón{" "}
+        <Link
+          href={`tel:${siteConfig.phone.replace(/\s/g, "")}`}
+          className="text-ink hover:text-sage"
+        >
+          {siteConfig.phone}
+        </Link>
+        {" · "}
+        e-mail{" "}
+        <Link
+          href={`mailto:${siteConfig.email}`}
+          className="text-ink hover:text-sage"
+        >
+          {siteConfig.email}
+        </Link>
+        . Ďalšie údaje sú na stránke{" "}
+        <Link href="/contact" className="text-ink hover:text-sage">
+          Kontakt
+        </Link>
+        .
+      </p>
+      <Link
+        href={osmHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex font-mono text-[11px] tracking-wide text-sage underline-offset-2 hover:underline"
+      >
+        Otvoriť v OpenStreetMap
+        <span className="sr-only"> (nové okno)</span>
+      </Link>
+    </div>
+  );
+}
+
 export function LibraryMap({
   query = siteConfig.geocodeQuery,
   className,
@@ -74,11 +118,15 @@ export function LibraryMap({
     };
   }, [mapsAllowed, query, visible]);
 
+  const wrapClass = className ? `space-y-3 ${className}` : "space-y-3";
+
   if (!mapsAllowed) {
     return (
-      <div ref={rootRef} className="space-y-2">
+      <div ref={rootRef} className={wrapClass}>
+        <MapTextAlternative osmHref={osmSearchUrl} />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Mapa sa načíta až po súhlase. Adresa ostáva vyššie.
+          Vložená mapa tretej strany sa načíta až po súhlase. Adresa a cesta
+          ostávajú v texte vyššie.
         </p>
         <button
           type="button"
@@ -93,15 +141,19 @@ export function LibraryMap({
 
   if (error) {
     return (
-      <p className="font-mono text-[11px] text-muted-foreground" role="status">
-        {error}
-      </p>
+      <div ref={rootRef} className={wrapClass}>
+        <MapTextAlternative osmHref={osmSearchUrl} />
+        <p className="font-mono text-[11px] text-muted-foreground" role="status">
+          {error}. Adresa a odkaz na mapu ostávajú vyššie.
+        </p>
+      </div>
     );
   }
 
   if (!data) {
     return (
-      <div ref={rootRef}>
+      <div ref={rootRef} className={wrapClass}>
+        <MapTextAlternative osmHref={osmSearchUrl} />
         <p
           className="font-mono text-[11px] text-muted-foreground"
           role="status"
@@ -115,29 +167,24 @@ export function LibraryMap({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className={className ? `space-y-2 ${className}` : "space-y-2"}
-    >
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {data.displayName}
-      </p>
+    <div ref={rootRef} className={wrapClass}>
+      <MapTextAlternative osmHref={data.osmUrl} />
+      {data.displayName ? (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {data.displayName}
+        </p>
+      ) : null}
       <iframe
-        title={`Mapa školy: ${siteConfig.addressShort}`}
+        title={`Mapa školy: ${siteConfig.address}`}
         src={data.osmEmbedUrl}
         className="h-44 w-full border border-rule bg-paper-deep sm:h-52"
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
       />
-      <Link
-        href={data.osmUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex font-mono text-[11px] tracking-wide text-sage underline-offset-2 hover:underline"
-      >
-        Otvoriť v OpenStreetMap
-        <span className="sr-only"> (nové okno)</span>
-      </Link>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Mapa je voliteľný vizuál tretej strany. Polohu a kontakt vieš použiť aj
+        bez nej.
+      </p>
     </div>
   );
 }

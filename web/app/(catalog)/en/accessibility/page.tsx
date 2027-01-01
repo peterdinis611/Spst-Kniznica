@@ -19,7 +19,7 @@ export default function EnglishAccessibilityPage() {
       eyebrow="SPST Library · accessibility"
       title="Accessibility statement"
       lead="The school aims to make this library website usable under Act 95/2019 and Decree 78/2020."
-      updated="31 December 2026"
+      updated="1 January 2027"
     >
       <LegalSection title="Compliance">
         <p>

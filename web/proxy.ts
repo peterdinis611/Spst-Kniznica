@@ -35,6 +35,10 @@ function unauthorizedRedirect(request: NextRequest, pathname: string) {
   return applyCsp(NextResponse.redirect(unauthorized));
 }
 
+function forbiddenRedirect(request: NextRequest) {
+  return applyCsp(NextResponse.redirect(new URL("/403", request.url)));
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -64,7 +68,7 @@ export async function proxy(request: NextRequest) {
       return unauthorizedRedirect(request, pathname);
     }
     if (needsStaff && !identity.isStaff) {
-      return unauthorizedRedirect(request, pathname);
+      return forbiddenRedirect(request);
     }
   }
 

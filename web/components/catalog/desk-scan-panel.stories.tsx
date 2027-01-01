@@ -35,7 +35,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Skener výtlačkov na výpožičnom pulte. Pre hosta/čitateľa vracia `null` (chýba `manage BookingsDesk`). Lookup akcie v Storybooku zlyhajú — UI formulára je statické.",
+          "Výdaj a vrátenie na pulte podľa inventárneho čísla, čiarového kódu alebo názvu. Pre hosta/čitateľa vracia `null` (chýba `manage BookingsDesk`). Lookup akcie v Storybooku zlyhajú — UI formulára je statické.",
       },
     },
   },

@@ -38,7 +38,7 @@ export function AdminMenu() {
   const isAdmin = hasAdminRole(permissions);
 
   return (
-    <Menu data-tour="admin-menu">
+    <Menu data-tour="admin-menu" aria-label="Menu správy">
       <AdminSidebarToggle />
       <Menu.DashboardItem />
       <Menu.ResourceItems />

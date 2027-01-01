@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { Barcode, ScanLine } from "@/components/icons";
 import { useAbility } from "@/components/auth/AbilityProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useAnnounce } from "@/components/a11y/LiveAnnouncer";
 import { resolveActionAccessToken } from "@/lib/auth/access-token";
 import type { DeskBooking } from "@/lib/bookings";
 import {
@@ -14,8 +15,14 @@ import {
   returnBookingAction,
   searchBookingsAction,
 } from "@/lib/bookings";
-import type { BookCopyLookup } from "@/lib/catalog/actions/copies";
+import { searchBooksAction } from "@/lib/catalog/actions";
+import type { CatalogBook } from "@/lib/catalog";
+import type {
+  BookCopyLookup,
+  StaffBookCopies,
+} from "@/lib/catalog/actions/copies";
 import {
+  getStaffBookCopiesAction,
   lookupBookCopyAction,
   updateBookCopyStatusAction,
 } from "@/lib/catalog/actions/copies";
@@ -30,7 +37,13 @@ type DeskScanPanelProps = {
   onBookingsChanged?: () => void;
 };
 
-function ScanSubmitButton({ disabled }: { disabled: boolean }) {
+function ScanSubmitButton({
+  disabled,
+  idle,
+}: {
+  disabled: boolean;
+  idle: string;
+}) {
   const { pending } = useFormStatus();
   return (
     <Button
@@ -38,7 +51,7 @@ function ScanSubmitButton({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="h-12 rounded-none bg-ink px-6 text-paper hover:bg-ink/90"
     >
-      {pending ? "Hľadám…" : "Vyhľadať"}
+      {pending ? "Hľadám…" : idle}
     </Button>
   );
 }
@@ -66,15 +79,22 @@ export function DeskScanPanel({
 }: DeskScanPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
+  const [titleQuery, setTitleQuery] = useState("");
+  const [titleHits, setTitleHits] = useState<CatalogBook[]>([]);
+  const [staffCopies, setStaffCopies] = useState<StaffBookCopies | null>(null);
   const [lookup, setLookup] = useState<BookCopyLookup | null>(null);
+  const [pendingStatus, setPendingStatus] = useState<3 | 5 | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
   const ability = useAbility();
   const { entraEnabled, getAccessToken } = useAuth();
+  const announce = useAnnounce();
   const canManage = ability.can("manage", "BookingsDesk");
 
   const lookupCopy = useAction(lookupBookCopyAction);
+  const staffCopiesAction = useAction(getStaffBookCopiesAction);
+  const titleSearch = useAction(searchBooksAction);
   const updateCopyStatus = useAction(updateBookCopyStatusAction);
   const search = useAction(searchBookingsAction);
   const checkout = useAction(checkoutBookingAction);
@@ -92,28 +112,121 @@ export function DeskScanPanel({
     return resolveActionAccessToken({ entraEnabled, getAccessToken });
   }
 
+  function reportError(text: string) {
+    setError(text);
+    announce(text, "assertive");
+  }
+
+  function reportMessage(text: string) {
+    setMessage(text);
+    announce(text);
+  }
+
   const [, submitLookup] = useActionState(async (_prev: null, formData: FormData) => {
     const trimmed = String(formData.get("code") ?? code).trim();
     if (!trimmed) return null;
     setError(null);
     setMessage(null);
     setLookup(null);
+    setStaffCopies(null);
+    setPendingStatus(null);
     const accessToken = await resolveToken();
     const result = await lookupCopy.executeAsync({ code: trimmed, accessToken });
     if (result?.serverError) {
-      setError(result.serverError);
+      reportError(result.serverError);
       return null;
     }
     if (result?.validationErrors) {
-      setError("Zadaj platný kód výtlačku.");
+      reportError("Zadaj platný kód výtlačku.");
       return null;
     }
     if (result?.data) {
       setLookup(result.data);
       setCode("");
+      reportMessage(
+        `Nájdený výtlačok ${result.data.inventoryNumber}: ${result.data.bookTitle}, ${result.data.statusLabel}.`,
+      );
     }
     return null;
   }, null);
+
+  const [, submitTitleSearch] = useActionState(
+    async (_prev: null, formData: FormData) => {
+      const trimmed = String(formData.get("title") ?? titleQuery).trim();
+      if (!trimmed) return null;
+      setError(null);
+      setMessage(null);
+      setLookup(null);
+      setStaffCopies(null);
+      setTitleHits([]);
+      setPendingStatus(null);
+      const result = await titleSearch.executeAsync({
+        search: trimmed,
+        page: 1,
+        pageSize: 8,
+      });
+      if (result?.serverError) {
+        reportError(result.serverError);
+        return null;
+      }
+      const items = result?.data?.items ?? [];
+      setTitleHits(items);
+      reportMessage(
+        items.length === 0
+          ? "Podľa názvu sa nenašiel žiadny titul."
+          : `Nájdených ${items.length} titulov. Vyber knihu a potom výtlačok.`,
+      );
+      return null;
+    },
+    null,
+  );
+
+  function chooseBook(book: CatalogBook) {
+    startBusy(async () => {
+      setError(null);
+      setMessage(null);
+      setLookup(null);
+      setPendingStatus(null);
+      const accessToken = await resolveToken();
+      const result = await staffCopiesAction.executeAsync({
+        bookId: book.id,
+        accessToken,
+      });
+      if (result?.serverError) {
+        reportError(result.serverError);
+        return;
+      }
+      if (result?.validationErrors) {
+        reportError("Túto knihu sa nepodarilo načítať.");
+        return;
+      }
+      if (result?.data) {
+        setStaffCopies(result.data);
+        reportMessage(
+          `${result.data.title}: ${result.data.copies.length} výtlačkov. Vyber inventárne číslo.`,
+        );
+      }
+    });
+  }
+
+  function chooseCopy(copy: StaffBookCopies["copies"][number]) {
+    if (!staffCopies) return;
+    const next: BookCopyLookup = {
+      copyId: copy.copyId,
+      bookId: staffCopies.bookId,
+      inventoryNumber: copy.inventoryNumber,
+      barcode: copy.barcode,
+      status: copy.status,
+      statusLabel: copy.statusLabel,
+      bookTitle: staffCopies.title,
+      bookAuthor: staffCopies.author,
+    };
+    setLookup(next);
+    setPendingStatus(null);
+    reportMessage(
+      `Vybraný výtlačok ${copy.inventoryNumber}: ${staffCopies.title}, ${copy.statusLabel}.`,
+    );
+  }
 
   function issueCopy() {
     if (!lookup) return;
@@ -131,13 +244,13 @@ export function DeskScanPanel({
           pageSize: 50,
         });
         if (found?.serverError) {
-          setError(found.serverError);
+          reportError(found.serverError);
           return;
         }
         booking = pickReservedBooking(found?.data?.items ?? [], lookup.bookId);
       }
       if (!booking) {
-        setError("Pre tento titul nie je rezervácia bez priradeného výtlačku.");
+        reportError("Pre tento titul nie je rezervácia bez priradeného výtlačku.");
         return;
       }
       const result = await checkout.executeAsync({
@@ -146,11 +259,12 @@ export function DeskScanPanel({
         bookCopyId: lookup.copyId,
       });
       if (result?.serverError) {
-        setError(result.serverError);
+        reportError(result.serverError);
         return;
       }
-      setMessage(`Vydané: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
+      reportMessage(`Vydané: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
       setLookup(null);
+      setStaffCopies(null);
       onBookingsChanged?.();
     });
   }
@@ -168,7 +282,7 @@ export function DeskScanPanel({
         pageSize: 20,
       });
       if (found?.serverError) {
-        setError(found.serverError);
+        reportError(found.serverError);
         return;
       }
       const items = found?.data?.items ?? [];
@@ -178,7 +292,7 @@ export function DeskScanPanel({
           item.status === BOOKING_STATUS.overdue,
       );
       if (!booking) {
-        setError("Pre tento výtlačok nie je aktívna výpožička.");
+        reportError("Pre tento výtlačok nie je aktívna výpožička.");
         return;
       }
       const result = await returnLoan.executeAsync({
@@ -186,36 +300,22 @@ export function DeskScanPanel({
         id: booking.id,
       });
       if (result?.serverError) {
-        setError(result.serverError);
+        reportError(result.serverError);
         return;
       }
-      setMessage(`Vrátené: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
+      reportMessage(`Vrátené: ${lookup.bookTitle} (${lookup.inventoryNumber})`);
       setLookup(null);
+      setStaffCopies(null);
       onBookingsChanged?.();
     });
   }
 
-  function setCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
+  function applyCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
     if (!lookup) return;
-    if (lookup.status === 1 || lookup.status === 2) {
-      setError("Požičaný alebo rezervovaný výtlačok mení len výdaj a vrátenie.");
-      return;
-    }
-    if (status === 3) {
-      const ok = window.confirm(
-        `Označiť ${lookup.inventoryNumber} ako stratený?`,
-      );
-      if (!ok) return;
-    }
-    if (status === 5) {
-      const ok = window.confirm(
-        `Označiť ${lookup.inventoryNumber} ako poškodený?`,
-      );
-      if (!ok) return;
-    }
     startBusy(async () => {
       setError(null);
       setMessage(null);
+      setPendingStatus(null);
       const accessToken = await resolveToken();
       const result = await updateCopyStatus.executeAsync({
         accessToken: accessToken ?? undefined,
@@ -224,11 +324,11 @@ export function DeskScanPanel({
         status,
       });
       if (result?.serverError) {
-        setError(result.serverError);
+        reportError(result.serverError);
         return;
       }
       if (result?.validationErrors) {
-        setError("Neplatný stav výtlačku.");
+        reportError("Neplatný stav výtlačku.");
         return;
       }
       if (result?.data) {
@@ -238,7 +338,7 @@ export function DeskScanPanel({
           statusLabel: result.data.statusLabel,
         };
         setLookup(next);
-        setMessage(
+        reportMessage(
           `Stav výtlačku: ${result.data.statusLabel} (${lookup.inventoryNumber})`,
         );
         onBookingsChanged?.();
@@ -246,34 +346,55 @@ export function DeskScanPanel({
     });
   }
 
+  function setCopyStatus(status: 0 | 3 | 4 | 5 | 6) {
+    if (!lookup) return;
+    if (lookup.status === 1 || lookup.status === 2) {
+      reportError("Požičaný alebo rezervovaný výtlačok mení len výdaj a vrátenie.");
+      return;
+    }
+    if (status === 3 || status === 5) {
+      setPendingStatus(status);
+      setError(null);
+      return;
+    }
+    applyCopyStatus(status);
+  }
+
   if (!canManage) return null;
 
   return (
     <section
       className="reveal reveal-delay-2 mt-8 border border-ink bg-paper-deep p-5 dark:border-white/15"
-      aria-label="Skener výtlačkov"
+      aria-labelledby="desk-issue-heading"
     >
       <div className="flex flex-wrap items-center gap-3">
         <ScanLine className="size-5 text-accent" aria-hidden />
         <div>
           <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-            Skener
+            Pult
           </p>
-          <h2 className="font-display text-2xl text-ink">Výdaj a vrátenie</h2>
+          <h2 id="desk-issue-heading" className="font-display text-2xl text-ink">
+            Výdaj a vrátenie
+          </h2>
         </div>
       </div>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        Výtlačok nájdeš inventárnym číslom, čiarovým kódom alebo názvom knihy.
+        Fyzický skener nie je potrebný.
+      </p>
 
       <form
         className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-stretch"
         action={submitLookup}
       >
-        <label className="relative block min-w-0 flex-1">
+        <label className="relative block min-w-0 flex-1" htmlFor="desk-copy-code">
           <span className="sr-only">Inventárne číslo alebo čiarový kód</span>
           <Barcode
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
+            id="desk-copy-code"
             ref={inputRef}
             name="code"
             value={code}
@@ -284,7 +405,26 @@ export function DeskScanPanel({
             className="h-12 rounded-none border-ink bg-paper pr-3 pl-10 font-mono text-sm dark:border-white/20"
           />
         </label>
-        <ScanSubmitButton disabled={!code.trim()} />
+        <ScanSubmitButton disabled={!code.trim()} idle="Vyhľadať kód" />
+      </form>
+
+      <form
+        className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-stretch"
+        action={submitTitleSearch}
+      >
+        <label className="block min-w-0 flex-1" htmlFor="desk-copy-title">
+          <span className="sr-only">Názov knihy alebo autor</span>
+          <Input
+            id="desk-copy-title"
+            name="title"
+            value={titleQuery}
+            onChange={(event) => setTitleQuery(event.target.value)}
+            placeholder="Názov knihy alebo autor"
+            autoComplete="off"
+            className="h-12 rounded-none border-ink bg-paper text-sm dark:border-white/20"
+          />
+        </label>
+        <ScanSubmitButton disabled={!titleQuery.trim()} idle="Hľadať podľa názvu" />
       </form>
 
       {error ? (
@@ -296,6 +436,45 @@ export function DeskScanPanel({
         <p className="mt-3 text-sm text-sage" role="status">
           {message}
         </p>
+      ) : null}
+
+      {titleHits.length > 0 && !staffCopies ? (
+        <ul className="mt-4 space-y-2" aria-label="Nájdené tituly">
+          {titleHits.map((book, index) => (
+            <li key={book.id}>
+              <button
+                type="button"
+                className="w-full border border-rule bg-paper px-3 py-2 text-left text-sm text-ink hover:border-ink"
+                onClick={() => chooseBook(book)}
+              >
+                <span className="font-medium">{book.title}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {book.author} · {index + 1} z {titleHits.length}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {staffCopies && !lookup ? (
+        <ul
+          className="mt-4 space-y-2"
+          aria-label={`Výtlačky knihy ${staffCopies.title}`}
+        >
+          {staffCopies.copies.map((copy, index) => (
+            <li key={copy.copyId}>
+              <button
+                type="button"
+                className="w-full border border-rule bg-paper px-3 py-2 text-left font-mono text-sm text-ink hover:border-ink"
+                onClick={() => chooseCopy(copy)}
+              >
+                {copy.inventoryNumber} · {copy.statusLabel} · {index + 1} z{" "}
+                {staffCopies.copies.length}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {lookup ? (
@@ -344,7 +523,33 @@ export function DeskScanPanel({
               Vrátiť
             </Button>
           </div>
-          {lookup.status === 1 || lookup.status === 2 ? (
+          {pendingStatus ? (
+            <fieldset className="mt-3 border-t border-rule pt-3 dark:border-white/10">
+              <legend id="desk-status-confirm" className="text-sm text-ink">
+                {pendingStatus === 3
+                  ? `Označiť ${lookup.inventoryNumber} ako stratený?`
+                  : `Označiť ${lookup.inventoryNumber} ako poškodený?`}
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  disabled={busy}
+                  className="h-9 rounded-none bg-ink px-3 text-paper"
+                  onClick={() => applyCopyStatus(pendingStatus)}
+                >
+                  Áno, zmeniť stav
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 rounded-none border-ink"
+                  onClick={() => setPendingStatus(null)}
+                >
+                  Späť
+                </Button>
+              </div>
+            </fieldset>
+          ) : lookup.status === 1 || lookup.status === 2 ? (
             <p className="mt-3 border-t border-rule pt-3 text-sm text-muted-foreground dark:border-white/10">
               Požičaný a rezervovaný stav mení len výdaj alebo vrátenie.
             </p>

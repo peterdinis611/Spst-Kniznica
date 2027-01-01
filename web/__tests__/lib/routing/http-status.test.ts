@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   HTTP_STATUS_COPY,
+  HTTP_STATUS_PAGE_CODES,
   isHttpStatusCode,
 } from "@/lib/routing/http-status";
 
 describe("isHttpStatusCode", () => {
   it("accepts known status codes", () => {
-    for (const code of [401, 404, 429, 500, 502, 503] as const) {
+    for (const code of HTTP_STATUS_PAGE_CODES) {
       expect(isHttpStatusCode(code)).toBe(true);
     }
   });
@@ -19,7 +20,7 @@ describe("isHttpStatusCode", () => {
 
 describe("HTTP_STATUS_COPY", () => {
   it("has Slovak copy and at least one primary action", () => {
-    for (const code of [401, 404, 429, 500, 502, 503] as const) {
+    for (const code of HTTP_STATUS_PAGE_CODES) {
       const copy = HTTP_STATUS_COPY[code];
       expect(copy.code).toBe(code);
       expect(copy.title.length).toBeGreaterThan(3);
@@ -34,6 +35,14 @@ describe("HTTP_STATUS_COPY", () => {
       href: "/login",
       primary: true,
     });
+  });
+
+  it("points 403 at contact", () => {
+    expect(HTTP_STATUS_COPY[403].actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ href: "/contact" }),
+      ]),
+    );
   });
 
   it("points 429 at the usage rules", () => {
