@@ -83,9 +83,148 @@ public sealed class AdminAlertNotifyService(
 
         var reason = AdminAlertFingerprint.DescribeChange(state?.SnapshotJson, snapshot);
         var (subject, body) = AdminAlertMailComposer.Compose(snapshot, reason, opts.PublicSiteUrl);
-        var sentTo = new List<string>();
-        string? lastError = null;
+        var sentTo = await SendOpsAlertEmailsAsync(
+            recipients,
+            opts,
+            snapshot,
+            subject,
+            body,
+            reason,
+            $"ops-alert-{fingerprint[..12]}",
+            cancellationToken);
 
+        if (sentTo.Count == 0)
+        {
+            await SaveStateAsync(
+                fingerprint: state?.Fingerprint,
+                snapshotJson: state?.SnapshotJson,
+                status: "failed",
+                reason,
+                recipient: string.Join(", ", recipients),
+                error: "Odoslanie alertu zlyhalo.",
+                sent: false,
+                cancellationToken);
+            return;
+        }
+
+        await SaveStateAsync(
+            fingerprint,
+            canonical,
+            "sent",
+            reason,
+            string.Join(", ", sentTo),
+            error: null,
+            sent: true,
+            cancellationToken);
+        logger.LogInformation(
+            "Sent ops alert mail to {Recipients}: {Reason}",
+            string.Join(", ", sentTo),
+            reason);
+    }
+
+    public async Task NotifyWatchdogRestartFailedAsync(
+        WatchdogRestartReportDto report,
+        CancellationToken cancellationToken)
+    {
+        if (report.StillUnhealthy.Count == 0)
+        {
+            return;
+        }
+
+        var opts = options.Value;
+        var recipients = Recipients(opts);
+        if (!opts.NotifyEnabled || recipients.Count == 0)
+        {
+            return;
+        }
+
+        var cooldown = TimeSpan.FromMinutes(Math.Clamp(opts.WatchdogNotifyCooldownMinutes, 5, 1440));
+        const string watchdogPrefix = "Automatický reštart watchdog";
+
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AdminDbContext>();
+        var state = await db.AlertNotifyStates.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == 1, cancellationToken);
+        if (state?.LastSentAt is { } lastSent
+            && state.LastReason?.Contains(watchdogPrefix, StringComparison.Ordinal) == true
+            && DateTimeOffset.UtcNow - lastSent < cooldown)
+        {
+            return;
+        }
+
+        var snapshot = await alerts.GetAlertsAsync("watchdog", cancellationToken);
+        var attempted = string.Join(", ", report.AttemptedRestarts);
+        var stillDown = string.Join(", ", report.StillUnhealthy);
+        var reason =
+            $"{watchdogPrefix}: po pokuse o reštart ({attempted}) stále nedostupné: {stillDown}. Skontroluj logy v .run/logs a systemd journal.";
+
+        var fingerprint =
+            $"watchdog:{string.Join(",", report.StillUnhealthy.Order(StringComparer.OrdinalIgnoreCase))}";
+        var canonical = AdminAlertFingerprint.Canonical(snapshot);
+        var (subject, body) = AdminAlertMailComposer.Compose(snapshot, reason, opts.PublicSiteUrl);
+        var (manualUrl, manualLabel, shellCommand) =
+            WatchdogManualRestart.Build(opts.PublicSiteUrl, report.StillUnhealthy);
+        body = WatchdogManualRestart.AppendPlainTextInstructions(
+            body,
+            manualUrl,
+            shellCommand,
+            manualLabel);
+        var correlationId = $"ops-watchdog-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}";
+
+        var sentTo = await SendOpsAlertEmailsAsync(
+            recipients,
+            opts,
+            snapshot,
+            subject,
+            body,
+            reason,
+            correlationId,
+            cancellationToken,
+            manualRestartUrl: manualUrl,
+            manualRestartServices: manualLabel);
+
+        if (sentTo.Count == 0)
+        {
+            await SaveStateAsync(
+                fingerprint: state?.Fingerprint,
+                snapshotJson: state?.SnapshotJson,
+                status: "failed",
+                reason,
+                recipient: string.Join(", ", recipients),
+                error: "Watchdog: odoslanie alertu zlyhalo.",
+                sent: false,
+                cancellationToken);
+            return;
+        }
+
+        await SaveStateAsync(
+            fingerprint,
+            canonical,
+            "sent",
+            reason,
+            string.Join(", ", sentTo),
+            error: null,
+            sent: true,
+            cancellationToken);
+        logger.LogWarning(
+            "Watchdog restart failure notified {Recipients}: {Reason}",
+            string.Join(", ", sentTo),
+            reason);
+    }
+
+    private async Task<IReadOnlyList<string>> SendOpsAlertEmailsAsync(
+        IReadOnlyList<string> recipients,
+        AlertNotifyOptions opts,
+        AdminAlertsDto snapshot,
+        string subject,
+        string body,
+        string reason,
+        string correlationId,
+        CancellationToken cancellationToken,
+        string? manualRestartUrl = null,
+        string? manualRestartServices = null)
+    {
+        var sentTo = new List<string>();
         foreach (var recipient in recipients)
         {
             var result = await downstream.PostJsonAsync<AlertEmailRequest, AlertEmailResponse>(
@@ -100,14 +239,15 @@ public sealed class AdminAlertNotifyService(
                     BodyText = body,
                     Reason = reason,
                     SummaryText = TruncateSummary(snapshot),
-                    CorrelationId = $"ops-alert-{fingerprint[..12]}",
+                    CorrelationId = correlationId,
+                    ManualRestartUrl = manualRestartUrl,
+                    ManualRestartServices = manualRestartServices,
                 },
                 cancellationToken,
                 internalAuth: true);
 
             if (result is null)
             {
-                lastError = $"EmailService neprijal alert pre {recipient}.";
                 logger.LogWarning("Failed to send ops alert email to {Recipient}", recipient);
                 continue;
             }
@@ -115,33 +255,7 @@ public sealed class AdminAlertNotifyService(
             sentTo.Add(recipient);
         }
 
-        if (sentTo.Count == 0)
-        {
-            await SaveStateAsync(
-                fingerprint: state?.Fingerprint,
-                snapshotJson: state?.SnapshotJson,
-                status: "failed",
-                reason,
-                recipient: string.Join(", ", recipients),
-                error: lastError ?? "Odoslanie alertu zlyhalo.",
-                sent: false,
-                cancellationToken);
-            return;
-        }
-
-        await SaveStateAsync(
-            fingerprint,
-            canonical,
-            "sent",
-            reason,
-            string.Join(", ", sentTo),
-            lastError,
-            sent: true,
-            cancellationToken);
-        logger.LogInformation(
-            "Sent ops alert mail to {Recipients}: {Reason}",
-            string.Join(", ", sentTo),
-            reason);
+        return sentTo;
     }
 
     private async Task SaveStateAsync(
@@ -209,6 +323,8 @@ public sealed class AdminAlertNotifyService(
         public string? Reason { get; set; }
         public string? SummaryText { get; set; }
         public string? CorrelationId { get; set; }
+        public string? ManualRestartUrl { get; set; }
+        public string? ManualRestartServices { get; set; }
     }
 
     private sealed class AlertEmailResponse

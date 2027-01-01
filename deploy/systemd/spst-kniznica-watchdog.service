@@ -1,0 +1,15 @@
+[Unit]
+Description=SPST Knižnica unhealthy-service watchdog (restart + admin alert)
+Documentation=file:///opt/spst-kniznica/deploy/README.md
+After=spst-kniznica.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=spst
+Group=spst
+WorkingDirectory=/opt/spst-kniznica
+EnvironmentFile=-/etc/spst/kniznica.env
+Environment=SPST_ENV_FILE=/etc/spst/kniznica.env
+ExecStart=/usr/bin/python3 /opt/spst-kniznica/scripts/restart-unhealthy.py
+Nice=5

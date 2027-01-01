@@ -19,11 +19,19 @@ function HealthFetchMock({
           : input instanceof URL
             ? input.href
             : input.url;
-      if (url.includes("/health")) {
+      if (url.includes("/api/ops/stack-status")) {
         if (!ok) {
           return Promise.reject(new TypeError("Failed to fetch"));
         }
-        return new Response("{}", { status: 200 });
+        return new Response(
+          JSON.stringify({
+            level: "offline",
+            label: "Odpojené",
+            userMessage: "Storybook mock: server nedostupný.",
+            checkedAt: new Date().toISOString(),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
       }
       return original(input, init);
     };
@@ -38,7 +46,7 @@ function HealthFetchMock({
       <div className="p-8 text-sm text-muted-foreground">
         {ok
           ? "Pri online stave je banner skrytý (null)."
-          : "Banner sa zobrazí po zlyhaní /health."}
+          : "Banner sa zobrazí po offline stave z /api/ops/stack-status."}
       </div>
     </div>
   );
@@ -61,7 +69,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Globálny banner pri nedostupnej API bráne. Polling ~8 s; v stories mockujeme `fetch` na `/health`.",
+          "Globálny banner pri výpadku alebo degradácii stacku. Polling ~8 s cez `/api/ops/stack-status`.",
       },
     },
   },

@@ -79,14 +79,21 @@ DNS A/AAAA → VPS. Caddy vystaví certifikát automaticky.
 sudo cp deploy/systemd/spst-kniznica.service /etc/systemd/system/
 sudo cp deploy/systemd/spst-kniznica-backup.service /etc/systemd/system/
 sudo cp deploy/systemd/spst-kniznica-backup.timer /etc/systemd/system/
+sudo cp deploy/systemd/spst-kniznica-watchdog.service /etc/systemd/system/
+sudo cp deploy/systemd/spst-kniznica-watchdog.timer /etc/systemd/system/
 # uprav paths v unit súboroch ak treba
 sudo systemctl daemon-reload
 sudo systemctl enable --now spst-kniznica.service
 sudo systemctl enable --now spst-kniznica-backup.timer
+sudo systemctl enable --now spst-kniznica-watchdog.timer
 ```
 
-Timer beží denne o 20:00 a volá `./scripts/backup.py` (Postgres podľa `Database__Provider`).  
-Log: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./scripts/install-daily-backup.py`.
+Timer backup beží denne o 20:00 a volá `./scripts/backup.py` (Postgres podľa `Database__Provider`).  
+Log backup: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./scripts/install-daily-backup.py`.
+
+**Watchdog** (`spst-kniznica-watchdog.timer`, každé ~2 min) spúšťa `./scripts/restart-unhealthy.py`: reštartuje služby s nezdravým `/health`, po opakovanom zlyhaní pošle adminovi ops-alert e-mail (`Alerts__NotifyEmails`, cooldown `Alerts__WatchdogNotifyCooldownMinutes`, predvolene 15 min).  
+Návštevníci vidia banner cez Next `/api/ops/stack-status` (liveness + `/health/ready`).  
+Log: `journalctl -u spst-kniznica-watchdog.service`. Lokálne jednorazovo: `./scripts/restart-unhealthy.py`. Manuálne vybrané služby: `./scripts/restart-services.py gateway book` (linky v watchdog e-maili).
 
 ## 7. Go-live checklist
 
@@ -102,6 +109,7 @@ Log: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./
 - [ ] `curl -fsS https://domena/api/bff/...` (nie priamy gateway z internetu)  
 - [ ] Gateway ready: `curl -fsS http://127.0.0.1:5200/health/ready`  
 - [ ] Denný backup: `spst-kniznica-backup.timer` (šifrované `.dump.enc`, `SPST_BACKUP_KEY`)  
+- [ ] Watchdog: `spst-kniznica-watchdog.timer` + `Alerts__NotifyEmails` pre e-mail pri neúspešnom reštarte  
 - [ ] `Smtp__UseSsl=true`, `Alerts__NotifyEmails` na povolenej doméne  
 - [ ] Metrics za kľúčom (`X-Metrics-Key`)
 
@@ -113,6 +121,7 @@ Log: `journalctl -u spst-kniznica-backup.service`. Lokálne namiesto timeru: `./
 | `deploy/caddy/Caddyfile` | TLS reverse proxy |
 | `deploy/systemd/spst-kniznica.service` | Boot unit |
 | `deploy/systemd/spst-kniznica-backup.timer` | Denný DB backup o 20:00 |
+| `deploy/systemd/spst-kniznica-watchdog.timer` | Periodický health check + reštart + admin alert |
 | `scripts/gen-production-secrets.py` | openssl secrets |
 | `scripts/check-deploy-ready.py` | Hard gate |
 | `scripts/run-production.sh` | Production start |

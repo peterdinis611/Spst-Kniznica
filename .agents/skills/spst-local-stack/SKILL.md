@@ -67,3 +67,7 @@ A start is done when:
 - test catalog still has the expected book count, currently 15000 unless the user asked to change it
 
 Logs: `.run/logs/`. PID files: `.run/pids/`.
+
+## Self-healing (single host)
+
+`./scripts/restart-unhealthy.py` reštartuje .NET služby s nezdravým `/health` (vyžaduje `--detach` štart s `.run/pids`). Ak reštart nepomôže, volá Admin internal API → ops-alert e-mail na `Alerts__NotifyEmails` (cooldown `Alerts__WatchdogNotifyCooldownMinutes`) s tlačidlom na `/admin#/tools/health?restart=…` a príkazom `./scripts/restart-services.py …`. Na VPS: `spst-kniznica-watchdog.timer` (pozri `deploy/README.md`). UI banner polluje `/api/ops/stack-status`.

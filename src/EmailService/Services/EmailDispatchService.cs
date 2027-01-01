@@ -313,6 +313,7 @@ public sealed class EmailDispatchService(
         CancellationToken cancellationToken = default)
     {
         var site = (dispatchOptions.Value.PublicSiteUrl ?? "http://localhost:3000").TrimEnd('/');
+        var manualUrl = request.ManualRestartUrl?.Trim() ?? "";
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Reason"] = string.IsNullOrWhiteSpace(request.Reason)
@@ -324,6 +325,11 @@ public sealed class EmailDispatchService(
             ["AlertsUrl"] = $"{site}/admin#/tools/alerts",
             ["CatalogUrl"] = $"{site}/books",
             ["MyLibraryUrl"] = $"{site}/admin#/tools/alerts",
+            ["ManualRestartDisplay"] = string.IsNullOrEmpty(manualUrl) ? "none" : "block",
+            ["ManualRestartUrl"] = manualUrl,
+            ["ManualRestartServices"] = string.IsNullOrWhiteSpace(request.ManualRestartServices)
+                ? ""
+                : request.ManualRestartServices.Trim(),
         };
 
         var bodyHtml = htmlTemplates.TryRender("ops-alert", tokens);

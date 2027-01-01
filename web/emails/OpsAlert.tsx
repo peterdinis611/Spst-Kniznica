@@ -11,12 +11,18 @@ export type OpsAlertProps = {
   reason?: string;
   summaryText?: string;
   alertsUrl?: string;
+  manualRestartDisplay?: string;
+  manualRestartUrl?: string;
+  manualRestartServices?: string;
 };
 
 export default function OpsAlert({
   reason = "{{Reason}}",
   summaryText = "{{SummaryText}}",
   alertsUrl = "{{AlertsUrl}}",
+  manualRestartDisplay = "{{ManualRestartDisplay}}",
+  manualRestartUrl = "{{ManualRestartUrl}}",
+  manualRestartServices = "{{ManualRestartServices}}",
 }: OpsAlertProps) {
   return (
     <SpstEmailLayout
@@ -131,6 +137,29 @@ export default function OpsAlert({
       >
         Otvoriť prevádzkové alerty
       </Button>
+
+      <Section style={{ marginTop: 14, display: manualRestartDisplay }}>
+        <Text
+          style={{
+            ...s.body,
+            margin: "0 0 10px",
+            fontSize: "14px",
+            color: s.colors.mute,
+          }}
+        >
+          Automatický reštart nestačil. Na serveri reštartuj konkrétne služby (
+          {manualRestartServices}) podľa postupu v admin rozhraní.
+        </Text>
+        <Button
+          href={manualRestartUrl}
+          style={{
+            ...s.cta,
+            backgroundColor: s.colors.ink,
+          }}
+        >
+          Manuálny reštart služieb
+        </Button>
+      </Section>
     </SpstEmailLayout>
   );
 }

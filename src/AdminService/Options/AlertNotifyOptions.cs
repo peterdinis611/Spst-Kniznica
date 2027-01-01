@@ -9,4 +9,7 @@ public sealed class AlertNotifyOptions
     public string[] NotifyEmails { get; set; } = [];
     public string NotifyName { get; set; } = "Admin";
     public string PublicSiteUrl { get; set; } = "http://localhost:3000";
+
+    /// <summary>Minimum gap between watchdog restart-failure mails for the same outage.</summary>
+    public int WatchdogNotifyCooldownMinutes { get; set; } = 15;
 }

@@ -7,6 +7,7 @@ import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ServiceHealthBoard } from "@/components/admin/ServiceHealthBoard";
 import { useAdminProbe } from "@/hooks/use-admin-ops";
 import { ToolShell } from "@/components/admin/tools/ToolShell";
+import { ManualRestartBanner } from "@/components/admin/tools/ManualRestartBanner";
 import { hasAdminRole } from "@/lib/admin/roles";
 
 export function HealthToolsPage() {
@@ -33,6 +34,7 @@ export function HealthToolsPage() {
       eyebrow="AdminService · /api/admin/probe"
       lead="Živé /health, pripravenosť /health/ready a metriky procesu. Obnovuje sa automaticky každých ~20 s a pri návrate na tab."
     >
+      <ManualRestartBanner />
       {probes.length === 0 ? (
         isPending ? (
           <AdminSkeleton variant="list" rows={4} />

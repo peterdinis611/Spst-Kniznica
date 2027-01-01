@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -15,6 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
+
+DEV_INTERNAL_KEY = "spst-dev-internal-key-change-me"
+INTERNAL_API_HEADER = "X-Internal-Api-Key"
 
 INTERNAL_SERVICES = (
     "AdminService",
@@ -93,6 +97,59 @@ def load_default_env() -> None:
 
 def incoming_key_for(service: str) -> str:
     return os.environ.get(f"InternalApi__IncomingKey_{service}", "")
+
+
+def outbound_internal_key_for(target: str) -> str:
+    """Key for host scripts calling a service internal API (matches BFF/script outbound rules)."""
+    outbound = os.environ.get(f"InternalApi__OutboundKeys__{target}", "")
+    if outbound:
+        return outbound
+    incoming = incoming_key_for(target)
+    if incoming:
+        return incoming
+    shared = os.environ.get("InternalApi__SharedKey", "")
+    if shared:
+        return shared
+    allow_insecure = os.environ.get("InternalApi__AllowInsecureDefaultKey", "").lower()
+    if allow_insecure in {"true", "1", "yes"}:
+        return DEV_INTERNAL_KEY
+    dotnet_env = os.environ.get("ASPNETCORE_ENVIRONMENT", "Development")
+    if dotnet_env == "Development":
+        return DEV_INTERNAL_KEY
+    return ""
+
+
+def admin_service_base() -> str:
+    return env_first(
+        "Services__AdminService",
+        "ADMIN_SERVICE_URL",
+        default="http://127.0.0.1:5211",
+    ).rstrip("/")
+
+
+def post_internal_json(
+    target: str,
+    path: str,
+    payload: dict,
+    *,
+    base_url: str | None = None,
+    timeout: float = 12.0,
+) -> tuple[int, bytes]:
+    key = outbound_internal_key_for(target)
+    base = (base_url or admin_service_base()).rstrip("/")
+    normalized = path if path.startswith("/") else f"/{path}"
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        INTERNAL_API_HEADER: key,
+    }
+    return http_exchange(
+        f"{base}{normalized}",
+        timeout=timeout,
+        method="POST",
+        headers=headers,
+        data=data,
+    )
 
 
 def env_first(*names: str, default: str = "") -> str:

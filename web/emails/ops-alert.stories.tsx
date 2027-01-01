@@ -24,3 +24,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WatchdogManualRestart: Story = {
+  args: {
+    reason:
+      "Automatický reštart watchdog: po pokuse o reštart (book) stále nedostupné: book, gateway.",
+    summaryText: "critical: BookService · Unhealthy",
+    manualRestartDisplay: "block",
+    manualRestartUrl:
+      "https://kniznica.spst.sk/admin#/tools/health?restart=book%2Cgateway",
+    manualRestartServices: "book, gateway",
+  },
+};

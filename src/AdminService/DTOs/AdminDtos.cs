@@ -231,3 +231,10 @@ public sealed class AdminProbeDto
     public int DegradedCount { get; init; }
     public int UnhealthyCount { get; init; }
 }
+
+/// <summary>Host watchdog (<c>restart-unhealthy.py</c>) reports failed automatic restarts.</summary>
+public sealed class WatchdogRestartReportDto
+{
+    public IReadOnlyList<string> AttemptedRestarts { get; init; } = [];
+    public IReadOnlyList<string> StillUnhealthy { get; init; } = [];
+}

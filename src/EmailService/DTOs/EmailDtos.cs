@@ -91,6 +91,13 @@ public sealed class OpsAlertEmailRequest
 
     [MaxLength(100)]
     public string? CorrelationId { get; set; }
+
+    /// <summary>When set, ops-alert HTML shows a CTA for manual service restart (watchdog).</summary>
+    [MaxLength(2_000)]
+    public string? ManualRestartUrl { get; set; }
+
+    [MaxLength(240)]
+    public string? ManualRestartServices { get; set; }
 }
 
 public sealed class SupportTicketEmailRequest
