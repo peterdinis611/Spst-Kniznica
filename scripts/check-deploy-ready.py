@@ -170,6 +170,12 @@ def main() -> int:
     else:
         gate.ok("SPST_DEV_ADMIN vypnuté")
 
+    demo_data = os.environ.get("DemoData__Enabled", "").strip().lower()
+    if demo_data in {"1", "true", "yes", "on"}:
+        gate.fail("DemoData__Enabled musí byť vypnuté v Production (Bogus demo katalóg)")
+    else:
+        gate.ok("DemoData__Enabled vypnuté")
+
     gateway = os.environ.get("GATEWAY_URL") or os.environ.get("NEXT_PUBLIC_API_URL") or ""
     if not gateway:
         gate.fail("GATEWAY_URL (or NEXT_PUBLIC_API_URL) must point at loopback gateway")

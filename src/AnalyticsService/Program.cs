@@ -39,9 +39,9 @@ try
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddHttpClient(ApplicationProbeClient.HttpClientName, client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(8);
             client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
-        });
+        })
+        .AddSpstResilienceTight();
 
     builder.Services.AddDbContext<AnalyticsDbContext>(options =>
         options.UseSpstDatabase(builder.Configuration, "analytics.db")

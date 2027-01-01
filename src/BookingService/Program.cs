@@ -15,6 +15,7 @@ using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
+using SpstKniznica.Common.FakeData;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -113,6 +114,9 @@ try
         .AddCheck<OutboxHealthCheck>("integration-outbox")
         .AddCheck<AuditOutboxHealthCheck>("audit-outbox");
 
+    var demoData = builder.Configuration.GetSection(DemoDataOptions.SectionName).Get<DemoDataOptions>()
+        ?? new DemoDataOptions();
+
     var app = builder.Build();
 
     Log.Information("Starting BookingService in {Environment} environment", app.Environment.EnvironmentName);
@@ -123,6 +127,7 @@ try
         {
             await LibraryOpsSchema.EnsureAsync(db, ct);
             await BookingSeed.EnsureSeededAsync(db);
+            await BookingBogusExpand.EnsureExpandedAsync(db, demoData, ct);
         });
 
     app.UseSpstResponseCompression();

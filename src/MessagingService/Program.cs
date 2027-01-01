@@ -48,10 +48,8 @@ try
             .ConfigureSpstMigrations());
 
     builder.Services.AddScoped<ILibraryRelationService, LibraryRelationService>();
-    builder.Services.AddHttpClient(RabbitQueueInspector.HttpClientName, client =>
-    {
-        client.Timeout = TimeSpan.FromSeconds(4);
-    });
+    builder.Services.AddHttpClient(RabbitQueueInspector.HttpClientName)
+        .AddSpstResilienceTight();
     builder.Services.AddScoped<RabbitQueueInspector>();
     builder.Services.AddSingleton<RabbitDeadLetterTopology>();
     builder.Services.AddSpstCaching(builder.Configuration, instanceName: "spst:");

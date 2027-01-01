@@ -171,6 +171,24 @@ EmailService: plain text + trusted HTML z `Templates/` (react-email). SMTP alebo
 
 ---
 
+## HTTP resilience (retry / timeout / circuit breaker)
+
+Služby **nepoužívajú priamo NuGet `Polly`** — outbound HTTP ide cez **`Microsoft.Extensions.Http.Resilience`** (Polly v8 pod kapotou) v `SpstKniznica.Common/Hosting/HttpResilienceExtensions.cs`:
+
+| Extension | Použitie |
+|-----------|----------|
+| `AddSpstResilience()` | service-to-service (book↔author, booking→email, integrácie) |
+| `AddSpstResilienceTight()` | krátke sondy (health, audit sink, admin downstream) |
+| `AddSpstResilienceExternal()` | pomalé externé API (Open Library, WorldCat, workers) |
+
+Na každom `AddHttpClient(…)` v `Program.cs` treba `.AddSpstResilience*()` — handler nastaví attempt/total timeout, retry a circuit breaker; `HttpClient.Timeout` je `Infinite`.
+
+**YARP** nepoužíva `IHttpClientFactory`, takže gateway má vlastný forwarder: `GatewayService/Resilience/` + `AddSpstYarpForwarderResilience()` pred `AddReverseProxy()` (retry + timeout na proxované požiadavky).
+
+Next BFF (`web/app/api/bff/…`) má fixný upstream timeout; žiadny automatický retry (mutácie by sa mohli zdvojovať).
+
+---
+
 ## Observability
 
 - Per-service `/health`; Gateway `/health/ready` (core: Book + Booking)  

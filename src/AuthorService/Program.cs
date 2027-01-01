@@ -12,6 +12,7 @@ using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
+using SpstKniznica.Common.FakeData;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -65,6 +66,9 @@ try
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AuthorDbContext>("database");
 
+    var demoData = builder.Configuration.GetSection(DemoDataOptions.SectionName).Get<DemoDataOptions>()
+        ?? new DemoDataOptions();
+
     var app = builder.Build();
 
     Log.Information("Starting AuthorService in {Environment} environment", app.Environment.EnvironmentName);
@@ -75,6 +79,7 @@ try
         {
             await AuthorIntegrationsSchema.EnsureAsync(db, ct);
             await AuthorSeed.EnsureSeededAsync(db);
+            await AuthorBogusExpand.EnsureExpandedAsync(db, demoData, ct);
         });
 
     app.UseSpstResponseCompression();

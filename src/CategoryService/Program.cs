@@ -11,6 +11,7 @@ using SpstKniznica.Common.Data;
 using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Messaging;
+using SpstKniznica.Common.FakeData;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -63,6 +64,9 @@ try
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<CategoryDbContext>("database");
 
+    var demoData = builder.Configuration.GetSection(DemoDataOptions.SectionName).Get<DemoDataOptions>()
+        ?? new DemoDataOptions();
+
     var app = builder.Build();
 
     Log.Information("Starting CategoryService in {Environment} environment", app.Environment.EnvironmentName);
@@ -76,6 +80,7 @@ try
                 [("Categories", "Id")],
                 ct);
             await CategorySeed.EnsureSeededAsync(db);
+            await CategoryBogusExpand.EnsureExpandedAsync(db, demoData, ct);
         });
 
     app.UseSpstResponseCompression();

@@ -44,9 +44,9 @@ try
         .AddSpstResilienceTight();
     builder.Services.AddHttpClient("admin-health", client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(8);
             client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
-        });
+        })
+        .AddSpstResilienceTight();
 
     builder.Services.AddDbContext<AdminDbContext>(options =>
         options.UseSpstDatabase(builder.Configuration, "admin.db")

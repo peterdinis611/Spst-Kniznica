@@ -13,6 +13,7 @@ using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Logging;
 using SpstKniznica.Common.Integrations;
 using SpstKniznica.Common.Messaging;
+using SpstKniznica.Common.FakeData;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -86,6 +87,9 @@ try
         .AddDbContextCheck<BookDbContext>("database")
         .AddCheck<AuditOutboxHealthCheck>("audit-outbox");
 
+    var demoData = builder.Configuration.GetSection(DemoDataOptions.SectionName).Get<DemoDataOptions>()
+        ?? new DemoDataOptions();
+
     var app = builder.Build();
 
     Log.Information("Starting BookService in {Environment} environment", app.Environment.EnvironmentName);
@@ -98,11 +102,12 @@ try
             try
             {
                 await BookSeed.EnsureSeededAsync(db, ct);
+                await BookBogusExpand.EnsureExpandedAsync(db, demoData, ct);
             }
             catch (Exception ex)
             {
                 // Seed must never take down the whole catalog API (502 cascade).
-                Log.Warning(ex, "BookSeed failed — service continues without seed data");
+                Log.Warning(ex, "BookSeed/Bogus expand failed — service continues without extra demo data");
             }
         });
 

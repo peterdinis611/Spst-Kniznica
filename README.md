@@ -103,6 +103,8 @@ Pri štarte služieb sa do **prázdnych** (alebo chýbajúcich) záznamov dopln�
 
 Seed pridáva len chýbajúce GUID — netreba mazať DB pri rozšírení katalógu.
 
+**Bogus (voliteľný demo fond):** po fixnom seede môžu Author/Category/Book/Booking služby doplniť syntetické riadky cez [Bogus](https://github.com/bchavez/Bogus) (`SpstKniznica.Common`). V `.env` nastav napr. `DemoData__Enabled=true` a cieľové počty `DemoData__ExtraBooks=500` (cieľ je **spolu** so seedom, max 10 000). Reprodukovateľnosť: `DemoData__BogusSeed`. Pre veľké sady (15k+ kníh) ostáva `scripts/expand-library-data.py`. V Production musí byť `DemoData__Enabled` vypnuté (`check-deploy-ready.py`).
+
 ## Porty (lokálne)
 
 | Služba | URL |

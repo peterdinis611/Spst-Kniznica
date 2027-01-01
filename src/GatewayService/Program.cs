@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 using GatewayService.Health;
+using GatewayService.Resilience;
 using SpstKniznica.Common.Auth;
 using SpstKniznica.Common.Hosting;
 using SpstKniznica.Common.Logging;
@@ -42,14 +43,14 @@ try
     builder.Services.AddSpstForwardedHeaders(builder.Configuration);
     builder.Services.AddSpstRequestMetrics(builder.Configuration);
 
+    builder.Services.AddSpstYarpForwarderResilience();
+
     builder.Services
         .AddReverseProxy()
         .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
-    builder.Services.AddHttpClient("gateway-ready", client =>
-    {
-        client.Timeout = TimeSpan.FromSeconds(2);
-    });
+    builder.Services.AddHttpClient("gateway-ready")
+        .AddSpstResilienceTight();
 
     var bookBase = builder.Configuration["Services:BookService"]?.TrimEnd('/')
         ?? "http://localhost:5203";
