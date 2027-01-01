@@ -195,6 +195,8 @@ k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install
 ```bash
 ./scripts/start-all.sh --detach
 ./scripts/load-test.sh try              # Next + BFF (~45 s)
+./scripts/load-test.sh stack-smoke      # CI katalóg + bookings (~20 s)
+./scripts/load-test.sh ops-status       # banner /api/ops/stack-status
 ./scripts/load-test.sh catalog          # browse load cez gateway
 ./scripts/load-test.sh backend          # priamy load na Book/Author/Category
 ./scripts/load-test.sh backend-health   # /health všetkých služieb
@@ -206,8 +208,8 @@ k6 scenáre proti gateway aj priamo na backend (`load/`, vyžaduje `brew install
 ./scripts/load-test.sh backend-stress
 ```
 
-Padnutá služba na jednom stroji: `./scripts/restart-unhealthy.py`  
-Detaily: [`load/README.md`](load/README.md).
+Padnutá služba: `./scripts/restart-unhealthy.py` (watchdog timer na VPS) · vybrané služby: `./scripts/restart-services.py …`  
+Detaily záťaže: [`load/README.md`](load/README.md).
 
 ### Prevádzka / hardening
 

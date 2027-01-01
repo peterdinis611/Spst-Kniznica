@@ -110,7 +110,7 @@ describe("adminDataProvider", () => {
   it("blocks create/update/delete on audit-logs", async () => {
     await expect(
       adminDataProvider.create("audit-logs", { data: { action: "x" } }),
-    ).rejects.toThrow(/Logy sú len na čítanie/);
+    ).rejects.toThrow(/nevytvárajú/);
 
     await expect(
       adminDataProvider.update("audit-logs", {
@@ -118,15 +118,42 @@ describe("adminDataProvider", () => {
         data: { action: "x" },
         previousData: { id: "1" },
       }),
-    ).rejects.toThrow(/Logy sú len na čítanie/);
+    ).rejects.toThrow(/needitujú/);
 
     await expect(
       adminDataProvider.delete("audit-logs", {
         id: "1",
         previousData: { id: "1" },
       }),
-    ).rejects.toThrow(/Logy sú len na čítanie/);
+    ).rejects.toThrow(/retenciu/);
 
     expect(mockedHttp).not.toHaveBeenCalled();
+  });
+
+  it("deletes application logs via DELETE and delete-batch", async () => {
+    mockedHttp.mockResolvedValueOnce(undefined);
+    await adminDataProvider.delete("logs", {
+      id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      previousData: { id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
+    });
+    expect(mockedHttp).toHaveBeenCalledWith(
+      "/api/logs/a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      { method: "DELETE" },
+    );
+
+    mockedHttp.mockResolvedValueOnce({ deleted: 2 });
+    await adminDataProvider.deleteMany("logs", {
+      ids: ["11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"],
+    });
+    expect(mockedHttp).toHaveBeenCalledWith(
+      "/api/logs/delete-batch",
+      { method: "POST" },
+      {
+        ids: [
+          "11111111-1111-1111-1111-111111111111",
+          "22222222-2222-2222-2222-222222222222",
+        ],
+      },
+    );
   });
 });

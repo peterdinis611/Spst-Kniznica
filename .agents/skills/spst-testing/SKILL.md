@@ -28,7 +28,7 @@ Frontend unit tests live in `web/__tests__/`. Playwright specs live in `web/e2e/
 - Playwright reuses an existing `:3000` server outside CI. Do not start a second Next server if one is already up.
 - `ci-api-smoke.py` and gateway Playwright need a running stack. If `:5200` and `:3000` already answer, reuse that stack. Otherwise start with `./scripts/start-all.sh --detach` as in `web/e2e/README.md`. Follow `spst-local-stack` for start, stop, and port rules.
 - If Chromium is missing, `npx playwright install chromium` is the local one-time step from `web/e2e/README.md`.
-- k6 in `load/` is a load check, not a substitute for the suites above.
+- k6 in `load/` is a load check, not a substitute for the suites above. Po zmene `/api/ops/stack-status`, health alebo watchdog: `./scripts/load-test.sh stack-smoke` a `./scripts/load-test.sh ops-status` (stack na `:3000` + `:5200`).
 
 ## Before adding a test
 

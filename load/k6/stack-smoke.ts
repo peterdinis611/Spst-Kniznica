@@ -1,6 +1,7 @@
 /**
  * CI catalog stack smoke — Author + Category + Book + Booking + Auth + Gateway.
  *
+ *   ./scripts/load-test.sh stack-smoke
  *   PROFILE=smoke k6 run load/k6/stack-smoke.ts
  */
 import { check, sleep } from "k6";

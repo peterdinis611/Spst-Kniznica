@@ -16,6 +16,7 @@ import {
   firstId,
 } from "./lib/config.ts";
 import { bffGet, bffPost } from "./lib/http.ts";
+import { getStackStatus } from "./lib/web-public.ts";
 
 type MetricValues = { values?: Record<string, number> };
 type SummaryData = {
@@ -58,6 +59,12 @@ export function setup(): TryData {
   if (home.status < 200 || home.status >= 400) {
     throw new Error(
       `App ${WEB_URL}/ returned ${home.status}. Start ./scripts/start-all.sh --detach`,
+    );
+  }
+  const status = getStackStatus();
+  if (status.status !== 200) {
+    throw new Error(
+      `${WEB_URL}/api/ops/stack-status returned ${status.status}.`,
     );
   }
 

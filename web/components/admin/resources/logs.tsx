@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  BulkDeleteButton,
   Datagrid,
   DateField,
+  DeleteButton,
   List,
   Pagination,
   SearchInput,
@@ -14,6 +16,8 @@ import {
 } from "react-admin";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import { Link } from "react-router-dom";
 import { ServerExportButtons } from "@/components/admin/ServerExportButtons";
 
 const LEVEL_CHOICES = [
@@ -38,6 +42,8 @@ const SERVICE_CHOICES = [
   { id: "RoleService", name: "RoleService" },
   { id: "CacheService", name: "CacheService" },
   { id: "MessagingService", name: "MessagingService" },
+  { id: "LogService", name: "LogService" },
+  { id: "AnalyticsService", name: "AnalyticsService" },
 ];
 
 const logFilters = [
@@ -65,9 +71,24 @@ function LogListActions() {
         path="/api/logs/export"
         fileStem="application-logs"
       />
+      <Button
+        component={Link}
+        to="/tools/retention"
+        size="small"
+        variant="outlined"
+        sx={{ borderRadius: 0 }}
+      >
+        Retencia (purge)
+      </Button>
     </TopToolbar>
   );
 }
+
+const LogShowActions = () => (
+  <TopToolbar>
+    <DeleteButton mutationMode="pessimistic" confirmTitle="Zmazať tento log?" />
+  </TopToolbar>
+);
 
 export function LogList() {
   return (
@@ -79,7 +100,15 @@ export function LogList() {
       pagination={<Pagination rowsPerPageOptions={[10, 25, 50, 100]} />}
       title="Aplikačné logy"
     >
-      <Datagrid rowClick="show" bulkActionButtons={false}>
+      <Datagrid
+        rowClick="show"
+        bulkActionButtons={
+          <BulkDeleteButton
+            mutationMode="pessimistic"
+            confirmTitle="Zmazať vybrané logy?"
+          />
+        }
+      >
         <DateField source="occurredAt" label="Čas" showTime />
         <TextField source="level" label="Úroveň" />
         <TextField source="sourceService" label="Služba" />
@@ -93,7 +122,7 @@ export function LogList() {
 
 export function LogShow() {
   return (
-    <Show title="Detail logu">
+    <Show title="Detail logu" actions={<LogShowActions />}>
       <SimpleShowLayout>
         <TextField source="id" />
         <DateField source="occurredAt" label="Čas" showTime />

@@ -104,6 +104,30 @@ public sealed class ApplicationLogService(LogDbContext db, ILogger<ApplicationLo
         };
     }
 
+    public async Task<bool> DeleteByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return false;
+        }
+
+        var deleted = await db.Logs.Where(x => x.Id == id).ExecuteDeleteAsync(cancellationToken);
+        return deleted > 0;
+    }
+
+    public async Task<int> DeleteByIdsAsync(
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var distinct = ids.Where(id => id != Guid.Empty).Distinct().Take(200).ToArray();
+        if (distinct.Length == 0)
+        {
+            return 0;
+        }
+
+        return await db.Logs.Where(x => distinct.Contains(x.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
     public Task<int> PurgeOlderThanAsync(int keepDays, CancellationToken cancellationToken = default)
     {
         var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Clamp(keepDays, 7, 3650));

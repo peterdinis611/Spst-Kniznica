@@ -17,6 +17,7 @@ Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 | --- | --- |
 | `./scripts/load-test.sh try` | Krátky beh cez Next + BFF (~45 s) |
 | `./scripts/load-test.sh` / `smoke` | Sanity: batch health + katalóg (~30 s) |
+| `./scripts/load-test.sh stack-smoke` | CI stack: health/ready + catalog + bookings/policy (~20 s) |
 | `./scripts/load-test.sh catalog` | Ramping browse + summaries/detail (~3 min) |
 | `./scripts/load-test.sh authors` | Authors page / cursor / detail |
 | `./scripts/load-test.sh categories` | Categories list + detail |
@@ -32,13 +33,14 @@ Editor typy: `cd load && npm install` (`@types/k6` + `tsconfig.json`).
 | `./scripts/load-test.sh authenticated` | Výpožičky + desk/export/emails/orders |
 | `./scripts/load-test.sh desk` | Desk daily + waitlist + summaries |
 | `./scripts/load-test.sh favorites` | `/favorites`, waitlist/mine, `/auth/me` |
-| `./scripts/load-test.sh web` | Next.js stránky + BFF allow/deny |
+| `./scripts/load-test.sh web` | Next.js stránky + `/api/ops/stack-status` + BFF allow/deny |
+| `./scripts/load-test.sh ops-status` | Poll Next `/api/ops/stack-status` (banner ~8 s v prehliadači) |
 | `./scripts/load-test.sh bff` | BFF allowlist vs gateway + deny internal |
 | `./scripts/load-test.sh seo` | sitemap / robots / retired AI ingest / seo-discovery |
 | `./scripts/load-test.sh mixed` | Katalóg + health (+ auth ak je TOKEN) |
 | `./scripts/load-test.sh admin` | Audit, logs, roles, cache (TOKEN / DevAuth) |
 | `./scripts/load-test.sh backend` | Priamy load na Book/Author/Category/… bez YARP |
-| `./scripts/load-test.sh backend-health` | `/health` storm na všetkých 13 službách + gateway ready |
+| `./scripts/load-test.sh backend-health` | `/health` storm na gateway + 13 mikroslužbách + `/health/ready` |
 | `./scripts/load-test.sh backend-stress` | Arrival-rate priamo na katalógové služby |
 | `./scripts/load-test.sh backend-search` | Priamy `?search=` books/authors/categories |
 | `./scripts/load-test.sh backend-summaries` | Priamy `POST /api/books/summaries` |
@@ -62,7 +64,21 @@ TOKEN=… ./scripts/load-test.sh desk
 TOKEN=… ./scripts/load-test.sh favorites
 TOKEN=… ./scripts/load-test.sh admin
 ./scripts/start-all.sh --detach --loadtest && ./scripts/load-test.sh rate-limit
+./scripts/load-test.sh ops-status
+./scripts/load-test.sh stack-smoke
 ```
+
+## Prevádza a výpadky
+
+| Čo | Kde |
+| --- | --- |
+| Verejný stav pre banner | Next `GET /api/ops/stack-status` → gateway `/health` + `/health/ready` (`load/k6/lib/web-public.ts`) |
+| Watchdog reštart + admin mail | `./scripts/restart-unhealthy.py`, timer `spst-kniznica-watchdog.timer` (`deploy/README.md`) |
+| Manuálny reštart vybraných služieb | `./scripts/restart-services.py gateway book …` (odkaz v watchdog e-maili) |
+
+**`ops-status`** zámerne záťažuje len Next (bez priameho gateway z prehliadača). Pri výpadku očakávaj `level: offline` alebo `degraded` — kontrola tvaru JSON ostáva v `checks`.
+
+**`health` / `backend-health`** merajú infra liveness; **`stack-smoke`** je CI kompakt (katalóg + bookings policy). Po zmene health/watchdog správania spusti aspoň `stack-smoke` + `ops-status`.
 
 ## PROFILE / prahy
 
@@ -86,6 +102,7 @@ Named thresholds (príklady): `books_summaries` p95 `< 400–500 ms`, `desk_dail
 - spoločné `authHeaders` + tagged requests (lepšie grafy v k6)
 - `think()` podľa PROFILE (kratší sleep pri stress/smoke)
 - BFF scenár overí deny na `api/internal/*` (vrátane logs/audit)
+- `web` / `try` / `ops-status` volajú `/api/ops/stack-status` (rovnaká cesta ako `ServerStatusBanner`)
 - chaos-read zámerné 404 / bad GUID / edge pageSize
 - `backend*` meria služby bez YARP hopu — lepšie izoluje Book/Author/Category latenciu
 - `backend-compare` strieda gateway a priamy hop, aby bolo vidieť cenu YARP

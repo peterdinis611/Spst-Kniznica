@@ -3,7 +3,7 @@
  */
 import http, { type RefinedResponse, type ResponseType } from "k6/http";
 import { check } from "k6";
-import { BASE_URL, WEB_BFF, authHeaders } from "./config.ts";
+import { BASE_URL, WEB_BFF, WEB_URL, authHeaders } from "./config.ts";
 
 export type ApiResponse = RefinedResponse<ResponseType | undefined>;
 
@@ -54,6 +54,23 @@ export function apiBatchGet(
     { headers: authHeaders(), tags: { name: name || path } },
   ]);
   return http.batch(payloads as Parameters<typeof http.batch>[0]) as ApiResponse[];
+}
+
+/** GET on the Next.js origin (SSR pages, `/api/ops/*`, not BFF-prefixed gateway paths). */
+export function webGet(
+  path: string,
+  name?: string,
+  opts: RequestOpts = {},
+): ApiResponse {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return http.get(`${WEB_URL}${normalized}`, {
+    headers: {
+      Accept: "application/json",
+      ...opts.headers,
+    },
+    tags: { name: name || `web_${normalized.replace(/\//g, "_")}` },
+    ...opts,
+  });
 }
 
 export function bffGet(path: string, name?: string): ApiResponse {

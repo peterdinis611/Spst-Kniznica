@@ -136,7 +136,7 @@ async function getOne(resource: string, params: GetOneParams) {
 
 async function create(resource: string, params: CreateParams) {
   if (resource === "audit-logs" || resource === "logs") {
-    throw new Error("Logy sú len na čítanie.");
+    throw new Error("Audit a aplikačné logy sa v UI nevytvárajú.");
   }
   const created = await adminHttp<RaRecord>(
     resourcePath(resource),
@@ -149,7 +149,7 @@ async function create(resource: string, params: CreateParams) {
 
 async function update(resource: string, params: UpdateParams) {
   if (resource === "audit-logs" || resource === "logs") {
-    throw new Error("Logy sú len na čítanie.");
+    throw new Error("Audit a aplikačné logy sa v UI needitujú.");
   }
   const updated = await adminHttp<RaRecord>(
     `${resourcePath(resource)}/${params.id}`,
@@ -161,8 +161,18 @@ async function update(resource: string, params: UpdateParams) {
 }
 
 async function deleteOne(resource: string, params: DeleteParams) {
-  if (resource === "audit-logs" || resource === "logs") {
-    throw new Error("Logy sú len na čítanie.");
+  if (resource === "audit-logs") {
+    throw new Error("Audit logy sa tu nedajú mazať — použite retenciu.");
+  }
+  if (resource === "logs") {
+    await adminHttp<void>(`${resourcePath(resource)}/${params.id}`, {
+      method: "DELETE",
+    });
+    notifyAdminOpsChanged();
+    return {
+      data:
+        (params.previousData as RaRecord) ?? ({ id: params.id } as RaRecord),
+    };
   }
   await adminHttp<void>(`${resourcePath(resource)}/${params.id}`, {
     method: "DELETE",
@@ -229,6 +239,19 @@ export const adminDataProvider = {
   },
   delete: deleteOne,
   deleteMany: async (resource: string, params: DeleteManyParams) => {
+    if (resource === "audit-logs") {
+      throw new Error("Audit logy sa tu nedajú mazať — použite retenciu.");
+    }
+    if (resource === "logs" && params.ids.length > 0) {
+      const ids = params.ids.map(String);
+      await adminHttp<{ deleted: number }>(
+        `${resourcePath(resource)}/delete-batch`,
+        { method: "POST" },
+        { ids },
+      );
+      notifyAdminOpsChanged();
+      return { data: params.ids };
+    }
     for (const id of params.ids) {
       await deleteOne(resource, { id, previousData: { id } });
     }

@@ -102,6 +102,34 @@ public class LogsController(ApplicationLogService logs, IAuditLogger audit) : Co
         return Ok(new PurgeResultDto { Deleted = deleted, KeepDays = days });
     }
 
+    [HttpPost("delete-batch")]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(typeof(DeleteLogsResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DeleteLogsResultDto>> DeleteBatch(
+        [FromBody] DeleteLogsBatchRequest body,
+        CancellationToken cancellationToken)
+    {
+        var requested = body.Ids?.Count ?? 0;
+        var deleted = await logs.DeleteByIdsAsync(body.Ids ?? [], cancellationToken);
+        audit.StaffAction(User, "logs.delete", "ApplicationLog", "batch", new { deleted, requested });
+        return Ok(new DeleteLogsResultDto { Deleted = deleted, Requested = requested });
+    }
+
+    [HttpDelete("{id:guid}")]
+    [EnableRateLimiting(RateLimitingServiceCollectionExtensions.SensitiveWritePolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await logs.DeleteByIdAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        audit.StaffAction(User, "logs.delete", "ApplicationLog", id.ToString(), null);
+        return NoContent();
+    }
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ApplicationLogDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

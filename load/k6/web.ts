@@ -8,6 +8,7 @@ import { check, sleep } from "k6";
 import type { Options } from "k6/options";
 import { WEB_URL, webThresholds, think } from "./lib/config.ts";
 import { bffGet } from "./lib/http.ts";
+import { getStackStatus } from "./lib/web-public.ts";
 
 export const options: Options = {
   scenarios: {
@@ -43,6 +44,7 @@ export function pageFlow(): void {
 }
 
 export function bffFlow(): void {
+  getStackStatus();
   const res = bffGet("/api/books?page=1&pageSize=10", "bff_books");
   check(res, {
     "bff books ok": (r) => r.status === 200,

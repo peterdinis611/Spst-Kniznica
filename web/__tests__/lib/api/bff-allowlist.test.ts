@@ -26,6 +26,7 @@ describe("isBffAllowedPath", () => {
     expect(isBffAllowedPath("api/admin/alerts")).toBe(true);
     expect(isBffAllowedPath("api/site/appearance")).toBe(true);
     expect(isBffAllowedPath("api/logs/purge")).toBe(true);
+    expect(isBffAllowedPath("api/logs/delete-batch")).toBe(true);
     expect(isBffAllowedPath("api/analytics/purge")).toBe(true);
     expect(isBffAllowedPath("api/emails/purge")).toBe(true);
     expect(isBffAllowedPath("api/admin/audit-logs/purge")).toBe(true);

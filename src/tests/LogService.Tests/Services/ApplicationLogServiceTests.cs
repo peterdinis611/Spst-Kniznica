@@ -107,4 +107,37 @@ public class ApplicationLogServiceTests : IAsyncLifetime
         var item = await _sut.GetByIdAsync(Guid.NewGuid());
         item.Should().BeNull();
     }
+
+    [Fact]
+    public async Task DeleteByIdAsync_removes_single_entry()
+    {
+        await _sut.IngestBatchAsync(new IngestLogBatchRequest
+        {
+            Entries = [new() { Level = "Error", Message = "gone", SourceService = "BookService" }],
+        });
+        var id = (await _db.Logs.SingleAsync()).Id;
+
+        (await _sut.DeleteByIdAsync(id)).Should().BeTrue();
+        (await _db.Logs.CountAsync()).Should().Be(0);
+        (await _sut.DeleteByIdAsync(id)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteByIdsAsync_removes_subset()
+    {
+        await _sut.IngestBatchAsync(new IngestLogBatchRequest
+        {
+            Entries =
+            [
+                new() { Level = "Warning", Message = "keep", SourceService = "BookService" },
+                new() { Level = "Error", Message = "drop-a", SourceService = "BookService" },
+                new() { Level = "Error", Message = "drop-b", SourceService = "BookService" },
+            ],
+        });
+        var ids = await _db.Logs.OrderBy(x => x.Message).Select(x => x.Id).ToListAsync();
+
+        var deleted = await _sut.DeleteByIdsAsync([ids[0], ids[1]]);
+        deleted.Should().Be(2);
+        (await _db.Logs.SingleAsync()).Message.Should().Be("keep");
+    }
 }

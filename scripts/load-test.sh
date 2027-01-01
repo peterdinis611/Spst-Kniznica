@@ -22,6 +22,7 @@
 #   ./scripts/load-test.sh authenticated
 #   ./scripts/load-test.sh desk
 #   ./scripts/load-test.sh web
+#   ./scripts/load-test.sh ops-status  # Next /api/ops/stack-status (banner)
 #   ./scripts/load-test.sh smoke http://127.0.0.1:5200
 #   ./scripts/load-test.sh backend         # direct microservice load
 #   ./scripts/load-test.sh backend-health
@@ -76,6 +77,12 @@ case "$SCENARIO" in
   authenticated|auth) SCRIPT="$ROOT/load/k6/authenticated.ts" ;;
   desk) SCRIPT="$ROOT/load/k6/desk.ts" ;;
   web) SCRIPT="$ROOT/load/k6/web.ts"; NEED_GATEWAY=0; NEED_WEB=1 ;;
+  ops-status|ops_status|stack-status)
+    SCRIPT="$ROOT/load/k6/ops-status.ts"
+    NEED_GATEWAY=0
+    NEED_WEB=1
+    DEFAULT_PROFILE=smoke
+    ;;
   mixed) SCRIPT="$ROOT/load/k6/mixed.ts" ;;
   admin) SCRIPT="$ROOT/load/k6/admin.ts" ;;
   backend|be) SCRIPT="$ROOT/load/k6/backend.ts"; NEED_BACKEND=1 ;;
@@ -89,7 +96,7 @@ case "$SCENARIO" in
     echo "Unknown scenario: $SCENARIO"
     echo "Use: try | smoke | stack-smoke | catalog | authors | categories | search | health |"
     echo "     rate-limit | bff | seo | favorites | breakpoint | chaos-read |"
-    echo "     stress | spike | soak | summaries | authenticated | desk | web | mixed |"
+    echo "     stress | spike | soak | summaries | authenticated | desk | web | ops-status | mixed |"
     echo "     admin | backend | backend-health | backend-stress | backend-search |"
     echo "     backend-summaries | backend-compare | backend-ops"
     exit 1

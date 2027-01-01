@@ -28,6 +28,17 @@ public sealed class PurgeResultDto
     public int KeepDays { get; init; }
 }
 
+public sealed class DeleteLogsBatchRequest
+{
+    public List<Guid> Ids { get; set; } = [];
+}
+
+public sealed class DeleteLogsResultDto
+{
+    public int Deleted { get; init; }
+    public int Requested { get; init; }
+}
+
 public sealed class ApplicationLogQuery : PagedQuery
 {
     public ApplicationLogQuery()
