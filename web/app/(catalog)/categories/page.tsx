@@ -38,25 +38,28 @@ export async function generateMetadata({
 
 async function CategoriesPageContent() {
   await connection();
-  const result = await searchCategoriesAction({ page: 1, pageSize: 40 });
-  const categories = requireCatalogActionData(
-    result,
+  const page = requireCatalogActionData(
+    await searchCategoriesAction({ page: 1, pageSize: 40 }),
     "Kategórie sa nepodarilo načítať.",
-  ).items;
+  );
+  const categories = page.items;
 
-  return <CategoriesCatalog initialCategories={categories} />;
-}
+  const description =
+    "Tematické rady školského fondu — elektrotechnika, strojárstvo a ďalšie odbory.";
 
-export default function CategoriesPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+    <>
       <JsonLd
         data={[
           listCollectionJsonLd({
             path: "/categories",
             name: "Kategórie",
-            description:
-              "Tematické rady školského fondu — elektrotechnika, strojárstvo a ďalšie odbory.",
+            description,
+            numberOfItems: page.totalCount,
+            listItems: categories.slice(0, 12).map((category) => ({
+              name: category.name,
+              path: `/categories/${category.id}`,
+            })),
           }),
           breadcrumbJsonLd([
             { name: "Domov", path: "/" },
@@ -64,6 +67,14 @@ export default function CategoriesPage() {
           ]),
         ]}
       />
+      <CategoriesCatalog initialCategories={categories} />
+    </>
+  );
+}
+
+export default function CategoriesPage() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
       <Suspense fallback={<CatalogSkeleton rows={5} />}>
         <CategoriesPageContent />
       </Suspense>

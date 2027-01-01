@@ -5,6 +5,7 @@ import {
   accessibilityFeedback,
   accessibilityGaps,
   accessibilityStatus,
+  accessibilitySupports,
   accessibilityUpdated,
 } from "@/lib/content/accessibility";
 import { EN_ACCESSIBILITY_PATH } from "@/lib/content/legal-paths";
@@ -16,7 +17,11 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     "Vyhlásenie o prístupnosti webu SPST Knižnica podľa štandardov verejnej správy.",
   path: "/accessibility",
-  keywords: ["prístupnosť", "WCAG"],
+  keywords: ["prístupnosť", "WCAG", "čítačka obrazovky", "sluchové postihnutie"],
+  alternateLanguages: {
+    sk: "/accessibility",
+    en: EN_ACCESSIBILITY_PATH,
+  },
 });
 
 export default function AccessibilityPage() {
@@ -33,6 +38,16 @@ export default function AccessibilityPage() {
           s pravidlami WCAG 2.1 na úrovni A a AA. Vyhlásenie vzniklo
           samohodnotením školy.
         </p>
+      </LegalSection>
+      <LegalSection title="Vstavaná podpora v katalógu">
+        <ul className="mt-3 space-y-4">
+          {accessibilitySupports.map((item) => (
+            <li key={item.title}>
+              <p className="font-medium text-ink">{item.title}</p>
+              <p className="mt-1">{item.detail}</p>
+            </li>
+          ))}
+        </ul>
       </LegalSection>
       <LegalSection title="Čo ešte nie je plne prístupné">
         <ul className="mt-3 space-y-4">

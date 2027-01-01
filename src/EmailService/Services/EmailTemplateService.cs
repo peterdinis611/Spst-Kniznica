@@ -315,10 +315,10 @@ public sealed partial class EmailTemplateService(
         UpdatedBy = entity.UpdatedBy,
     };
 
-    [GeneratedRegex(@"^custom\.[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^custom\.[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex KeyRegex();
 
-    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9]{0,40}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9]{0,40}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex TokenNameRegex();
 
     private sealed record Validated(

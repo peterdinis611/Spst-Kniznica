@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
-import { EN_PATH } from "@/lib/content/legal-paths";
+import { EN_PATH, PRIVACY_PATH } from "@/lib/content/legal-paths";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/site";
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = buildPageMetadata({
   title: "Privacy",
   description: "How the SPST school library processes reader and catalogue data.",
   path: "/en/privacy",
+  alternateLanguages: { sk: PRIVACY_PATH, en: "/en/privacy" },
 });
 
 export default function EnglishPrivacyPage() {

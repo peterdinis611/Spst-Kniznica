@@ -32,11 +32,16 @@ export async function generateMetadata({
   );
 
   return buildPageMetadata({
-    title: "Katalóg kníh",
+    title: "Knižný fond",
     description:
-      "Prehliadajte školský fond SPST — vyhľadávanie podľa názvu, autora a kategórie.",
+      "Prehľadajte školský knižný fond SPŠT Bardejov — tituly, autori, kategórie, dostupnosť exemplárov a umiestnenie v trakte.",
     path: "/books",
-    keywords: ["katalóg kníh", "vyhľadávanie kníh"],
+    keywords: [
+      "knižný fond",
+      "katalóg kníh",
+      "vyhľadávanie kníh",
+      "dostupnosť kníh",
+    ],
     noIndex: filtered,
   });
 }
@@ -49,10 +54,11 @@ async function BooksPageContent() {
     searchAuthorsAction({ page: 1, pageSize: 40 }),
   ]);
 
-  const books = requireCatalogActionData(
+  const booksPage = requireCatalogActionData(
     booksResult,
     "Katalóg kníh sa nepodarilo načítať.",
-  ).items;
+  );
+  const books = booksPage.items;
   const categories = requireCatalogActionData(
     categoriesResult,
     "Kategórie sa nepodarilo načítať.",
@@ -65,26 +71,22 @@ async function BooksPageContent() {
     books.map((book) => book.shelfLocation),
   );
 
-  return (
-    <BooksCatalog
-      initialBooks={books}
-      initialCategories={categories}
-      initialAuthors={authors}
-      shelfZones={shelfZones}
-    />
-  );
-}
+  const catalogDescription =
+    "Prehľadajte školský knižný fond SPŠT Bardejov — tituly, autori, kategórie, dostupnosť exemplárov a umiestnenie v trakte.";
 
-export default function BooksPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+    <>
       <JsonLd
         data={[
           listCollectionJsonLd({
             path: "/books",
-            name: "Katalóg kníh",
-            description:
-              "Prehliadajte školský fond SPST — vyhľadávanie podľa názvu, autora a kategórie.",
+            name: "Knižný fond",
+            description: catalogDescription,
+            numberOfItems: booksPage.totalCount,
+            listItems: books.slice(0, 12).map((book) => ({
+              name: book.title,
+              path: `/books/${book.id}`,
+            })),
           }),
           breadcrumbJsonLd([
             { name: "Domov", path: "/" },
@@ -92,6 +94,19 @@ export default function BooksPage() {
           ]),
         ]}
       />
+      <BooksCatalog
+        initialBooks={books}
+        initialCategories={categories}
+        initialAuthors={authors}
+        shelfZones={shelfZones}
+      />
+    </>
+  );
+}
+
+export default function BooksPage() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
       <Suspense fallback={<CatalogSkeleton rows={6} variant="books" />}>
         <BooksPageContent />
       </Suspense>

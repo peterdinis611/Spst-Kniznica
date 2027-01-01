@@ -108,9 +108,9 @@ public static partial class CacheKeyRules
     public static bool IsFillLock(string key) =>
         key.StartsWith(FillLockPrefix, StringComparison.Ordinal);
 
-    [GeneratedRegex("^[A-Za-z0-9:_\\-./]+$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[A-Za-z0-9:_\\-./]+$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex KeyRegex();
 
-    [GeneratedRegex("^[A-Za-z0-9:_\\-./?*]+$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[A-Za-z0-9:_\\-./?*]+$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex PatternRegex();
 }

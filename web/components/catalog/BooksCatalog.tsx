@@ -243,6 +243,7 @@ export function BooksCatalog({
                 <button
                   type="button"
                   onClick={() => void setFilters(tag.clear, { history: "push" })}
+                  aria-label={`Odstrániť filter ${tag.label}`}
                   className="group inline-flex items-center gap-1.5 border border-rule/90 bg-card/70 py-1 pr-1.5 pl-2.5 text-xs text-ink transition hover:border-sage/45 dark:border-white/12"
                 >
                   <span className="font-mono text-[10px] tracking-[0.12em] text-sage uppercase">
@@ -257,7 +258,6 @@ export function BooksCatalog({
                     className="size-3 text-muted-foreground group-hover:text-ink"
                     aria-hidden
                   />
-                  <span className="sr-only">Odstrániť filter</span>
                 </button>
               </li>
             ))}
@@ -308,6 +308,7 @@ export function BooksCatalog({
                   { history: "push" },
                 )
               }
+              aria-label="Zrušiť všetky filtre a vyhľadávanie"
               className="font-mono text-[11px] tracking-[0.14em] text-sage uppercase underline-offset-4 hover:underline"
             >
               Zrušiť všetko

@@ -11,11 +11,6 @@ namespace SpstKniznica.Common.Text;
 /// </summary>
 public static partial class HtmlSafety
 {
-    static HtmlSafety()
-    {
-        RegexMatchDefaults.ApplyDefaultMatchTimeout();
-    }
-
     private static readonly Lazy<HtmlSanitizer> EmailSanitizer = new(CreateEmailSanitizer);
 
     internal const int MaxEmailHtmlChars = 100_000;

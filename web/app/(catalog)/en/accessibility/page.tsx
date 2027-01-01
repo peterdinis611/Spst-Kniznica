@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
-import { accessibilityGaps } from "@/lib/content/accessibility";
-import { EN_PATH } from "@/lib/content/legal-paths";
+import {
+  accessibilityGaps,
+  accessibilitySupports,
+} from "@/lib/content/accessibility";
+import { ACCESSIBILITY_PATH, EN_PATH } from "@/lib/content/legal-paths";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/site";
 
@@ -10,6 +13,10 @@ export const metadata: Metadata = buildPageMetadata({
   title: "Accessibility statement",
   description: "Accessibility statement for the SPST school library website.",
   path: "/en/accessibility",
+  alternateLanguages: {
+    sk: ACCESSIBILITY_PATH,
+    en: "/en/accessibility",
+  },
 });
 
 export default function EnglishAccessibilityPage() {
@@ -26,6 +33,16 @@ export default function EnglishAccessibilityPage() {
           The site is partially compliant with WCAG 2.1 levels A and AA. This
           statement is based on the school’s self-assessment.
         </p>
+      </LegalSection>
+      <LegalSection title="Built-in catalogue support">
+        <ul className="mt-3 space-y-4">
+          {accessibilitySupports.map((item) => (
+            <li key={item.titleEn}>
+              <p className="font-medium text-ink">{item.titleEn}</p>
+              <p className="mt-1">{item.detailEn}</p>
+            </li>
+          ))}
+        </ul>
       </LegalSection>
       <LegalSection title="Known limitations">
         <ul className="mt-3 list-disc space-y-2 pl-5">

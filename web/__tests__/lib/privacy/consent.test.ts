@@ -4,7 +4,7 @@ import {
   parseConsent,
 } from "@/lib/privacy/consent";
 import { LEGAL_NAV } from "@/lib/content/legal-paths";
-import { accessibilityGaps } from "@/lib/content/accessibility";
+import { accessibilityGaps, accessibilitySupports } from "@/lib/content/accessibility";
 import { privacySections } from "@/lib/content/privacy";
 
 describe("consent", () => {
@@ -52,6 +52,15 @@ describe("legal pages", () => {
     expect(text).toMatch(/14 dní/);
     expect(text).toMatch(/30 dní/);
     expect(text).toMatch(/365 dní/);
+  });
+
+  it("documents blind and deaf catalogue support", () => {
+    expect(accessibilitySupports.map((item) => item.title)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/Zrakovo/i),
+        expect.stringMatching(/Sluchovo/i),
+      ]),
+    );
   });
 
   it("keeps the map limitation honest after the text alternative", () => {

@@ -12,6 +12,7 @@ export const metadata: Metadata = buildPageMetadata({
     "Aké cookies a úložisko prehliadača používa SPST Knižnica a kedy treba súhlas.",
   path: "/cookies",
   keywords: ["cookies", "súhlas"],
+  alternateLanguages: { sk: "/cookies", en: EN_COOKIES_PATH },
 });
 
 export default function CookiesPage() {

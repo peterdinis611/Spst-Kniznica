@@ -146,6 +146,15 @@ public class HtmlSafetyTests
     }
 
     [Fact]
+    public void HtmlSafety_init_does_not_impose_a_process_wide_regex_timeout()
+    {
+        HtmlSafety.IsPlainText("katalóg").Should().BeTrue();
+
+        AppContext.GetData("REGEX_DEFAULT_MATCH_TIMEOUT").Should().BeNull(
+            "a 250 ms process-wide timeout breaks Microsoft.Data.Sqlite connection-string parsing");
+    }
+
+    [Fact]
     public void Encode_escapes_angle_brackets()
     {
         HtmlSafety.Encode("<b>x</b>").Should().Be("&lt;b&gt;x&lt;/b&gt;");

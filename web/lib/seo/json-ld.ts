@@ -236,7 +236,13 @@ export function listCollectionJsonLd(input: {
   name: string;
   description: string;
   numberOfItems?: number;
+  /** Sample rows for crawlers (positions 1…n); total size stays in numberOfItems. */
+  listItems?: Array<{ name: string; path: string }>;
 }): JsonLd {
+  const listItems = input.listItems?.filter((item) => item.name.trim()) ?? [];
+  const hasList =
+    typeof input.numberOfItems === "number" || listItems.length > 0;
+
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -246,11 +252,23 @@ export function listCollectionJsonLd(input: {
     url: absoluteUrl(input.path),
     inLanguage: siteConfig.language,
     isPartOf: { "@id": `${absoluteUrl("/")}#library` },
-    ...(typeof input.numberOfItems === "number"
+    ...(hasList
       ? {
           mainEntity: {
             "@type": "ItemList",
-            numberOfItems: input.numberOfItems,
+            ...(typeof input.numberOfItems === "number"
+              ? { numberOfItems: input.numberOfItems }
+              : {}),
+            ...(listItems.length > 0
+              ? {
+                  itemListElement: listItems.map((item, index) => ({
+                    "@type": "ListItem",
+                    position: index + 1,
+                    name: item.name,
+                    url: absoluteUrl(item.path),
+                  })),
+                }
+              : {}),
           },
         }
       : {}),

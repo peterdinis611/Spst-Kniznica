@@ -33,6 +33,24 @@ test.describe("accessibility", () => {
     await expect(footer.locator("iframe[title^='Mapa školy']")).toHaveCount(0);
   });
 
+  test("skip link focuses main catalogue content", async ({ page }) => {
+    await page.goto("/books");
+    await dismissOptionalCookies(page);
+    const skip = page.getByRole("link", { name: /Preskočiť na obsah/i });
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+  });
+
+  test("accessibility statement lists built-in support", async ({ page }) => {
+    await page.goto("/accessibility");
+    await dismissOptionalCookies(page);
+    await expect(
+      page.getByRole("heading", { name: /Vstavaná podpora v katalógu/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Sluchovo postihnutí/i)).toBeVisible();
+  });
+
   test("loaded book rows expose list position", async ({ page }) => {
     await page.goto("/books");
     const catalogHeading = page.getByRole("heading", { name: /Knižný fond/i });

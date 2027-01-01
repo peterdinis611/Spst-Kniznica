@@ -42,9 +42,9 @@ public static partial class AuthorRequestRules
             .WithMessage("ViafId must be numeric.");
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"^Q?\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"^Q?\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial System.Text.RegularExpressions.Regex WikidataIdRegex();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"^\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial System.Text.RegularExpressions.Regex ViafIdRegex();
 }

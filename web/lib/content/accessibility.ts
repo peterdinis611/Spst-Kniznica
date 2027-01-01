@@ -3,6 +3,25 @@ import { siteConfig } from "@/lib/site";
 export const accessibilityUpdated = "1. 1. 2027";
 export const accessibilityStatus = "čiastočne v súlade";
 
+export const accessibilitySupports = [
+  {
+    title: "Zrakovo postihnutí a čítačky obrazovky",
+    titleEn: "Blind users and screen readers",
+    detail:
+      "Preskočenie na hlavný obsah, jeden hlavný nadpis na stránke, pomenované vyhľadávanie a filtre, živé oznámenia počtu výsledkov, pozícia riadku v zozname (1 z N) a textový popis dostupnosti exemplárov na kartách kníh.",
+    detailEn:
+      "Skip to main content, a single page heading, named search and filters, live result counts, list position (1 of N), and text availability on book cards.",
+  },
+  {
+    title: "Sluchovo postihnutí a používatelia bez zvuku",
+    titleEn: "Deaf and hard-of-hearing users",
+    detail:
+      "Katalóg nevyžaduje zvuk ani video. Stav výpožičky, filtre, chyby a potvrdenia sú viditeľné v texte; kontakt je možný e-mailom a formulárom Nahlásiť chybu, nie len telefonicky.",
+    detailEn:
+      "The catalogue does not rely on sound or video. Loan status, filters, errors and confirmations are shown as text; you can contact the school by email and the report form, not only by phone.",
+  },
+] as const;
+
 export const accessibilityGaps = [
   {
     title: "Vložená mapa OpenStreetMap",

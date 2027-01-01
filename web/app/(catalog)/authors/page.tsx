@@ -38,28 +38,31 @@ export async function generateMetadata({
 
 async function AuthorsPageContent() {
   await connection();
-  const result = await searchAuthorsAction({ page: 1, pageSize: 40 });
-  const authors = requireCatalogActionData(
-    result,
+  const page = requireCatalogActionData(
+    await searchAuthorsAction({ page: 1, pageSize: 40 }),
     "Autorov sa nepodarilo načítať.",
-  ).items;
+  );
+  const authors = page.items;
   const initials = [
     ...new Set(authors.map((author) => author.name.charAt(0).toUpperCase())),
   ].sort((a, b) => a.localeCompare(b, "sk"));
 
-  return <AuthorsCatalog initialAuthors={authors} initials={initials} />;
-}
+  const description =
+    "Abecedný prehľad autorov vo fonde SPST Knižnice s biografiami a národnosťou.";
 
-export default function AuthorsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
+    <>
       <JsonLd
         data={[
           listCollectionJsonLd({
             path: "/authors",
             name: "Autori",
-            description:
-              "Abecedný prehľad autorov vo fonde SPST Knižnice s biografiami a národnosťou.",
+            description,
+            numberOfItems: page.totalCount,
+            listItems: authors.slice(0, 12).map((author) => ({
+              name: author.name,
+              path: `/authors/${author.id}`,
+            })),
           }),
           breadcrumbJsonLd([
             { name: "Domov", path: "/" },
@@ -67,6 +70,14 @@ export default function AuthorsPage() {
           ]),
         ]}
       />
+      <AuthorsCatalog initialAuthors={authors} initials={initials} />
+    </>
+  );
+}
+
+export default function AuthorsPage() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-10">
       <Suspense fallback={<CatalogSkeleton rows={5} />}>
         <AuthorsPageContent />
       </Suspense>

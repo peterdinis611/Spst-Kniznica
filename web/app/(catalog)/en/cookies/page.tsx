@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/privacy/CookieSettingsButton";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
-import { EN_PATH } from "@/lib/content/legal-paths";
+import { COOKIES_PATH, EN_PATH } from "@/lib/content/legal-paths";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Cookies",
   description: "Cookies and browser storage used by the SPST school library.",
   path: "/en/cookies",
+  alternateLanguages: { sk: COOKIES_PATH, en: "/en/cookies" },
 });
 
 export default function EnglishCookiesPage() {

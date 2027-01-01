@@ -22,8 +22,24 @@ describe("buildPageMetadata", () => {
       type: "website",
       locale: "sk_SK",
       title: "Katalóg kníh",
+      images: expect.arrayContaining([
+        expect.objectContaining({ url: expect.stringMatching(/opengraph-image/) }),
+      ]),
     });
     expect(meta.robots).toMatchObject({ index: true, follow: true });
+  });
+
+  it("links sk and en legal alternates when provided", () => {
+    const meta = buildPageMetadata({
+      title: "Prístupnosť",
+      description: "WCAG.",
+      path: "/accessibility",
+      alternateLanguages: { sk: "/accessibility", en: "/en/accessibility" },
+    });
+    expect(meta.alternates?.languages).toEqual({
+      sk: "/accessibility",
+      en: "/en/accessibility",
+    });
   });
 
   it("does not advertise markdown alternates for catalog records", () => {

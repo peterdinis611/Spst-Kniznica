@@ -29,7 +29,7 @@ Foreground `start-test.sh` stays attached and prints `Stack beží` only after h
 4. Runs `scripts/expand-library-data.py` when catalog SQLite files already exist. Targets: 15000 books, 1500 authors, 1500 categories, 5000 people, 6000 bookings.
 5. Starts Next on `:3000`, then the .NET services, then waits on `/health`.
 
-The expand step can sit silent for a bit after the build line. That is data work, not a hung build. A `CA2255` warning on `RegexMatchDefaults.cs` does not fail the build.
+The expand step can sit silent for a bit after the build line. That is data work, not a hung build. Catalog services can take a few minutes to open the 15000-book SQLite files; `start-all.sh` waits up to 300 seconds and stops waiting early if the process dies.
 
 `--fresh` wipes test data and reseeds. Use it only when the user asks to reset the catalog.
 

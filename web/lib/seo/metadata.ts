@@ -21,6 +21,8 @@ type PageMetaInput = {
   type?: "website" | "article" | "profile";
   noIndex?: boolean;
   image?: OgImage | null;
+  /** BCP 47 → path for hreflang alternates (defaults to Slovak canonical only). */
+  alternateLanguages?: Record<string, string>;
 };
 
 function resolveOgImage(image: OgImage): OgImage {
@@ -40,12 +42,17 @@ export function buildPageMetadata({
   type = "website",
   noIndex = false,
   image,
+  alternateLanguages,
 }: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
   const mergedKeywords = Array.from(
     new Set([...siteConfig.keywords, ...keywords]),
   );
-  const ogImage = image ? resolveOgImage(image) : null;
+  const defaultOg = resolveOgImage({
+    url: "/opengraph-image",
+    alt: `${title} · ${siteConfig.name}`,
+  });
+  const ogImage = image === null ? null : image ? resolveOgImage(image) : defaultOg;
 
   return {
     title,
@@ -59,7 +66,7 @@ export function buildPageMetadata({
     classification: "Školský katalóg kníh",
     alternates: {
       canonical: path,
-      languages: { sk: path },
+      languages: alternateLanguages ?? { sk: path },
     },
     openGraph: {
       type,

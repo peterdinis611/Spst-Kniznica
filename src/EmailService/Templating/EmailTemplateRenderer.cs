@@ -37,6 +37,6 @@ public static partial class EmailTemplateRenderer
         return encode ? HtmlSafety.Encode(value) : value;
     }
 
-    [GeneratedRegex(@"\{\{([A-Za-z][A-Za-z0-9]{0,40})\}\}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\{\{([A-Za-z][A-Za-z0-9]{0,40})\}\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex TokenRegex();
 }

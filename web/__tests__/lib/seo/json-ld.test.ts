@@ -81,6 +81,23 @@ describe("listCollectionJsonLd", () => {
       numberOfItems: 42,
     });
   });
+
+  it("adds sample list elements for crawlers", () => {
+    const data = listCollectionJsonLd({
+      path: "/books",
+      name: "Knižný fond",
+      description: "Fond.",
+      numberOfItems: 100,
+      listItems: [{ name: "1984", path: "/books/b1" }],
+    });
+    const main = data.mainEntity as {
+      itemListElement: Array<{ position: number; url: string }>;
+    };
+    expect(main.itemListElement[0]).toMatchObject({
+      position: 1,
+      url: expect.stringMatching(/\/books\/b1$/),
+    });
+  });
 });
 
 describe("faqJsonLd", () => {

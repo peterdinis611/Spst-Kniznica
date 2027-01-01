@@ -11,6 +11,7 @@ export const metadata: Metadata = buildPageMetadata({
     "Ako SPST Knižnica spracúva údaje čitateľov, výpožičky, tikety a analytiku.",
   path: "/privacy",
   keywords: ["GDPR", "ochrana osobných údajov"],
+  alternateLanguages: { sk: "/privacy", en: EN_PRIVACY_PATH },
 });
 
 export default function PrivacyPage() {

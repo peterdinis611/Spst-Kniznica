@@ -153,9 +153,11 @@ describe("HTTP error encyclopedia coverage", () => {
         continue;
       }
       expect(entry.handling).not.toBe("not-applicable");
-      expect(entry.page).toBeDefined();
-      expect(isHttpStatusCode(entry.page!)).toBe(true);
-      expect(pageForHttpError(entry.code)).toBe(entry.page);
+      const page = entry.page;
+      expect(page).toBeDefined();
+      if (page === undefined) continue;
+      expect(isHttpStatusCode(page)).toBe(true);
+      expect(pageForHttpError(entry.code)).toBe(page);
     }
   });
 

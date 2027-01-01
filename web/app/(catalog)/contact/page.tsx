@@ -11,6 +11,7 @@ export const metadata: Metadata = buildPageMetadata({
     "Kontakt, IČO a prevádzkovateľ školského katalógu SPST Knižnica v Bardejove.",
   path: "/contact",
   keywords: ["kontakt", "IČO"],
+  alternateLanguages: { sk: "/contact", en: EN_CONTACT_PATH },
 });
 
 export default function ContactPage() {
