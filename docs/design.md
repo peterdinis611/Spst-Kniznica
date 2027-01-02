@@ -1,7 +1,7 @@
 # Design — SPST Knižnica
 
 Vizuálny a UX jazyk školského katalógu SPST Bardejov.  
-Zdroj pravdy pre tokeny: `web/app/globals.css`. Architektúra: [`architecture.md`](./architecture.md).
+Zdroj pravdy pre tokeny: `web/app/globals.css`. Architektúra: [`architecture.md`](./architecture.md). Index: [`README.md`](./README.md).
 
 ---
 

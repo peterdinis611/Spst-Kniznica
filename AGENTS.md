@@ -1,6 +1,6 @@
 # SPST Knižnica
 
-School library stack: Next.js BFF on `:3000`, YARP gateway on `:5200`, .NET services. Map: `docs/architecture.md`. UI: `docs/design.md`. Ports and start flags: `README.md`. Next.js notes for `web/`: `web/AGENTS.md`.
+School library stack: Next.js BFF on `:3000`, YARP gateway on `:5200`, .NET services. Docs index: `docs/README.md`. Map: `docs/architecture.md`. UI: `docs/design.md`. Ports and start flags: `README.md`. Next.js notes for `web/`: `web/AGENTS.md`.
 
 Project skills live in `.agents/skills/`. Reach for them by task:
 

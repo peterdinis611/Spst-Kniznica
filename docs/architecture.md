@@ -3,7 +3,8 @@
 Školský knižničný stack: **Next.js BFF** + **YARP gateway** nad **.NET 10** mikroslužbami.  
 Lokálne SQLite; Production PostgreSQL (DB-per-service). Infra v Docker Compose (Redis, Kafka, RabbitMQ, Postgres).
 
-Tento dokument je mapa systému. Pre UI/tokeny pozri [`design.md`](./design.md).  
+Tento dokument je mapa systému. Index dokumentácie: [`README.md`](./README.md).  
+UI/tokeny: [`design.md`](./design.md). Lokálny stack: [`local.md`](./local.md). Bezpečnosť: [`security.md`](./security.md).  
 Deploy (VPS + Caddy): [`../deploy/README.md`](../deploy/README.md). Azure VM: [`../deploy/azure/README.md`](../deploy/azure/README.md). Quickstart: root [`README.md`](../README.md).
 
 ---
